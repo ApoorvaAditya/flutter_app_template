@@ -13,6 +13,7 @@ workspace:
   - packages/app_notifications
   - packages/app_permissions
   - packages/app_shortcuts
+  - packages/app_skeleton
   - packages/app_store_prompts
 
 environment:

@@ -32,7 +32,7 @@ The repo is a **pub workspace**: the app at the root plus packages in
 
 Optional capabilities live as opt-in packages in `packages/` (`app_analytics`,
 `app_feature_flags`, `app_permissions`, `app_file_access`,
-`app_network_images`, `app_shortcuts`, `app_desktop_shell`,
+`app_network_images`, `app_shortcuts`, `app_skeleton`, `app_desktop_shell`,
 `app_store_prompts`, `app_notifications`); the app only depends on the ones it
 needs. Each is an injectable micro-package (`@InjectableInit.microPackage()`).
 To opt in: add the path dependency, list the generated
