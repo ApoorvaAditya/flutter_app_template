@@ -13,9 +13,6 @@ class CounterPage extends StatelessWidget {
   /// Creates the counter page.
   const CounterPage({super.key});
 
-  /// Route path of this page.
-  static const String path = '/';
-
   @override
   Widget build(BuildContext context) => BlocProvider(
     create: (_) => getIt<CounterBloc>()..add(const CounterEvent.started()),

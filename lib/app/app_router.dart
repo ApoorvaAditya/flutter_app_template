@@ -1,12 +1,15 @@
 import 'package:go_router/go_router.dart';
 import 'package:template/app/not_found_page.dart';
-import 'package:template/features/counter/presentation/pages/counter_page.dart';
+import 'package:template/features/counter/presentation/routes/counter_route.dart';
 
-/// Builds the app's router. Each feature contributes its routes here.
-GoRouter createAppRouter() => GoRouter(
-  initialLocation: CounterPage.path,
-  routes: [
-    GoRoute(path: CounterPage.path, builder: (_, _) => const CounterPage()),
-  ],
+/// Builds the app's router.
+///
+/// Each feature declares its typed routes (`@TypedGoRoute`) in its own
+/// `presentation/routes/` folder; register the generated `$xxxRoute` getter
+/// here. Unknown locations (bad deep links, typed web URLs) show
+/// [NotFoundPage].
+GoRouter createAppRouter({String? initialLocation}) => GoRouter(
+  initialLocation: initialLocation ?? const CounterRoute().location,
+  routes: [$counterRoute],
   errorBuilder: (_, _) => const NotFoundPage(),
 );

@@ -37,7 +37,7 @@ lib/
     ├── domain/{entities,value_objects,failures,repositories}/
     ├── application/          # one file per use case
     ├── data/{datasources,models,repositories}/
-    └── presentation/{bloc,pages,widgets,l10n}/
+    └── presentation/{bloc,pages,widgets,routes,l10n}/
 test/                         # mirrors lib/, plus helpers/
 ```
 
@@ -159,9 +159,11 @@ mocked.
 | json_serializable | DTO `fromJson`/`toJson` |
 | injectable_generator | `di/injection.config.dart` |
 | gen-l10n (`flutter: generate: true`) | `lib/l10n/gen/` from ARB files |
+| go_router_builder | typed routes (`$xxxRoute`, `$XxxRoute` mixin) |
 | retrofit_generator | REST clients (when a remote API is added) |
 
-Keep a watcher running while developing:
+Keep a watcher running while developing (restart it after adding a new
+generator package; builders load only at startup):
 
 ```bash
 fvm dart run build_runner watch --delete-conflicting-outputs
@@ -169,7 +171,19 @@ fvm dart run build_runner watch --delete-conflicting-outputs
 
 ARB changes regenerate on `fvm flutter pub get`/`run`, or `fvm flutter gen-l10n`.
 
-### 8. Theming: no hard-coded styles
+### 8. Routing: typed routes only
+
+- Each screen gets a `GoRouteData` subclass annotated with `@TypedGoRoute`
+  in `features/<f>/presentation/routes/<name>_route.dart`
+  (with `part '<name>_route.g.dart';`).
+- Register the generated `$xxxRoute` getter in `app/app_router.dart`. Don't
+  import multiple generated `$appRoutes` lists; they collide.
+- Navigate with `const XxxRoute().go(context)` / `.push(context)`. Never
+  `context.go('/literal')` or path constants.
+- Path/query parameters are typed constructor fields on the route class.
+- Unknown locations land on `NotFoundPage` via `errorBuilder`.
+
+### 9. Theming: no hard-coded styles
 
 - Colours: `context.colorScheme.*` only. The palette comes from
   `AppTheme.seedColor`; change it there.
@@ -183,7 +197,7 @@ ARB changes regenerate on `fvm flutter pub get`/`run`, or `fvm flutter gen-l10n`
 - Import `package:material_ui/material_ui.dart` (not the deprecated
   `package:flutter/material.dart`).
 
-### 9. Accessibility is a first-class requirement
+### 10. Accessibility is a first-class requirement
 
 - Every interactive control has a localized label (`tooltip` on icon buttons,
   visible text on others). Icons alone are never the only label.
@@ -198,7 +212,7 @@ ARB changes regenerate on `fvm flutter pub get`/`run`, or `fvm flutter gen-l10n`
   `iOSTapTargetGuideline`, `labeledTapTargetGuideline` and
   `textContrastGuideline` in light and dark themes.
 
-### 10. Internationalization: no literal user-visible strings
+### 11. Internationalization: no literal user-visible strings
 
 - Every visible or semantic string is an ARB key in `lib/l10n/arb/app_en.arb`
   with an `@key` description; add the same key to every other ARB file.
@@ -213,13 +227,13 @@ ARB changes regenerate on `fvm flutter pub get`/`run`, or `fvm flutter gen-l10n`
 - Layouts must work RTL: use `EdgeInsetsDirectional`/`AlignmentDirectional`
   when sides matter.
 
-### 11. Doc comments
+### 12. Doc comments
 
 - Public APIs have `///` docs (`public_member_api_docs` is on).
 - Wrap generic types and code in backticks: `` `Either<Failure, T>` ``, never a
   bare `Either<Failure, T>` (it is parsed as HTML).
 
-### 12. Imports and analysis
+### 13. Imports and analysis
 
 - `package:template/...` imports only (`always_use_package_imports`).
 - Strict analyzer modes (`strict-casts`, `strict-inference`, `strict-raw-types`).
@@ -241,6 +255,7 @@ fvm flutter test
 | Repositories / data sources | `mocktail` mocks of data sources, `HiveInterface`, `Box` | `test/features/<f>/data/` |
 | Blocs | `bloc_test` (`blocTest`) + mocked use cases | `test/features/<f>/presentation/bloc/` |
 | Widgets + a11y + l10n | `MockBloc`, `tester.pumpApp`, guideline matchers | `test/features/<f>/presentation/pages/` |
+| Routing | `createAppRouter(initialLocation:)` + blocs mocked in `getIt` | `test/app/` |
 | Goldens | `alchemist` | (not yet added) |
 | Integration / E2E | `integration_test` / `patrol` | (not yet added) |
 
@@ -250,6 +265,8 @@ fvm flutter test
   a repository or use case can return needs a test.
 - Use `pumpApp` (`test/helpers/pump_app.dart`) so widgets get the real theme
   and localizations.
+- Don't `pumpAndSettle` while a progress indicator is visible (it never
+  settles); pump a fixed duration instead.
 
 ## References
 

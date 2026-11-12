@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:go_router/go_router.dart';
-import 'package:template/features/counter/presentation/pages/counter_page.dart';
+import 'package:template/features/counter/presentation/routes/counter_route.dart';
 import 'package:template/l10n/l10n.dart';
 import 'package:template/theme/theme_context.dart';
 
@@ -29,7 +28,7 @@ class NotFoundPage extends StatelessWidget {
                 ),
                 SizedBox(height: context.spacing.md),
                 FilledButton(
-                  onPressed: () => context.go(CounterPage.path),
+                  onPressed: () => const CounterRoute().go(context),
                   child: Text(l10n.goHomeButtonLabel),
                 ),
               ],
