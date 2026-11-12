@@ -1,29 +1,39 @@
-import 'package:hive_flutter/hive_flutter.dart';
-import '../../domain/value_objects/counter_value.dart';
-import 'counter_local_data_source.dart';
+import 'dart:convert';
 
-/// Hive implementation of the counter local data source.
-/// Implements the abstract contract and handles all Hive-specific operations.
-class CounterLocalDataSourceImpl implements CounterLocalDataSource {
-  static const String _counterBoxName = 'counter_box';
+import 'package:fpdart/fpdart.dart';
+import 'package:hive/hive.dart';
+import 'package:injectable/injectable.dart';
+import 'package:template/features/counter/data/datasources/counter_local_data_source.dart';
+import 'package:template/features/counter/data/models/counter_model.dart';
+
+/// Hive-backed [CounterLocalDataSource]. Stores each counter as a JSON string.
+@Singleton(as: CounterLocalDataSource)
+final class HiveCounterLocalDataSource implements CounterLocalDataSource {
+  /// Creates the data source on top of an initialised [_hive] instance.
+  HiveCounterLocalDataSource(this._hive);
+
+  static const String _boxName = 'counter_box';
+
+  final HiveInterface _hive;
+  Box<String>? _box;
+
+  Box<String> get _openBox =>
+      _box ?? (throw StateError('initialize() must be called before use'));
 
   @override
+  @PostConstruct(preResolve: true)
   Future<void> initialize() async {
-    await Hive.initFlutter();
-    await Hive.openBox<String>(_counterBoxName);
+    if (_box?.isOpen ?? false) return;
+    _box = await _hive.openBox<String>(_boxName);
   }
 
   @override
-  Future<void> saveCounter(String id, CounterValue value) async {
-    final box = Hive.box<String>(_counterBoxName);
-    await box.put(id, value.value.toString());
-  }
+  Future<Option<CounterModel>> getCounter(String id) async =>
+      Option.fromNullable(_openBox.get(id)).map(
+        (raw) => CounterModel.fromJson(jsonDecode(raw) as Map<String, dynamic>),
+      );
 
   @override
-  Future<Map<String, dynamic>?> getCounter() async {
-    final box = Hive.box<String>(_counterBoxName);
-    final rawValue = box.get('counter_id');
-    if (rawValue == null) return null;
-    return {'id': 'counter_id', 'value': int.parse(rawValue)};
-  }
+  Future<void> saveCounter(CounterModel model) =>
+      _openBox.put(model.id, jsonEncode(model.toJson()));
 }

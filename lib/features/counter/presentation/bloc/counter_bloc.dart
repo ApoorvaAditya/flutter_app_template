@@ -1,81 +1,52 @@
+import 'package:bloc_concurrency/bloc_concurrency.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../../application/increment_counter.dart';
-import '../../application/decrement_counter.dart';
-import '../../domain/entities/counter.dart';
-import '../../domain/value_objects/counter_value.dart';
-import 'counter_events.dart';
-import 'counter_states.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:injectable/injectable.dart';
+import 'package:template/core/usecase/usecase.dart';
+import 'package:template/features/counter/application/decrement_counter.dart';
+import 'package:template/features/counter/application/get_counter.dart';
+import 'package:template/features/counter/application/increment_counter.dart';
+import 'package:template/features/counter/domain/entities/counter.dart';
+import 'package:template/features/counter/domain/failures/counter_failure.dart';
 
-/// BLoC that handles counter business logic.
-/// Maps UI events to use case calls and emits appropriate states.
+part 'counter_bloc.freezed.dart';
+part 'counter_event.dart';
+part 'counter_state.dart';
+
+/// Turns counter UI events into use-case calls and use-case results into
+/// [CounterState]s.
+///
+/// Events are processed [sequential]ly so rapid taps cannot interleave their
+/// read-modify-write cycles.
+@injectable
 class CounterBloc extends Bloc<CounterEvent, CounterState> {
-  final IncrementCounter incrementCounter;
-  final DecrementCounter decrementCounter;
-
-  CounterBloc({required this.incrementCounter, required this.decrementCounter})
-    : super(const CounterInitial()) {
-    on<CounterInitialized>(_onInitialized);
-    on<IncrementPressed>(_onIncrementPressed);
-    on<DecrementPressed>(_onDecrementPressed);
+  /// Creates the bloc. Dispatch [CounterEvent.started] to load the counter.
+  CounterBloc(this._getCounter, this._incrementCounter, this._decrementCounter)
+    : super(const CounterState.initial()) {
+    on<CounterEvent>(_onEvent, transformer: sequential());
   }
 
-  Future<void> _onInitialized(
-    CounterInitialized event,
-    Emitter<CounterState> emit,
-  ) async {
-    emit(const CounterLoading());
+  final GetCounter _getCounter;
+  final IncrementCounter _incrementCounter;
+  final DecrementCounter _decrementCounter;
 
-    try {
-      // Initialize counter from repository (will be handled by use case)
-      emit(
-        CounterLoaded(Counter(id: 'counter_id', currentValue: CounterValue(0))),
-      );
-    } catch (e) {
-      emit(CounterError('Failed to initialize counter: $e'));
-    }
+  Future<void> _onEvent(CounterEvent event, Emitter<CounterState> emit) =>
+      switch (event) {
+        CounterStarted() => _onStarted(emit),
+        CounterIncrementPressed() => _run(_incrementCounter, emit),
+        CounterDecrementPressed() => _run(_decrementCounter, emit),
+      };
+
+  Future<void> _onStarted(Emitter<CounterState> emit) async {
+    emit(const CounterState.loading());
+    await _run(_getCounter, emit);
   }
 
-  Future<void> _onIncrementPressed(
-    IncrementPressed event,
+  Future<void> _run(
+    UseCase<CounterFailure, Counter, NoParams> useCase,
     Emitter<CounterState> emit,
   ) async {
-    switch (state) {
-      case CounterLoaded():
-        try {
-          final result = await incrementCounter(const IncrementCounterParams());
-
-          result.fold(
-            (failure) => emit(CounterError(failure.toString())),
-            (counter) => emit(CounterLoaded(counter)),
-          );
-        } catch (e) {
-          emit(CounterError('Failed to increment: $e'));
-        }
-        break;
-      default:
-        emit(CounterError('Failed to increment'));
-    }
-  }
-
-  Future<void> _onDecrementPressed(
-    DecrementPressed event,
-    Emitter<CounterState> emit,
-  ) async {
-    switch (state) {
-      case CounterLoaded():
-        try {
-          final result = await decrementCounter(const DecrementCounterParams());
-
-          result.fold(
-            (failure) => emit(CounterError(failure.toString())),
-            (counter) => emit(CounterLoaded(counter)),
-          );
-        } catch (e) {
-          emit(CounterError('Failed to decrement: $e'));
-        }
-        break;
-      default:
-        emit(CounterError('Failed to decrement'));
-    }
+    final result = await useCase(const NoParams());
+    emit(result.match(CounterState.error, CounterState.loaded));
   }
 }

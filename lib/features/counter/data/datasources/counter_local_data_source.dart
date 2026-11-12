@@ -1,14 +1,21 @@
-import '../../domain/value_objects/counter_value.dart';
+import 'package:fpdart/fpdart.dart';
+import 'package:template/features/counter/data/models/counter_model.dart';
 
-/// Abstract data source interface for counter local storage.
-/// All implementations must provide this interface.
-abstract class CounterLocalDataSource {
-  /// Initializes the data source (Hive requires initialization before use).
+/// Local storage contract for counters.
+///
+/// Implementations may throw; the repository is the boundary that catches
+/// everything and maps it to a domain failure.
+abstract interface class CounterLocalDataSource {
+  /// Prepares the storage (opening boxes, files, connections, ...).
+  ///
+  /// Called once by the DI container before the app starts. Implementations
+  /// that need no setup complete immediately, so swapping the storage
+  /// technology never changes any consumer.
   Future<void> initialize();
 
-  /// Saves the counter to local storage.
-  Future<void> saveCounter(String id, CounterValue value);
+  /// The stored counter with [id], or `None` when nothing is stored.
+  Future<Option<CounterModel>> getCounter(String id);
 
-  /// Retrieves the counter from local storage.
-  Future<Map<String, dynamic>?> getCounter();
+  /// Stores [model], replacing any previous value with the same id.
+  Future<void> saveCounter(CounterModel model);
 }

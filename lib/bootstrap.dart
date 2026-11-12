@@ -1,74 +1,65 @@
-import 'package:flutter/material.dart';
+import 'dart:async';
+import 'dart:ui';
+
+import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:get_it/get_it.dart';
-import 'features/counter/data/datasources/counter_local_data_source.dart';
-import 'features/counter/data/datasources/counter_local_data_source_impl.dart';
-import 'features/counter/data/repositories/counter_repository_impl.dart';
-import 'features/counter/domain/repositories/i_counter_repository.dart';
-import 'features/counter/application/increment_counter.dart';
-import 'features/counter/application/decrement_counter.dart';
-import 'features/counter/presentation/bloc/counter_bloc.dart';
-import 'features/counter/presentation/pages/counter_page.dart';
+import 'package:logger/logger.dart';
+import 'package:template/app/startup_error_app.dart';
+import 'package:template/core/logging/app_logger.dart';
+import 'package:template/core/logging/console_app_logger.dart';
+import 'package:template/di/injection.dart';
 
-/// Bootstrap class that initializes all dependencies and registers them.
-/// This is the composition root of the application.
-class Bootstrap {
-  static final GetIt getIt = GetIt.instance;
+/// Composition root. Everything that must happen before the first frame
+/// lives here, in order:
+///
+/// 1. Bind Flutter and install global error handlers.
+/// 2. `configureDependencies()` — registers every `@injectable` class and
+///    awaits all `@preResolve` setup (Hive init, opening boxes, ...).
+///    New async initialisation belongs in an injectable module or a
+///    `@PostConstruct(preResolve: true)` method, not here.
+/// 3. Run [builder]'s app, or [StartupErrorApp] if step 2 failed.
+Future<void> bootstrap(Widget Function() builder) async {
+  WidgetsFlutterBinding.ensureInitialized();
 
-  static Future<void> init() async {
-    // Ensure Flutter binding is initialized
-    WidgetsFlutterBinding.ensureInitialized();
+  // Usable before DI is ready; replaced by the injected logger afterwards.
+  AppLogger logger = ConsoleAppLogger(Logger());
 
-    // Initialize data sources (Hive initialization happens here)
-    final localDataSource = CounterLocalDataSourceImpl();
-    await localDataSource.initialize();
+  FlutterError.onError = (details) => logger.error(
+    'Flutter framework error',
+    error: details.exception,
+    stackTrace: details.stack,
+  );
+  PlatformDispatcher.instance.onError = (error, stackTrace) {
+    logger.error('Uncaught error', error: error, stackTrace: stackTrace);
+    return true;
+  };
 
-    // Register dependencies
-    _registerDependencies(localDataSource);
-
-    // Create Bloc instance
-    getIt.registerFactory<CounterBloc>(
-      () => CounterBloc(
-        incrementCounter: getIt<IncrementCounter>(),
-        decrementCounter: getIt<DecrementCounter>(),
-      ),
-    );
+  try {
+    await configureDependencies();
+    logger = getIt<AppLogger>();
+  } catch (error, stackTrace) {
+    logger.error('Bootstrap failed', error: error, stackTrace: stackTrace);
+    runApp(const StartupErrorApp());
+    return;
   }
 
-  static void _registerDependencies(CounterLocalDataSource localDataSource) {
-    // Register data sources
-    getIt.registerFactory<CounterLocalDataSource>(
-      () => localDataSource,
-    );
+  Bloc.observer = _AppBlocObserver(logger);
+  runApp(builder());
+}
 
-    // Register repository implementation
-    getIt.registerFactory<ICounterRepository>(
-      () => CounterRepositoryImpl(
-        localDataSource: getIt<CounterLocalDataSource>(),
-      ),
-    );
+/// Logs every bloc error so nothing fails silently.
+final class _AppBlocObserver extends BlocObserver {
+  _AppBlocObserver(this._logger);
 
-    // Register use cases
-    getIt.registerFactory<IncrementCounter>(
-      () => IncrementCounter(
-        repository: getIt<ICounterRepository>(),
-      ),
-    );
-    getIt.registerFactory<DecrementCounter>(
-      () => DecrementCounter(
-        repository: getIt<ICounterRepository>(),
-      ),
-    );
-  }
+  final AppLogger _logger;
 
-  static Widget createCounterPage() {
-    return MultiBlocProvider(
-      providers: [
-        BlocProvider(
-          create: (context) => getIt<CounterBloc>(),
-        ),
-      ],
-      child: const CounterPage(),
+  @override
+  void onError(BlocBase<dynamic> bloc, Object error, StackTrace stackTrace) {
+    _logger.error(
+      '${bloc.runtimeType} error',
+      error: error,
+      stackTrace: stackTrace,
     );
+    super.onError(bloc, error, stackTrace);
   }
 }

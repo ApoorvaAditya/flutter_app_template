@@ -1,103 +1,122 @@
+import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:template/features/counter/application/increment_counter.dart';
-import 'package:template/features/counter/application/decrement_counter.dart';
-import 'package:template/features/counter/domain/repositories/i_counter_repository.dart';
-import 'package:template/features/counter/domain/entities/counter.dart';
-import 'package:template/features/counter/domain/value_objects/counter_value.dart';
-import 'package:template/features/counter/presentation/bloc/counter_bloc.dart';
-import 'package:template/features/counter/presentation/bloc/counter_states.dart';
 import 'package:fpdart/fpdart.dart';
-import 'package:template/core/errors/failure.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:template/core/usecase/usecase.dart';
+import 'package:template/features/counter/application/decrement_counter.dart';
+import 'package:template/features/counter/application/get_counter.dart';
+import 'package:template/features/counter/application/increment_counter.dart';
+import 'package:template/features/counter/domain/failures/counter_failure.dart';
+import 'package:template/features/counter/presentation/bloc/counter_bloc.dart';
 
-// Mock repository for testing
-class MockCounterRepository implements ICounterRepository {
-  Counter? counterToReturn;
-  Failure? failureToReturn;
-  bool shouldFail = false;
+import '../../../../helpers/fixtures.dart';
 
-  @override
-  Future<Either<Failure, Counter>> getCounter() async {
-    if (shouldFail) {
-      return Left(failureToReturn ?? const UnknownFailure('Error'));
-    }
-    return Right(
-      counterToReturn ??
-          Counter(id: 'counter_id', currentValue: CounterValue(0)),
-    );
-  }
+class _MockGetCounter extends Mock implements GetCounter {}
 
-  @override
-  Future<Either<Failure, void>> updateCounter(CounterValue newValue) async {
-    if (shouldFail) {
-      return Left(failureToReturn ?? const UnknownFailure('Error'));
-    }
-    return const Right(null);
-  }
+class _MockIncrementCounter extends Mock implements IncrementCounter {}
 
-  @override
-  Future<Either<Failure, void>> resetCounter() async {
-    return const Right(null);
-  }
-}
+class _MockDecrementCounter extends Mock implements DecrementCounter {}
 
 void main() {
-  late CounterBloc counterBloc;
-  late MockCounterRepository mockRepo;
-  late IncrementCounter incrementCounter;
-  late DecrementCounter decrementCounter;
+  late _MockGetCounter getCounter;
+  late _MockIncrementCounter incrementCounter;
+  late _MockDecrementCounter decrementCounter;
 
   setUp(() {
-    mockRepo = MockCounterRepository();
-    incrementCounter = IncrementCounter(repository: mockRepo);
-    decrementCounter = DecrementCounter(repository: mockRepo);
-    counterBloc = CounterBloc(
-      incrementCounter: incrementCounter,
-      decrementCounter: decrementCounter,
+    getCounter = _MockGetCounter();
+    incrementCounter = _MockIncrementCounter();
+    decrementCounter = _MockDecrementCounter();
+  });
+
+  CounterBloc buildBloc() =>
+      CounterBloc(getCounter, incrementCounter, decrementCounter);
+
+  test('initial state is CounterState.initial', () {
+    expect(buildBloc().state, const CounterState.initial());
+  });
+
+  group('started', () {
+    blocTest<CounterBloc, CounterState>(
+      'emits [loading, loaded] when the counter loads',
+      setUp: () =>
+          when(() => getCounter(const NoParams()))
+              .thenAnswer((_) async => right(counterOf(2))),
+      build: buildBloc,
+      act: (bloc) => bloc.add(const CounterEvent.started()),
+      expect: () => [
+        const CounterState.loading(),
+        CounterState.loaded(counterOf(2)),
+      ],
+    );
+
+    blocTest<CounterBloc, CounterState>(
+      'emits [loading, error] when loading fails',
+      setUp: () =>
+          when(() => getCounter(const NoParams()))
+              .thenAnswer((_) async => left(const CounterFailure.storage())),
+      build: buildBloc,
+      act: (bloc) => bloc.add(const CounterEvent.started()),
+      expect: () => const [
+        CounterState.loading(),
+        CounterState.error(CounterFailure.storage()),
+      ],
     );
   });
 
-  tearDown(() {
-    counterBloc.close();
-  });
-
-  test('initial state should be CounterInitial', () {
-    expect(counterBloc.state, isA<CounterInitial>());
-  });
-
-  test('CounterInitialized emits correct state', () {
-    // Just verify the bloc starts with initial state
-    expect(counterBloc.state, isA<CounterInitial>());
-  });
-
-  test('IncrementPressed should increment counter', () async {
-    mockRepo.counterToReturn = Counter(
-      id: 'counter_id',
-      currentValue: CounterValue(5),
+  group('incrementPressed', () {
+    blocTest<CounterBloc, CounterState>(
+      'emits loaded with the new counter',
+      setUp: () =>
+          when(() => incrementCounter(const NoParams()))
+              .thenAnswer((_) async => right(counterOf(6))),
+      build: buildBloc,
+      seed: () => CounterState.loaded(counterOf(5)),
+      act: (bloc) => bloc.add(const CounterEvent.incrementPressed()),
+      expect: () => [CounterState.loaded(counterOf(6))],
     );
 
-    // Simulate increment
-    final result = await incrementCounter(const IncrementCounterParams());
-    expect(result.isRight(), true);
-
-    final counter = result.getOrElse(
-      (failure) => throw Exception('Should be Right'),
+    blocTest<CounterBloc, CounterState>(
+      'emits error when the use case fails',
+      setUp: () =>
+          when(() => incrementCounter(const NoParams()))
+              .thenAnswer((_) async => left(const CounterFailure.storage())),
+      build: buildBloc,
+      seed: () => CounterState.loaded(counterOf(5)),
+      act: (bloc) => bloc.add(const CounterEvent.incrementPressed()),
+      expect: () => const [CounterState.error(CounterFailure.storage())],
     );
-    expect(counter.currentValue.value, 6);
+
+    blocTest<CounterBloc, CounterState>(
+      'processes rapid presses sequentially, in order',
+      setUp: () {
+        var value = 0;
+        when(() => incrementCounter(const NoParams())).thenAnswer((_) async {
+          await Future<void>.delayed(Duration.zero);
+          return right(counterOf(++value));
+        });
+      },
+      build: buildBloc,
+      act: (bloc) => bloc
+        ..add(const CounterEvent.incrementPressed())
+        ..add(const CounterEvent.incrementPressed()),
+      expect: () => [
+        CounterState.loaded(counterOf(1)),
+        CounterState.loaded(counterOf(2)),
+      ],
+      verify: (_) => verify(() => incrementCounter(const NoParams())).called(2),
+    );
   });
 
-  test('DecrementPressed should decrement counter', () async {
-    mockRepo.counterToReturn = Counter(
-      id: 'counter_id',
-      currentValue: CounterValue(10),
+  group('decrementPressed', () {
+    blocTest<CounterBloc, CounterState>(
+      'emits loaded with the new counter',
+      setUp: () =>
+          when(() => decrementCounter(const NoParams()))
+              .thenAnswer((_) async => right(counterOf(4))),
+      build: buildBloc,
+      seed: () => CounterState.loaded(counterOf(5)),
+      act: (bloc) => bloc.add(const CounterEvent.decrementPressed()),
+      expect: () => [CounterState.loaded(counterOf(4))],
     );
-
-    // Simulate decrement
-    final result = await decrementCounter(const DecrementCounterParams());
-    expect(result.isRight(), true);
-
-    final counter = result.getOrElse(
-      (failure) => throw Exception('Should be Right'),
-    );
-    expect(counter.currentValue.value, 9);
   });
 }

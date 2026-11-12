@@ -1,74 +1,24 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../bloc/counter_bloc.dart';
-import '../bloc/counter_events.dart';
-import '../bloc/counter_states.dart';
+import 'package:template/di/injection.dart';
+import 'package:template/features/counter/presentation/bloc/counter_bloc.dart';
+import 'package:template/features/counter/presentation/pages/counter_view.dart';
 
-/// UI page that displays and interacts with the counter.
-/// Uses BLoC pattern for state management.
+/// Route entry for the counter feature: creates the [CounterBloc] and shows
+/// [CounterView].
+///
+/// Kept separate from [CounterView] so the view can be tested with a mock
+/// bloc and no DI container.
 class CounterPage extends StatelessWidget {
+  /// Creates the counter page.
   const CounterPage({super.key});
 
+  /// Route path of this page.
+  static const String path = '/';
+
   @override
-  Widget build(BuildContext context) {
-    return BlocBuilder<CounterBloc, CounterState>(
-      builder: (context, state) {
-        return Scaffold(
-          appBar: AppBar(
-            title: const Text('Counter Template'),
-            centerTitle: true,
-          ),
-          body: Center(
-            child: switch (state) {
-              CounterLoaded() => Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Text('Current Value:', style: TextStyle(fontSize: 20)),
-                  const SizedBox(height: 20),
-                  Text(
-                    '${state.counter.currentValue.value}',
-                    style: const TextStyle(
-                      fontSize: 48,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 40),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      ElevatedButton(
-                        onPressed: () {
-                          context.read<CounterBloc>().add(
-                            const DecrementPressed(),
-                          );
-                        },
-                        child: const Text('-'),
-                      ),
-                      const SizedBox(width: 20),
-                      ElevatedButton(
-                        onPressed: () {
-                          context.read<CounterBloc>().add(
-                            const IncrementPressed(),
-                          );
-                        },
-                        child: const Text('+'),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-              CounterLoading() => const CircularProgressIndicator(),
-              CounterError() => Center(
-                child: Text(
-                  state.errorMessage,
-                  style: const TextStyle(color: Colors.red),
-                ),
-              ),
-              CounterInitial() => const CircularProgressIndicator(),
-            },
-          ),
-        );
-      },
-    );
-  }
+  Widget build(BuildContext context) => BlocProvider(
+    create: (_) => getIt<CounterBloc>()..add(const CounterEvent.started()),
+    child: const CounterView(),
+  );
 }

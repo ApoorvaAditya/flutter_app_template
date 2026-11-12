@@ -1,54 +1,64 @@
 import 'package:fpdart/fpdart.dart';
-import '../../../../core/errors/failure.dart';
-import '../../domain/entities/counter.dart';
-import '../../domain/repositories/i_counter_repository.dart';
-import '../../domain/value_objects/counter_value.dart';
-import '../datasources/counter_local_data_source.dart';
+import 'package:injectable/injectable.dart';
+import 'package:template/core/logging/app_logger.dart';
+import 'package:template/features/counter/data/datasources/counter_local_data_source.dart';
+import 'package:template/features/counter/data/models/counter_model.dart';
+import 'package:template/features/counter/domain/entities/counter.dart';
+import 'package:template/features/counter/domain/failures/counter_failure.dart';
+import 'package:template/features/counter/domain/repositories/i_counter_repository.dart';
 
-/// Repository implementation that bridges domain and infrastructure.
-/// Catches all exceptions and maps them to domain-level failures.
-class CounterRepositoryImpl implements ICounterRepository {
-  final CounterLocalDataSource localDataSource;
+/// [ICounterRepository] backed by a [CounterLocalDataSource].
+///
+/// This is the exception boundary: everything the data source throws is
+/// caught, logged and mapped to a [CounterFailure].
+@LazySingleton(as: ICounterRepository)
+final class CounterRepositoryImpl implements ICounterRepository {
+  /// Creates the repository.
+  CounterRepositoryImpl(this._localDataSource, this._logger);
 
-  CounterRepositoryImpl({required this.localDataSource});
+  final CounterLocalDataSource _localDataSource;
+  final AppLogger _logger;
 
   @override
-  Future<Either<Failure, Counter>> getCounter() async {
+  Future<Either<CounterFailure, Counter>> getCounter() async {
     try {
-      final data = await localDataSource.getCounter();
-      if (data == null) {
-        // Return initial state if no counter exists
-        return Right(Counter(id: 'counter_id', currentValue: CounterValue(0)));
-      }
-      return Right(
-        Counter(
-          id: data['id'] as String,
-          currentValue: CounterValue(data['value'] as int),
-        ),
+      final stored = await _localDataSource.getCounter(Counter.defaultId);
+      return stored.match<Either<CounterFailure, Counter>>(
+        () => right(Counter.initial()),
+        (model) => model.toDomain().mapLeft((valueFailure) {
+          _logger.warning('Stored counter is invalid: $valueFailure');
+          return const CounterFailure.corruptedData();
+        }),
       );
-    } catch (e) {
-      // Log and map to failure type
-      return Left(UnknownFailure('Failed to retrieve counter: $e'));
+    } on FormatException catch (error, stackTrace) {
+      _logger.error(
+        'Stored counter is unreadable',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      return left(const CounterFailure.corruptedData());
+    } catch (error, stackTrace) {
+      _logger.error(
+        'Failed to read counter',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      return left(const CounterFailure.storage());
     }
   }
 
   @override
-  Future<Either<Failure, void>> updateCounter(CounterValue newValue) async {
+  Future<Either<CounterFailure, Unit>> saveCounter(Counter counter) async {
     try {
-      await localDataSource.saveCounter('counter_id', newValue);
-      return const Right(null);
-    } catch (e) {
-      return Left(UnknownFailure('Failed to update counter: $e'));
-    }
-  }
-
-  @override
-  Future<Either<Failure, void>> resetCounter() async {
-    try {
-      await localDataSource.saveCounter('counter_id', CounterValue(0));
-      return const Right(null);
-    } catch (e) {
-      return Left(UnknownFailure('Failed to reset counter: $e'));
+      await _localDataSource.saveCounter(CounterModel.fromDomain(counter));
+      return right(unit);
+    } catch (error, stackTrace) {
+      _logger.error(
+        'Failed to save counter',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      return left(const CounterFailure.storage());
     }
   }
 }

@@ -1,27 +1,20 @@
-import 'package:equatable/equatable.dart';
-import '../value_objects/counter_value.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:template/features/counter/domain/value_objects/counter_value.dart';
 
-/// Domain entity representing a counter.
-/// Contains an ID and a CounterValue (always valid).
-class Counter extends Equatable {
-  final String id;
-  final CounterValue currentValue;
+part 'counter.freezed.dart';
 
-  const Counter({
-    required this.id,
-    required this.currentValue,
-  });
+/// A counter. Holds a [CounterValue], never a raw `int`, so it is always
+/// valid.
+@freezed
+abstract class Counter with _$Counter {
+  /// Creates a counter from already-validated parts.
+  const factory Counter({required String id, required CounterValue value}) =
+      _Counter;
 
-  Counter copyWith({String? id, CounterValue? currentValue}) {
-    return Counter(
-      id: id ?? this.id,
-      currentValue: currentValue ?? this.currentValue,
-    );
-  }
+  /// The counter used before anything has been saved.
+  factory Counter.initial() =>
+      const Counter(id: defaultId, value: CounterValue.zero);
 
-  @override
-  List<Object?> get props => [id, currentValue];
-
-  @override
-  String toString() => 'Counter(id: $id, currentValue: $currentValue)';
+  /// Identifier of the app's single counter.
+  static const String defaultId = 'counter';
 }

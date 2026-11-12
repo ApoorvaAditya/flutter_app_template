@@ -1,15 +1,17 @@
 import 'package:fpdart/fpdart.dart';
-import '../errors/failure.dart';
 
-/// Abstract base class for all use cases.
-/// Enforces that every use case returns an Either<Failure, T> result.
-/// This ensures all error cases are explicitly handled.
-abstract class UseCase<Params, Result> {
-  Future<Either<Failure, Result>> call(Params params);
+/// Contract for every application use case.
+///
+/// A use case never throws: it returns `Either<F, R>` where `F` is the
+/// feature's sealed failure type and `R` the success value. Callers are forced
+/// to handle both branches.
+abstract interface class UseCase<F, R, P> {
+  /// Runs the use case with [params].
+  Future<Either<F, R>> call(P params);
 }
 
-/// Marker for use cases with no parameters
-class NoParams {}
-
-/// Marker for use cases with no result
-class NoResult {}
+/// Parameter type for use cases that take no input.
+final class NoParams {
+  /// Creates the (only) instance of [NoParams].
+  const NoParams();
+}

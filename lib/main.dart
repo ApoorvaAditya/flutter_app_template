@@ -1,11 +1,4 @@
-import 'package:flutter/material.dart';
-import 'bootstrap.dart';
-import 'app.dart';
+import 'package:template/app/app.dart';
+import 'package:template/bootstrap.dart';
 
-void main() async {
-  // Initialize the application
-  await Bootstrap.init();
-  
-  // Run the app after initialization
-  runApp(const App());
-}
+Future<void> main() => bootstrap(() => const App());

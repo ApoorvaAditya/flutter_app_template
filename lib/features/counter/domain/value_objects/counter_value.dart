@@ -1,48 +1,53 @@
-import '../../../../core/errors/failure.dart';
+import 'package:fpdart/fpdart.dart';
+import 'package:template/core/errors/value_failure.dart';
 
-/// Value object that represents a counter value.
-/// Always valid by construction - throws if invalid.
-class CounterValue {
-  final int value;
-
+/// Always-valid counter value in the range [min]..[max].
+///
+/// The constructor is private, so the only ways to get an instance are
+/// [CounterValue.create] (validated) and [CounterValue.zero] (a known-valid
+/// constant). An invalid `CounterValue` can never exist.
+final class CounterValue {
   const CounterValue._(this.value);
 
-  /// Factory that validates at construction time.
-  /// Throws ValueFailure if the value is invalid.
-  factory CounterValue(int input) {
-    if (input < 0) {
-      throw const CounterValueFailure.invalid('Counter cannot be negative');
-    }
-    if (input > 2147483647) {
-      throw const CounterValueFailure.invalid('Counter exceeds maximum value');
-    }
-    return CounterValue._(input);
-  }
+  /// Smallest allowed value.
+  static const int min = 0;
 
-  CounterValue increment() => CounterValue(value + 1);
-  CounterValue decrement() => CounterValue(value - 1);
+  /// Largest allowed value (kept within the safe integer range on web).
+  static const int max = 999999999;
 
-  @override
-  String toString() => 'CounterValue($value)';
+  /// The counter's starting value.
+  static const CounterValue zero = CounterValue._(min);
+
+  /// Validates [input] and returns either a [ValueFailure] or a valid value.
+  static Either<ValueFailure<int>, CounterValue> create(int input) =>
+      switch (input) {
+        < min => left(ValueFailure.belowMinimum(failedValue: input, min: min)),
+        > max => left(ValueFailure.aboveMaximum(failedValue: input, max: max)),
+        _ => right(CounterValue._(input)),
+      };
+
+  /// The validated raw value.
+  final int value;
+
+  /// Whether [increment] would succeed.
+  bool get canIncrement => value < max;
+
+  /// Whether [decrement] would succeed.
+  bool get canDecrement => value > min;
+
+  /// The next value, or a [ValueFailure] when already at [max].
+  Either<ValueFailure<int>, CounterValue> increment() => create(value + 1);
+
+  /// The previous value, or a [ValueFailure] when already at [min].
+  Either<ValueFailure<int>, CounterValue> decrement() => create(value - 1);
 
   @override
   bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is CounterValue &&
-          runtimeType == other.runtimeType &&
-          value == other.value;
+      identical(this, other) || other is CounterValue && other.value == value;
 
   @override
   int get hashCode => value.hashCode;
-}
-
-/// Failure type for counter value validation errors
-class CounterValueFailure extends Failure {
-  final String reason;
-
-  const CounterValueFailure.invalid(this.reason)
-    : super(message: 'Invalid counter value: $reason');
 
   @override
-  String toString() => 'CounterValueFailure: $reason';
+  String toString() => 'CounterValue($value)';
 }

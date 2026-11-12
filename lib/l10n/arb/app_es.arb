@@ -1,0 +1,21 @@
+{
+  "@@locale": "es",
+  "appTitle": "Plantilla DDD",
+  "counterAppBarTitle": "Contador",
+  "counterValueLabel": "Valor actual",
+  "counterValue": "{value}",
+  "counterValueSemanticLabel": "Valor actual: {value}",
+  "counterIncrementTooltip": "Aumentar contador",
+  "counterDecrementTooltip": "Disminuir contador",
+  "counterKeyboardHint": "Usa las flechas o + y − para cambiar el valor",
+  "counterErrorStorage": "No se pudo acceder a los datos guardados. Inténtalo de nuevo.",
+  "counterErrorCorruptedData": "No se pudieron leer los datos guardados del contador.",
+  "counterErrorBelowMinimum": "El contador no puede bajar de {min}.",
+  "counterErrorAboveMaximum": "El contador no puede superar {max}.",
+  "loadingSemanticLabel": "Cargando",
+  "retryButtonLabel": "Reintentar",
+  "notFoundTitle": "Página no encontrada",
+  "notFoundMessage": "La página que buscas no existe.",
+  "goHomeButtonLabel": "Ir al inicio",
+  "startupErrorMessage": "La aplicación no pudo iniciarse. Ciérrala e inténtalo de nuevo."
+}

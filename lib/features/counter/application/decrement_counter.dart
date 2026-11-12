@@ -1,35 +1,20 @@
 import 'package:fpdart/fpdart.dart';
-import '../../../../core/errors/failure.dart';
-import '../../../../core/usecase/usecase.dart';
-import '../domain/repositories/i_counter_repository.dart';
-import '../domain/entities/counter.dart';
+import 'package:injectable/injectable.dart';
+import 'package:template/core/usecase/usecase.dart';
+import 'package:template/features/counter/application/update_counter.dart';
+import 'package:template/features/counter/domain/entities/counter.dart';
+import 'package:template/features/counter/domain/failures/counter_failure.dart';
+import 'package:template/features/counter/domain/repositories/i_counter_repository.dart';
 
-/// Use case that decrements the counter.
-/// Pure Dart - calls abstract repository and propagates Either result.
-class DecrementCounter implements UseCase<DecrementCounterParams, Counter> {
-  final ICounterRepository repository;
+/// Decreases the saved counter by one.
+@injectable
+class DecrementCounter implements UseCase<CounterFailure, Counter, NoParams> {
+  /// Creates the use case on top of [_repository].
+  const DecrementCounter(this._repository);
 
-  DecrementCounter({required this.repository});
+  final ICounterRepository _repository;
 
   @override
-  Future<Either<Failure, Counter>> call(DecrementCounterParams params) async {
-    final result = await repository.getCounter();
-    return result.fold(
-      (failure) => Left(failure),
-      (counter) {
-        final newValue = counter.currentValue.decrement();
-        return repository.updateCounter(newValue).then(
-          (updateResult) => updateResult.fold(
-            (failure) => Left(failure),
-            (_) => Right(counter.copyWith(currentValue: newValue)),
-          ),
-        );
-      },
-    );
-  }
-}
-
-/// Parameters for the decrement use case (currently no params)
-class DecrementCounterParams {
-  const DecrementCounterParams();
+  Future<Either<CounterFailure, Counter>> call(NoParams params) =>
+      updateCounter(_repository, (value) => value.decrement());
 }
