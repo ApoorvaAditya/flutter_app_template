@@ -33,6 +33,29 @@ void main() {
     );
   });
 
+  test('a native flavor must match APP_ENV', () {
+    final matching = AppConfig.parse(
+      appEnv: 'staging',
+      apiBaseUrl: 'https://staging.example.com',
+      sentryDsn: '',
+      flavor: const Some('staging'),
+    );
+    expect(matching.isRight(), isTrue);
+
+    final mismatched = AppConfig.parse(
+      appEnv: '',
+      apiBaseUrl: '',
+      sentryDsn: '',
+      flavor: const Some('production'),
+    );
+    expect(
+      mismatched,
+      left<ConfigFailure, AppConfig>(
+        const ConfigFailure.flavorMismatch('production', 'development'),
+      ),
+    );
+  });
+
   test('rejects an unknown APP_ENV', () {
     expect(
       parse(appEnv: 'prod'),

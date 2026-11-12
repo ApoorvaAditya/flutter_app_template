@@ -14,9 +14,20 @@ final class FlutterSecureStorageImpl implements SecureStorage {
   /// Wraps [_storage] (inject a mock in tests).
   new(this._storage);
 
-  /// Production instance used by DI, with platform defaults.
+  /// Production instance used by DI.
+  ///
+  /// macOS uses the legacy (non-data-protection) keychain: the data
+  /// protection keychain needs the `keychain-access-groups` entitlement and a
+  /// provisioning profile, which makes unsigned and open-source builds fail.
+  /// Switch to `usesDataProtectionKeychain: true` (and add the entitlement) if
+  /// the app shares keychain items with another app.
   @factoryMethod
-  new create() : this(const FlutterSecureStorage());
+  new create()
+    : this(
+        const FlutterSecureStorage(
+          mOptions: MacOsOptions(usesDataProtectionKeychain: false),
+        ),
+      );
 
   final FlutterSecureStorage _storage;
 

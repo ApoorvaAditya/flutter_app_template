@@ -53,6 +53,19 @@ void main() {
     expect(crumb.message, 'step');
   });
 
+  test('setUserId sets and clears the opaque user on the scope', () async {
+    final scope = Scope(SentryOptions(dsn: 'https://k@example.com/1'));
+    when(() => hub.configureScope(any())).thenAnswer((invocation) async {
+      await (invocation.positionalArguments.first as ScopeCallback)(scope);
+    });
+
+    await reporter.setUserId(const Some('user-1'));
+    expect(scope.user?.id, 'user-1');
+
+    await reporter.setUserId(const None());
+    expect(scope.user, isNull);
+  });
+
   test('never throws when the SDK fails', () async {
     when(
       () => hub.captureException(

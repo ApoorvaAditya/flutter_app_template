@@ -15,10 +15,13 @@ abstract class ReportingModule {
   Future<CrashReporter> crashReporter(AppConfig config, AppInfo appInfo) =>
       config.sentryDsn.match(
         () async => const NoOpCrashReporter(),
+        // coverage:ignore-start
+        // Starts the native Sentry SDK (see SentryCrashReporter.start).
         (dsn) => SentryCrashReporter.start(
           dsn: dsn,
           environment: config.environment,
           appInfo: appInfo,
         ),
+        // coverage:ignore-end
       );
 }

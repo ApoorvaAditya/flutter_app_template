@@ -74,6 +74,10 @@ void main() {
           NetworkFailure.serverError(_server(503)),
       dioError(DioExceptionType.badResponse):
           const NetworkFailure.badResponse(),
+      dioError(DioExceptionType.badResponse, status: 304):
+          const NetworkFailure.badResponse(),
+      dioError(DioExceptionType.badResponse, status: 700):
+          const NetworkFailure.badResponse(),
     };
 
     for (final MapEntry(key: error, value: expected) in cases.entries) {

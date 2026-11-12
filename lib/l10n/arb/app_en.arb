@@ -183,5 +183,17 @@
   "settingsErrorCorruptedData": "Your saved settings couldn't be read, so defaults are in use.",
   "@settingsErrorCorruptedData": {
     "description": "Shown when stored settings are invalid."
+  },
+  "postsTitle": "Posts",
+  "@postsTitle": {
+    "description": "Title of the posts screen."
+  },
+  "postsEmpty": "There are no posts yet.",
+  "@postsEmpty": {
+    "description": "Shown when the posts list is empty."
+  },
+  "postsOpenTooltip": "Open posts",
+  "@postsOpenTooltip": {
+    "description": "Tooltip and screen reader label for the posts button."
   }
 }

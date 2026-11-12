@@ -4,7 +4,12 @@ import 'package:app_core/app_core.dart';
 ///
 /// Being an enum, the set is closed and duplicate-free at compile time: a
 /// feature cannot open a misspelled or colliding store. Add a value when a
-/// new feature needs storage.
+/// new feature needs storage; both `switch`es below then fail to compile until
+/// the new value has its store name and migrations.
+///
+/// Store names are spelled out (not `name`) because they name files on disk:
+/// renaming an enum value must never orphan users' data. They are pinned by
+/// `app_storage_namespace_test.dart`.
 enum AppStorageNamespace implements StorageNamespace {
   /// The counter feature.
   counter,
@@ -13,5 +18,17 @@ enum AppStorageNamespace implements StorageNamespace {
   settings;
 
   @override
-  String get storageName => name;
+  String get storageName => switch (this) {
+    counter => 'counter',
+    settings => 'settings',
+  };
+
+  /// Still at schema version 1 everywhere. When a feature's stored data
+  /// changes shape, append a migration for it (never edit shipped ones);
+  /// see `AGENTS.md`.
+  @override
+  List<StorageMigration> get migrations => switch (this) {
+    counter => const [],
+    settings => const [],
+  };
 }

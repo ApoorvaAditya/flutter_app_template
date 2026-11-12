@@ -8,6 +8,7 @@ import 'package:template/features/counter/domain/entities/counter.dart';
 import 'package:template/features/counter/domain/failures/counter_failure.dart';
 import 'package:template/features/counter/presentation/bloc/counter_bloc.dart';
 import 'package:template/features/counter/presentation/l10n/counter_failure_message.dart';
+import 'package:template/features/posts/presentation/routes/posts_route.dart';
 import 'package:template/features/settings/presentation/routes/settings_route.dart';
 import 'package:template/l10n/l10n.dart';
 import 'package:template/theme/theme_context.dart';
@@ -22,6 +23,12 @@ class CounterView extends StatelessWidget {
     appBar: AppBar(
       title: Text(context.l10n.counterAppBarTitle),
       actions: [
+        AdaptiveIconButton(
+          icon: AppIcons.posts,
+          label: context.l10n.postsOpenTooltip,
+          emphasis: ButtonEmphasis.subtle,
+          onPressed: () => const PostsRoute().push<void>(context),
+        ),
         AdaptiveIconButton(
           icon: AppIcons.settings,
           label: context.l10n.settingsOpenTooltip,

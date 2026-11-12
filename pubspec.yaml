@@ -4,7 +4,16 @@ publish_to: 'none'
 version: 1.0.0+1
 
 workspace:
+  - packages/app_analytics
   - packages/app_core
+  - packages/app_desktop_shell
+  - packages/app_feature_flags
+  - packages/app_file_access
+  - packages/app_network_images
+  - packages/app_notifications
+  - packages/app_permissions
+  - packages/app_shortcuts
+  - packages/app_store_prompts
 
 environment:
   sdk: ^3.14.0
@@ -47,6 +56,8 @@ dev_dependencies:
   bloc_test: ^10.0.0
   build_runner: ^2.16.1
   dartproptest: ^0.2.1
+  flutter_flavorizr: ^2.6.0
+  flutter_launcher_icons: ^0.14.4
   flutter_test:
     sdk: flutter
   freezed: ^4.0.3
@@ -57,8 +68,18 @@ dev_dependencies:
   json_serializable: ^6.15.2
   mocktail: ^1.0.5
   retrofit_generator: ^10.3.3
+  sentry_dart_plugin: ^3.4.0
   very_good_analysis: ^11.0.0
 
 flutter:
   uses-material-design: true
   generate: true
+
+# Debug-symbol upload for obfuscated release builds (tool/build_release.dart).
+# Credentials come from the environment, never from this file:
+#   SENTRY_AUTH_TOKEN, SENTRY_ORG, SENTRY_PROJECT, SENTRY_URL (self-hosted).
+sentry:
+  upload_debug_symbols: true
+  upload_source_maps: false
+  upload_sources: false
+  commits: auto

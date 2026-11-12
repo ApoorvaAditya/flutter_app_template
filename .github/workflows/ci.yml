@@ -10,9 +10,10 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # Minimum line coverage of hand-written code (generated code excluded).
-  # Raise it as coverage improves; VGV projects aim for 100.
-  MIN_COVERAGE: 85
+  # Minimum line coverage of hand-written app code (generated code and
+  # packages/ excluded; each package is gated by tool/check_packages.dart).
+  # Every ignore is justified in the source; see AGENTS.md.
+  MIN_COVERAGE: 100
 
 jobs:
   # Formatting, analysis, codegen freshness, unit/widget/golden tests and the
@@ -48,15 +49,14 @@ jobs:
       - name: Analyze
         run: dart analyze --fatal-infos
 
-      - name: app_core tests
-        working-directory: packages/app_core
-        run: dart test
+      - name: Package tests and coverage (app_core and every package, 100% each)
+        run: dart run tool/check_packages.dart
 
       - name: App tests (unit, bloc, widget, golden, accessibility)
         run: flutter test --coverage
 
       - name: Coverage gate
-        run: dart run tool/check_coverage.dart coverage/lcov.info "$MIN_COVERAGE"
+        run: dart run tool/check_coverage.dart coverage/lcov.info "$MIN_COVERAGE" packages/
 
       - name: Upload golden failures
         if: failure()
@@ -102,9 +102,10 @@ jobs:
           - target: web
             os: ubuntu-latest
             command: flutter build web
+          # Debug: a release APK needs the signing key (android/key.properties).
           - target: android
             os: ubuntu-latest
-            command: flutter build apk
+            command: flutter build apk --debug --flavor production
           - target: linux
             os: ubuntu-latest
             command: flutter build linux
@@ -113,10 +114,10 @@ jobs:
             command: flutter build windows
           - target: macos
             os: macos-latest
-            command: flutter build macos
+            command: flutter build macos --flavor production
           - target: ios
             os: macos-latest
-            command: flutter build ios --no-codesign
+            command: flutter build ios --no-codesign --flavor production
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     steps:

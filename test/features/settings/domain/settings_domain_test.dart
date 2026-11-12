@@ -41,6 +41,37 @@ void main() {
       }
     });
 
+    test('decodes the documents written by released versions', () {
+      // Pinned on-disk format. If this fails, existing users' settings would
+      // be lost: add a migration instead of changing these strings.
+      expect(
+        SettingsModel.fromJson(const {'theme': 'dark', 'languageCode': 'es'})
+            .toDomain(),
+        const Some(
+          AppSettings(
+            theme: ThemePreference.dark,
+            locale: LocalePreference.language(AppLanguage.spanish),
+          ),
+        ),
+      );
+      expect(SettingsModel.fromDomain(AppSettings.defaults).toJson(), {
+        'theme': 'system',
+        'languageCode': null,
+      });
+      for (final (theme, wire) in [
+        (ThemePreference.system, 'system'),
+        (ThemePreference.light, 'light'),
+        (ThemePreference.dark, 'dark'),
+      ]) {
+        expect(
+          SettingsModel.fromDomain(
+            AppSettings(theme: theme, locale: const LocalePreference.system()),
+          ).theme,
+          wire,
+        );
+      }
+    });
+
     test('invalid or unsupported stored values give None', () {
       expect(const SettingsModel(theme: 'neon').toDomain(), const None());
       expect(

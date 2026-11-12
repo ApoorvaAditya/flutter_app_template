@@ -10,6 +10,7 @@ import 'package:fpdart/fpdart.dart';
 import 'package:logger/logger.dart';
 import 'package:template/app/startup_error_app.dart';
 import 'package:template/config/app_config.dart';
+import 'package:template/config/config_failure.dart';
 import 'package:template/di/injection.dart';
 import 'package:template/infrastructure/logging/console_app_logger.dart';
 
@@ -25,7 +26,15 @@ import 'package:template/infrastructure/logging/console_app_logger.dart';
 ///    New async initialisation belongs in an injectable module or a
 ///    `@PostConstruct(preResolve: true)` method, not here.
 /// 4. Run [builder]'s app, or [StartupErrorApp] if step 2 or 3 failed.
-Future<void> bootstrap(Widget Function() builder) async {
+///
+/// [loadConfig] and [configure] default to the real thing; tests pass fakes to
+/// exercise the failure paths.
+Future<void> bootstrap(
+  Widget Function() builder, {
+  Either<ConfigFailure, AppConfig> Function() loadConfig =
+      AppConfig.fromEnvironment,
+  Future<void> Function(AppConfig config) configure = configureDependencies,
+}) async {
   final binding = WidgetsFlutterBinding.ensureInitialized();
   // Keep the native launch screen up until the app's first meaningful frame
   // (the App root removes it once settings are loaded).
@@ -50,7 +59,7 @@ Future<void> bootstrap(Widget Function() builder) async {
   };
 
   final AppConfig config;
-  switch (AppConfig.fromEnvironment()) {
+  switch (loadConfig()) {
     case Left(value: final failure):
       console.error('Invalid build configuration: $failure');
       FlutterNativeSplash.remove();
@@ -61,7 +70,7 @@ Future<void> bootstrap(Widget Function() builder) async {
   }
 
   try {
-    await configureDependencies(config);
+    await configure(config);
   } on Object catch (error, stackTrace) {
     console.error('Bootstrap failed', error: error, stackTrace: stackTrace);
     FlutterNativeSplash.remove();

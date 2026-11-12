@@ -169,4 +169,13 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get settingsErrorCorruptedData =>
       'Your saved settings couldn\'t be read, so defaults are in use.';
+
+  @override
+  String get postsTitle => 'Posts';
+
+  @override
+  String get postsEmpty => 'There are no posts yet.';
+
+  @override
+  String get postsOpenTooltip => 'Open posts';
 }

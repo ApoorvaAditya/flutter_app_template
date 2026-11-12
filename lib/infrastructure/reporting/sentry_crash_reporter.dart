@@ -19,6 +19,9 @@ final class SentryCrashReporter implements CrashReporter {
   ///
   /// Personal data is not sent and performance tracing is off; enable them
   /// deliberately per app.
+  // coverage:ignore-start
+  // Starts the native Sentry SDK, which needs a real platform; exercised by
+  // running a build with SENTRY_DSN set, not by unit tests.
   static Future<SentryCrashReporter> start({
     required HttpUrl dsn,
     required AppEnvironment environment,
@@ -34,6 +37,7 @@ final class SentryCrashReporter implements CrashReporter {
     );
     return SentryCrashReporter._(HubAdapter());
   }
+  // coverage:ignore-end
 
   final Hub _hub;
 

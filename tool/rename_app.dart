@@ -165,7 +165,12 @@ final class _Args {
 // Current names, read from the project so the script can be re-run.
 // ---------------------------------------------------------------------------
 
-typedef _Current = ({String package, String bundleId, String organization});
+typedef _Current = ({
+  String package,
+  String bundleId,
+  String organization,
+  String displayName,
+});
 
 Either<String, _Current> _currentNames() {
   String? capture(String path, RegExp pattern) {
@@ -182,10 +187,15 @@ Either<String, _Current> _currentNames() {
     'android/app/build.gradle.kts',
     RegExp(r'applicationId\s*=\s*"([^"]+)"'),
   );
-  if (package == null || bundleId == null) {
+  // The production flavor carries the un-suffixed display name.
+  final displayName = capture(
+    'flavorizr.yaml',
+    RegExp(r'production:\s*\n\s*app:\s*\n\s*name:\s*"([^"]+)"'),
+  );
+  if (package == null || bundleId == null || displayName == null) {
     return left(
-      'run from the repository root (pubspec.yaml and '
-      'android/app/build.gradle.kts must exist)',
+      'run from the repository root (pubspec.yaml, '
+      'android/app/build.gradle.kts and flavorizr.yaml must exist)',
     );
   }
   final dot = bundleId.lastIndexOf('.');
@@ -193,6 +203,7 @@ Either<String, _Current> _currentNames() {
     package: package,
     bundleId: bundleId,
     organization: dot < 0 ? bundleId : bundleId.substring(0, dot),
+    displayName: displayName,
   ));
 }
 
@@ -248,26 +259,39 @@ Either<String, List<_Edit>> _plan(_Current current, _Args args) {
       RegExp('(namespace|applicationId) = "${quoted(current.bundleId)}"'),
       (m) => '${m[1]} = "$id"',
     ),
+    // Per-flavor ids and names live in flavorizr.gradle.kts (the manifest
+    // label is `@string/app_name`, set from there).
     _rule(
-      'android/app/src/main/AndroidManifest.xml',
-      RegExp('android:label="[^"]*"'),
-      (_) => 'android:label="$name"',
+      'android/app/flavorizr.gradle.kts',
+      RegExp(
+        'applicationId = "${quoted(current.bundleId)}'
+        r'(\.development|\.staging)?"',
+      ),
+      (m) => 'applicationId = "$id${m[1] ?? ''}"',
+    ),
+    _rule(
+      'android/app/flavorizr.gradle.kts',
+      RegExp('value = "${quoted(current.displayName)}( Dev| Staging)?"'),
+      (m) => 'value = "$name${m[1] ?? ''}"',
+    ),
+    _rule(
+      'flavorizr.yaml',
+      RegExp(
+        '(applicationId|bundleId): "${quoted(current.bundleId)}'
+        r'(\.development|\.staging)?"',
+      ),
+      (m) => '${m[1]}: "$id${m[2] ?? ''}"',
+    ),
+    _rule(
+      'flavorizr.yaml',
+      RegExp('name: "${quoted(current.displayName)}( Dev| Staging)?"'),
+      (m) => 'name: "$name${m[1] ?? ''}"',
     ),
     // iOS
     _rule(
       'ios/Runner.xcodeproj/project.pbxproj',
       RegExp('PRODUCT_BUNDLE_IDENTIFIER = ${quoted(current.bundleId)}'),
       (_) => 'PRODUCT_BUNDLE_IDENTIFIER = $id',
-    ),
-    _rule(
-      'ios/Runner/Info.plist',
-      RegExp(r'(<key>CFBundleDisplayName</key>\s*<string>)[^<]*'),
-      (m) => '${m[1]}$name',
-    ),
-    _rule(
-      'ios/Runner/Info.plist',
-      RegExp(r'(<key>CFBundleName</key>\s*<string>)[^<]*'),
-      (m) => '${m[1]}$pkg',
     ),
     // macOS
     _rule(
@@ -364,6 +388,31 @@ Either<String, List<_Edit>> _plan(_Current current, _Args args) {
       (m) => '"${m[1]}": "$name"',
     ),
   ];
+
+  // Per-flavor display names (iOS and macOS xcconfigs).
+  for (final dir in ['ios/Flutter', 'macos/Runner/Configs']) {
+    final root = Directory(dir);
+    if (!root.existsSync()) continue;
+    for (final entity in root.listSync()) {
+      if (entity is File &&
+          RegExp(
+            '/(development|staging|production)(Debug|Profile|Release)'
+            r'\.xcconfig$',
+          ).hasMatch(entity.path)) {
+        rules.add(
+          _rule(
+            entity.path,
+            RegExp(
+              '^(BUNDLE_NAME|BUNDLE_DISPLAY_NAME)='
+              '${quoted(current.displayName)}( Dev| Staging)?\$',
+              multiLine: true,
+            ),
+            (m) => '${m[1]}=$name${m[2] ?? ''}',
+          ),
+        );
+      }
+    }
+  }
 
   // Dart imports of the package itself, in every hand-written and generated
   // file outside packages/ (those are separate packages).

@@ -337,6 +337,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your saved settings couldn\'t be read, so defaults are in use.'**
   String get settingsErrorCorruptedData;
+
+  /// Title of the posts screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Posts'**
+  String get postsTitle;
+
+  /// Shown when the posts list is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'There are no posts yet.'**
+  String get postsEmpty;
+
+  /// Tooltip and screen reader label for the posts button.
+  ///
+  /// In en, this message translates to:
+  /// **'Open posts'**
+  String get postsOpenTooltip;
 }
 
 class _AppLocalizationsDelegate

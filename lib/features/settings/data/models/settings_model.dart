@@ -19,7 +19,7 @@ abstract class SettingsModel with _$SettingsModel {
 
   /// Builds a model from domain [settings]. Cannot fail.
   factory fromDomain(AppSettings settings) => SettingsModel(
-    theme: settings.theme.name,
+    theme: _themeToWire(settings.theme),
     languageCode: switch (settings.locale) {
       LocaleSystem() => null,
       LocaleLanguage(:final language) => language.code,
@@ -30,12 +30,10 @@ abstract class SettingsModel with _$SettingsModel {
   factory fromJson(Map<String, dynamic> json) => _$SettingsModelFromJson(json);
 
   /// Validates the raw data. `None` when any field is invalid.
-  Option<AppSettings> toDomain() =>
-      Option.fromNullable(ThemePreference.values.asNameMap()[theme]).flatMap(
-        (theme) => _locale().map(
-          (locale) => AppSettings(theme: theme, locale: locale),
-        ),
-      );
+  Option<AppSettings> toDomain() => _themeFromWire(theme).flatMap(
+    (theme) =>
+        _locale().map((locale) => AppSettings(theme: theme, locale: locale)),
+  );
 
   Option<LocalePreference> _locale() => switch (languageCode) {
     null => const Some(LocalePreference.system()),
@@ -44,3 +42,20 @@ abstract class SettingsModel with _$SettingsModel {
     ).map(LocalePreference.language),
   };
 }
+
+// The stored spelling of each theme. Spelled out, not `Enum.name`: stored
+// data must survive renaming the enum and obfuscated release builds. Pinned
+// by `settings_domain_test.dart`; a new value cannot be added without
+// choosing its spelling (exhaustive switch).
+String _themeToWire(ThemePreference theme) => switch (theme) {
+  ThemePreference.system => 'system',
+  ThemePreference.light => 'light',
+  ThemePreference.dark => 'dark',
+};
+
+Option<ThemePreference> _themeFromWire(String wire) => switch (wire) {
+  'system' => const Some(ThemePreference.system),
+  'light' => const Some(ThemePreference.light),
+  'dark' => const Some(ThemePreference.dark),
+  _ => const None(),
+};

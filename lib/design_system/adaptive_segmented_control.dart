@@ -40,12 +40,17 @@ class AdaptiveSegmentedControl<T extends Enum> extends StatelessWidget {
   /// Native controls are 32pt. The package's Cupertino fallback (iOS < 26)
   /// needs 48pt or it overflows at the default height. Mirrors the
   /// package's own native-vs-fallback decision.
-  static double get _appleHeight =>
-      (defaultTargetPlatform == TargetPlatform.iOS ||
-              defaultTargetPlatform == TargetPlatform.macOS) &&
-          PlatformVersion.shouldUseNativeControls
-      ? 32
-      : 48;
+  static double get _appleHeight => appleHeight(
+    nativeControls:
+        PlatformVersion.shouldUseNativeControls &&
+        (defaultTargetPlatform == TargetPlatform.iOS ||
+            defaultTargetPlatform == TargetPlatform.macOS),
+  );
+
+  /// The control height for native glass ([nativeControls]) or the fallback.
+  @visibleForTesting
+  static double appleHeight({required bool nativeControls}) =>
+      nativeControls ? 32 : 48;
 
   @override
   Widget build(BuildContext context) => switch (UiStyle.of(context)) {

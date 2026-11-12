@@ -12,24 +12,27 @@ fvm dart pub global run mason_cli:mason make feature --name "note" \
     --package <pubspec name>
 ```
 
-The generated code **does not compile until it is wired in**, so nothing can be
-forgotten. The compiler errors point at the three steps below:
+A post-generation hook (`hooks/post_gen.dart`) wires the feature into the app,
+so it compiles straight away. It is idempotent and fails loudly if an anchor it
+needs is missing (the project drifted from the template):
 
-1. Add the namespace to `lib/infrastructure/storage/app_storage_namespace.dart`:
-   `note,`
-2. Add the ARB keys printed by the brick to every `lib/l10n/arb/app_*.arb`.
-3. Register `$noteRoute` in `lib/app/app_router.dart`.
+1. `lib/infrastructure/storage/app_storage_namespace.dart`: a new value, its
+   store name (spelled out: it names a file on disk) and empty migrations.
+2. `lib/l10n/arb/app_*.arb`: the feature's strings, in English in every file.
+   **Translate the non-English files.**
+3. `lib/app/app_router.dart`: the feature's `$xxxRoute`.
 
-Then:
+Then, with the build_runner watcher stopped:
 
 ```bash
-fvm dart run build_runner build --workspace   # or keep the watcher running
-fvm flutter gen-l10n
-fvm dart fix --apply    # sorts imports for your package name, applies the
-                        # current Dart syntax to the generated code
+fvm dart run build_runner build --workspace
+fvm dart fix --apply    # current Dart syntax for the generated code
 fvm dart analyze --fatal-infos
 fvm flutter test
 ```
+
+Verified: a generated, wired feature analyzes clean and its tests pass. Run
+mason from the repository root: the hook edits files relative to it.
 
 Run mason through FVM (`fvm dart pub global run mason_cli:mason ...`): the
 `mason` shim on your PATH uses your global Dart, which may be too old.

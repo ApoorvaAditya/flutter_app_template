@@ -176,4 +176,9 @@ void main() {
       expect(picked, _Choice.c);
     });
   });
+
+  test('the segmented control height depends on native vs fallback', () {
+    expect(AdaptiveSegmentedControl.appleHeight(nativeControls: true), 32);
+    expect(AdaptiveSegmentedControl.appleHeight(nativeControls: false), 48);
+  });
 }

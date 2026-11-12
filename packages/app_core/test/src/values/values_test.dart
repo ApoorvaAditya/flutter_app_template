@@ -53,4 +53,44 @@ void main() {
       expect(ServerErrorStatus.fromCode(600), const None());
     });
   });
+
+  group('value equality', () {
+    test('HttpUrl', () {
+      final a = HttpUrl.create('https://a.com').getOrElse((f) => fail('$f'));
+      final b = HttpUrl.create('https://a.com').getOrElse((f) => fail('$f'));
+      expect(a, b);
+      expect(a.hashCode, b.hashCode);
+      expect(a.toString(), 'https://a.com');
+      expect(
+        a,
+        isNot(HttpUrl.create('https://b.com').getOrElse((f) => fail('$f'))),
+      );
+    });
+
+    test('AccessToken', () {
+      final a = AccessToken.create('t').getOrElse((f) => fail('$f'));
+      final b = AccessToken.create('t').getOrElse((f) => fail('$f'));
+      expect(a, b);
+      expect(a.hashCode, b.hashCode);
+    });
+
+    test('HTTP status ranges', () {
+      ClientErrorStatus client(int c) =>
+          ClientErrorStatus.fromCode(c).getOrElse(() => fail('$c'));
+      ServerErrorStatus server(int c) =>
+          ServerErrorStatus.fromCode(c).getOrElse(() => fail('$c'));
+      expect(client(404), client(404));
+      expect(client(404).hashCode, client(404).hashCode);
+      expect(client(404), isNot(client(405)));
+      expect(client(404).toString(), contains('404'));
+      expect(server(500), server(500));
+      expect(server(500).hashCode, server(500).hashCode);
+      expect(server(500), isNot(server(501)));
+      expect(server(500).toString(), contains('500'));
+    });
+  });
+
+  test('NoParams is a constant', () {
+    expect(const NoParams(), same(const NoParams()));
+  });
 }

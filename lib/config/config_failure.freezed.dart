@@ -15,66 +15,30 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$ConfigFailure {
 
- String get key;
-/// Create a copy of ConfigFailure
-/// with the given fields replaced by the non-null parameter values.
-@JsonKey(includeFromJson: false, includeToJson: false)
-@pragma('vm:prefer-inline')
-$ConfigFailureCopyWith<ConfigFailure> get copyWith => _$ConfigFailureCopyWithImpl<ConfigFailure>(this as ConfigFailure, _$identity);
+
 
 
 
 @override
 bool operator ==(Object other) {
-  final _this = this as ConfigFailure;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ConfigFailure&&(identical(other.key, _this.key) || other.key == _this.key));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is ConfigFailure);
 }
 
 
 @override
-int get hashCode {
-  final _this = this as ConfigFailure;
-  return Object.hash(runtimeType,_this.key);
-}
+int get hashCode => runtimeType.hashCode;
 
 @override
 String toString() {
-  final _this = this as ConfigFailure;
-  return 'ConfigFailure(key: ${_this.key})';
+    return 'ConfigFailure()';
 }
 
 
 }
 
 /// @nodoc
-abstract mixin class $ConfigFailureCopyWith<$Res>  {
-  factory $ConfigFailureCopyWith(ConfigFailure value, $Res Function(ConfigFailure) _then) = _$ConfigFailureCopyWithImpl;
-@useResult
-$Res call({
- String key
-});
-
-
-
-
-}
-/// @nodoc
-class _$ConfigFailureCopyWithImpl<$Res>
-    implements $ConfigFailureCopyWith<$Res> {
-  _$ConfigFailureCopyWithImpl(this._self, this._then);
-
-  final ConfigFailure _self;
-  final $Res Function(ConfigFailure) _then;
-
-/// Create a copy of ConfigFailure
-/// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? key = null,}) {
-  return _then(_self.copyWith(
-key: null == key ? _self.key : key // ignore: cast_nullable_to_non_nullable
-as String,
-  ));
-}
-
+class $ConfigFailureCopyWith<$Res>  {
+$ConfigFailureCopyWith(ConfigFailure _, $Res Function(ConfigFailure) __);
 }
 
 
@@ -92,12 +56,13 @@ extension ConfigFailurePatterns on ConfigFailure {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( ConfigMissing value)?  missing,TResult Function( ConfigInvalid value)?  invalid,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( ConfigMissing value)?  missing,TResult Function( ConfigInvalid value)?  invalid,TResult Function( ConfigFlavorMismatch value)?  flavorMismatch,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
 case ConfigMissing() when missing != null:
 return missing(_that);case ConfigInvalid() when invalid != null:
-return invalid(_that);case _:
+return invalid(_that);case ConfigFlavorMismatch() when flavorMismatch != null:
+return flavorMismatch(_that);case _:
   return orElse();
 
 }
@@ -115,12 +80,13 @@ return invalid(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( ConfigMissing value)  missing,required TResult Function( ConfigInvalid value)  invalid,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( ConfigMissing value)  missing,required TResult Function( ConfigInvalid value)  invalid,required TResult Function( ConfigFlavorMismatch value)  flavorMismatch,}){
 final _that = this;
 switch (_that) {
 case ConfigMissing():
 return missing(_that);case ConfigInvalid():
-return invalid(_that);}
+return invalid(_that);case ConfigFlavorMismatch():
+return flavorMismatch(_that);}
 }
 /// A variant of `map` that fallback to returning `null`.
 ///
@@ -134,12 +100,13 @@ return invalid(_that);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( ConfigMissing value)?  missing,TResult? Function( ConfigInvalid value)?  invalid,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( ConfigMissing value)?  missing,TResult? Function( ConfigInvalid value)?  invalid,TResult? Function( ConfigFlavorMismatch value)?  flavorMismatch,}){
 final _that = this;
 switch (_that) {
 case ConfigMissing() when missing != null:
 return missing(_that);case ConfigInvalid() when invalid != null:
-return invalid(_that);case _:
+return invalid(_that);case ConfigFlavorMismatch() when flavorMismatch != null:
+return flavorMismatch(_that);case _:
   return null;
 
 }
@@ -156,11 +123,12 @@ return invalid(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( String key)?  missing,TResult Function( String key,  String value)?  invalid,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( String key)?  missing,TResult Function( String key,  String value)?  invalid,TResult Function( String flavor,  String environment)?  flavorMismatch,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case ConfigMissing() when missing != null:
 return missing(_that.key);case ConfigInvalid() when invalid != null:
-return invalid(_that.key,_that.value);case _:
+return invalid(_that.key,_that.value);case ConfigFlavorMismatch() when flavorMismatch != null:
+return flavorMismatch(_that.flavor,_that.environment);case _:
   return orElse();
 
 }
@@ -178,11 +146,12 @@ return invalid(_that.key,_that.value);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( String key)  missing,required TResult Function( String key,  String value)  invalid,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( String key)  missing,required TResult Function( String key,  String value)  invalid,required TResult Function( String flavor,  String environment)  flavorMismatch,}) {final _that = this;
 switch (_that) {
 case ConfigMissing():
 return missing(_that.key);case ConfigInvalid():
-return invalid(_that.key,_that.value);}
+return invalid(_that.key,_that.value);case ConfigFlavorMismatch():
+return flavorMismatch(_that.flavor,_that.environment);}
 }
 /// A variant of `when` that fallback to returning `null`
 ///
@@ -196,11 +165,12 @@ return invalid(_that.key,_that.value);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( String key)?  missing,TResult? Function( String key,  String value)?  invalid,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( String key)?  missing,TResult? Function( String key,  String value)?  invalid,TResult? Function( String flavor,  String environment)?  flavorMismatch,}) {final _that = this;
 switch (_that) {
 case ConfigMissing() when missing != null:
 return missing(_that.key);case ConfigInvalid() when invalid != null:
-return invalid(_that.key,_that.value);case _:
+return invalid(_that.key,_that.value);case ConfigFlavorMismatch() when flavorMismatch != null:
+return flavorMismatch(_that.flavor,_that.environment);case _:
   return null;
 
 }
@@ -215,11 +185,11 @@ class ConfigMissing implements ConfigFailure {
   const ConfigMissing(this.key);
   
 
-@override final  String key;
+ final  String key;
 
 /// Create a copy of ConfigFailure
 /// with the given fields replaced by the non-null parameter values.
-@override @JsonKey(includeFromJson: false, includeToJson: false)
+@JsonKey(includeFromJson: false, includeToJson: false)
 @pragma('vm:prefer-inline')
 $ConfigMissingCopyWith<ConfigMissing> get copyWith => _$ConfigMissingCopyWithImpl<ConfigMissing>(this, _$identity);
 
@@ -247,7 +217,7 @@ String toString() {
 /// @nodoc
 abstract mixin class $ConfigMissingCopyWith<$Res> implements $ConfigFailureCopyWith<$Res> {
   factory $ConfigMissingCopyWith(ConfigMissing value, $Res Function(ConfigMissing) _then) = _$ConfigMissingCopyWithImpl;
-@override @useResult
+@useResult
 $Res call({
  String key
 });
@@ -266,7 +236,7 @@ class _$ConfigMissingCopyWithImpl<$Res>
 
 /// Create a copy of ConfigFailure
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? key = null,}) {
+@pragma('vm:prefer-inline') $Res call({Object? key = null,}) {
   return _then(ConfigMissing(
 null == key ? _self.key : key // ignore: cast_nullable_to_non_nullable
 as String,
@@ -283,12 +253,12 @@ class ConfigInvalid implements ConfigFailure {
   const ConfigInvalid(this.key, this.value);
   
 
-@override final  String key;
+ final  String key;
  final  String value;
 
 /// Create a copy of ConfigFailure
 /// with the given fields replaced by the non-null parameter values.
-@override @JsonKey(includeFromJson: false, includeToJson: false)
+@JsonKey(includeFromJson: false, includeToJson: false)
 @pragma('vm:prefer-inline')
 $ConfigInvalidCopyWith<ConfigInvalid> get copyWith => _$ConfigInvalidCopyWithImpl<ConfigInvalid>(this, _$identity);
 
@@ -316,7 +286,7 @@ String toString() {
 /// @nodoc
 abstract mixin class $ConfigInvalidCopyWith<$Res> implements $ConfigFailureCopyWith<$Res> {
   factory $ConfigInvalidCopyWith(ConfigInvalid value, $Res Function(ConfigInvalid) _then) = _$ConfigInvalidCopyWithImpl;
-@override @useResult
+@useResult
 $Res call({
  String key, String value
 });
@@ -335,10 +305,80 @@ class _$ConfigInvalidCopyWithImpl<$Res>
 
 /// Create a copy of ConfigFailure
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? key = null,Object? value = null,}) {
+@pragma('vm:prefer-inline') $Res call({Object? key = null,Object? value = null,}) {
   return _then(ConfigInvalid(
 null == key ? _self.key : key // ignore: cast_nullable_to_non_nullable
 as String,null == value ? _self.value : value // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class ConfigFlavorMismatch implements ConfigFailure {
+  const ConfigFlavorMismatch(this.flavor, this.environment);
+  
+
+ final  String flavor;
+ final  String environment;
+
+/// Create a copy of ConfigFailure
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$ConfigFlavorMismatchCopyWith<ConfigFlavorMismatch> get copyWith => _$ConfigFlavorMismatchCopyWithImpl<ConfigFlavorMismatch>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is ConfigFlavorMismatch&&(identical(other.flavor, flavor) || other.flavor == flavor)&&(identical(other.environment, environment) || other.environment == environment));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,flavor,environment);
+}
+
+@override
+String toString() {
+    return 'ConfigFailure.flavorMismatch(flavor: $flavor, environment: $environment)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $ConfigFlavorMismatchCopyWith<$Res> implements $ConfigFailureCopyWith<$Res> {
+  factory $ConfigFlavorMismatchCopyWith(ConfigFlavorMismatch value, $Res Function(ConfigFlavorMismatch) _then) = _$ConfigFlavorMismatchCopyWithImpl;
+@useResult
+$Res call({
+ String flavor, String environment
+});
+
+
+
+
+}
+/// @nodoc
+class _$ConfigFlavorMismatchCopyWithImpl<$Res>
+    implements $ConfigFlavorMismatchCopyWith<$Res> {
+  _$ConfigFlavorMismatchCopyWithImpl(this._self, this._then);
+
+  final ConfigFlavorMismatch _self;
+  final $Res Function(ConfigFlavorMismatch) _then;
+
+/// Create a copy of ConfigFailure
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? flavor = null,Object? environment = null,}) {
+  return _then(ConfigFlavorMismatch(
+null == flavor ? _self.flavor : flavor // ignore: cast_nullable_to_non_nullable
+as String,null == environment ? _self.environment : environment // ignore: cast_nullable_to_non_nullable
 as String,
   ));
 }

@@ -8,7 +8,9 @@ import 'package:template/features/settings/domain/entities/app_settings.dart';
 import 'package:template/features/settings/domain/failures/settings_failure.dart';
 import 'package:template/features/settings/domain/value_objects/theme_preference.dart';
 import 'package:template/features/settings/presentation/bloc/settings_bloc.dart';
+import 'package:template/features/settings/presentation/l10n/settings_presentation.dart';
 import 'package:template/features/settings/presentation/pages/settings_page.dart';
+import 'package:template/l10n/l10n.dart';
 import 'package:template/theme/app_theme.dart';
 
 import '../../../../helpers/pump_app.dart';
@@ -89,6 +91,31 @@ void main() {
       find.text("Couldn't save your settings. Please try again."),
       findsOneWidget,
     );
+  });
+
+  testWidgets('a bloc that returns to initial shows nothing and no error', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      const SettingsState.ready(AppSettings.defaults),
+      stream: Stream.value(const SettingsState.initial()),
+    );
+    await tester.pump();
+    expect(find.byType(SnackBar), findsNothing);
+    expect(find.text('Theme'), findsNothing);
+  });
+
+  testWidgets('every settings failure has its own localized message', (
+    tester,
+  ) async {
+    final l10n = await AppLocalizations.delegate.load(const Locale('en'));
+    final messages = const [
+      SettingsFailure.storage(),
+      SettingsFailure.corruptedData(),
+    ].map((f) => f.message(l10n)).toList();
+    expect(messages.toSet(), hasLength(2));
+    expect(messages, everyElement(isNotEmpty));
   });
 
   for (final (name, theme) in [

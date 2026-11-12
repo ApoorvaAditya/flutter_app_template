@@ -33,6 +33,20 @@ import 'package:template/features/counter/domain/repositories/i_counter_reposito
     as _i446;
 import 'package:template/features/counter/presentation/bloc/counter_bloc.dart'
     as _i629;
+import 'package:template/features/posts/application/get_posts.dart' as _i856;
+import 'package:template/features/posts/data/datasources/posts_api.dart'
+    as _i298;
+import 'package:template/features/posts/data/datasources/posts_remote_data_source.dart'
+    as _i196;
+import 'package:template/features/posts/data/datasources/posts_remote_data_source_impl.dart'
+    as _i874;
+import 'package:template/features/posts/data/posts_data_module.dart' as _i39;
+import 'package:template/features/posts/data/repositories/posts_repository_impl.dart'
+    as _i146;
+import 'package:template/features/posts/domain/repositories/i_posts_repository.dart'
+    as _i745;
+import 'package:template/features/posts/presentation/bloc/posts_bloc.dart'
+    as _i28;
 import 'package:template/features/settings/application/get_settings.dart'
     as _i702;
 import 'package:template/features/settings/application/update_locale_preference.dart'
@@ -80,6 +94,7 @@ extension GetItInjectableX on _i174.GetIt {
     final counterDataModule = _$CounterDataModule();
     final loggingModule = _$LoggingModule();
     final networkModule = _$NetworkModule();
+    final postsDataModule = _$PostsDataModule();
     await gh.singletonAsync<_i130.AppInfo>(
       () => appInfoModule.appInfo(),
       preResolve: true,
@@ -171,6 +186,9 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i119.UpdateThemePreference>(
       () => _i119.UpdateThemePreference(gh<_i611.ISettingsRepository>()),
     );
+    gh.lazySingleton<_i298.PostsApi>(
+      () => postsDataModule.postsApi(gh<_i361.Dio>()),
+    );
     gh.factory<_i1015.SettingsBloc>(
       () => _i1015.SettingsBloc(
         gh<_i702.GetSettings>(),
@@ -185,6 +203,16 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i436.DecrementCounter>(),
       ),
     );
+    gh.lazySingleton<_i196.PostsRemoteDataSource>(
+      () => _i874.PostsRemoteDataSourceImpl(gh<_i298.PostsApi>()),
+    );
+    gh.lazySingleton<_i745.IPostsRepository>(
+      () => _i146.PostsRepositoryImpl(gh<_i196.PostsRemoteDataSource>()),
+    );
+    gh.factory<_i856.GetPosts>(
+      () => _i856.GetPosts(gh<_i745.IPostsRepository>()),
+    );
+    gh.factory<_i28.PostsBloc>(() => _i28.PostsBloc(gh<_i856.GetPosts>()));
     return this;
   }
 }
@@ -200,3 +228,5 @@ class _$CounterDataModule extends _i105.CounterDataModule {}
 class _$LoggingModule extends _i915.LoggingModule {}
 
 class _$NetworkModule extends _i521.NetworkModule {}
+
+class _$PostsDataModule extends _i39.PostsDataModule {}

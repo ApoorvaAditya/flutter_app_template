@@ -167,4 +167,13 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get settingsErrorCorruptedData =>
       'No se pudieron leer tus ajustes guardados; se usan los predeterminados.';
+
+  @override
+  String get postsTitle => 'Publicaciones';
+
+  @override
+  String get postsEmpty => 'Aún no hay publicaciones.';
+
+  @override
+  String get postsOpenTooltip => 'Abrir publicaciones';
 }

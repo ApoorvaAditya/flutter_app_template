@@ -32,6 +32,11 @@ final class HiveKeyValueStorageFactory implements KeyValueStorageFactory {
   final HiveInterface _hive;
 
   @override
-  Future<KeyValueStorage> open(StorageNamespace namespace) async =>
-      HiveKeyValueStorage(await _hive.openBox<String>(namespace.storageName));
+  Future<KeyValueStorage> open(StorageNamespace namespace) async {
+    final storage = HiveKeyValueStorage(
+      await _hive.openBox<String>(namespace.storageName),
+    );
+    await migrateStorage(namespace, storage);
+    return storage;
+  }
 }

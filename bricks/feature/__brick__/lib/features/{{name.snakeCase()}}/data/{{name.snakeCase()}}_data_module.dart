@@ -5,7 +5,7 @@ import 'package:{{package}}/infrastructure/storage/app_storage_namespace.dart';
 /// DI name of the {{name.sentenceCase()}} feature's [KeyValueStorage].
 const String {{name.camelCase()}}Storage = '{{name.camelCase()}}';
 
-/// Registers the {{name.sentenceCase()}} feature's own storage, opened before the app starts.
+/// Registers the feature's own storage, opened before the app starts.
 @module
 abstract class {{name.pascalCase()}}DataModule {
   /// The feature's isolated store. Fails to compile until

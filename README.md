@@ -1,16 +1,161 @@
-# template
+# Flutter template
 
-A new Flutter project.
+A Flutter app template built on Domain-Driven Design and Clean Architecture,
+with one goal: **invalid states are unrepresentable**. If a state makes no
+sense, neither the user nor the code can construct it, because the type
+system does not allow it. The app does not crash on bad data, configuration,
+storage or network errors.
 
-## Getting Started
+[`AGENTS.md`](AGENTS.md) is the full rulebook (it is also the brief for AI
+coding agents). This page is the quick start.
 
-This project is a starting point for a Flutter application.
+## What is in the box
 
-A few resources to get you started if this is your first Flutter project:
+| Area | What you get |
+|------|--------------|
+| Architecture | DDD layers per feature (domain, application, data, presentation), `Either`/`Option` errors, validated value objects, freezed unions, exhaustive `switch`es |
+| State, routing, DI | bloc, `go_router` with typed routes (`go_router_builder`), `get_it` + `injectable` |
+| Network | `dio` + `retrofit`, `guardNetwork` mapping every failure to a value, connectivity, auth-token interface |
+| Storage | Hive (`hive_ce`) behind interfaces, one versioned store per feature with migrations; secrets in secure storage |
+| Config | `config/<env>.json` validated at startup, native flavors (Android, iOS, macOS) |
+| Observability | Logger, Sentry (off unless a DSN is set), obfuscated release builds with symbol upload |
+| UI | Material 3 theming (light, dark, high contrast), **Liquid Glass** controls on iOS/macOS 26+, accessibility and i18n (en, es) as first-class rules |
+| Reference features | `counter` (local data), `settings` (theme, language), `posts` (remote data) |
+| Tests | Unit, bloc, widget, accessibility, goldens, headless end-to-end; **100% line coverage enforced** |
+| Tooling | Mason brick for new features, app rename script, release build script, flavor and icon generators |
+| Optional packages | Nine opt-in packages in `packages/` (below) |
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
+## Getting started
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+The toolchain is pinned with [FVM](https://fvm.app) (`.fvmrc`). Always go
+through it.
+
+```bash
+fvm install
+fvm flutter pub get
+fvm dart run build_runner build --workspace    # generated files are committed too
+fvm flutter run --dart-define-from-file=config/development.json
+```
+
+Pick an environment with `--dart-define-from-file=config/<env>.json` and, on
+Android, iOS and macOS, the matching native flavor:
+
+```bash
+fvm flutter run --flavor development --dart-define-from-file=config/development.json
+```
+
+The flavor and `APP_ENV` must agree, otherwise the app shows the startup
+error screen instead of running misconfigured. VS Code launch configs exist
+for every combination. Build-time config is **not secret**: see
+[`config/README.md`](config/README.md).
+
+Keep one watcher running while you work (stop it before a one-off build):
+
+```bash
+fvm dart run build_runner watch --workspace
+```
+
+## Make it your own
+
+```bash
+fvm dart run tool/rename_app.dart --package my_app \
+  --bundle-id com.example.myapp --display-name "My App" --dry-run
+```
+
+It changes the package name, bundle/application ids (per flavor) and display
+name on every platform; drop `--dry-run` to apply it. Then replace the
+placeholder icon (`assets/icon/app_icon.png`, `app_icon_foreground.png`) and
+run `fvm dart run flutter_launcher_icons`, and update `appTitle` in the ARB
+files.
+
+## Add a feature
+
+```bash
+fvm dart pub global run mason_cli:mason make feature --name "note" --package my_app
+```
+
+The brick generates a complete, tested feature and wires it in (storage
+namespace, ARB keys, route). See [`bricks/feature/README.md`](bricks/feature/README.md).
+For a feature that talks to a server, copy the shape of `lib/features/posts`.
+
+## Optional packages
+
+Everything the app does not always need is a workspace package the app opts
+into. Each has its own README with native setup.
+
+| Package | Purpose |
+|---------|---------|
+| [`app_analytics`](packages/app_analytics) | Analytics interface, validated events |
+| [`app_feature_flags`](packages/app_feature_flags) | Typed flags with safe defaults |
+| [`app_permissions`](packages/app_permissions) | Runtime permissions |
+| [`app_file_access`](packages/app_file_access) | File picking with size/type limits |
+| [`app_network_images`](packages/app_network_images) | Cached images with required semantics |
+| [`app_shortcuts`](packages/app_shortcuts) | Home-screen quick actions |
+| [`app_desktop_shell`](packages/app_desktop_shell) | Window and tray configuration |
+| [`app_store_prompts`](packages/app_store_prompts) | Store review prompts with a safe policy |
+| [`app_notifications`](packages/app_notifications) | Local notifications |
+
+`packages/app_core` is the shared kernel (not optional). To opt in: add the
+path dependency to `pubspec.yaml`, list the package's module in
+`lib/di/injection.dart`, and regenerate. Vendor backends for analytics and
+feature flags are deliberately not bundled: you choose them per app.
+
+## Quality gates
+
+```bash
+fvm dart format lib test integration_test packages tool
+fvm dart fix --apply
+fvm dart analyze --fatal-infos
+fvm dart run tool/check_packages.dart          # app_core and every package, 100% each
+fvm flutter test --coverage
+fvm dart run tool/check_coverage.dart coverage/lcov.info 100 packages/
+```
+
+Coverage is required to be 100% for hand-written code. Anything excluded
+(`// coverage:ignore-*`) carries a comment saying why, and is limited to
+native calls that only run on a real device or desktop. CI runs all of this
+plus a stale-codegen check, a headless end-to-end run and release builds for
+every platform ([`ci.yml`](.github/workflows/ci.yml)).
+
+Goldens are CI-mode (identical on every OS); after an intentional UI change:
+
+```bash
+fvm flutter test --update-goldens --tags golden
+```
+
+## Releasing
+
+```bash
+fvm dart run tool/build_release.dart --target appbundle --env production
+```
+
+It builds with the native flavor, the environment's config, `--obfuscate`
+and `--split-debug-info`, and uploads symbols to Sentry when
+`SENTRY_AUTH_TOKEN`, `SENTRY_ORG` and `SENTRY_PROJECT` are set. Android
+release builds refuse to run without `android/key.properties`
+(see `android/key.properties.example`); iOS is built unsigned and signed in
+Xcode or CI. Secrets (keystore, passwords, tokens) never go in `config/*.json`
+or git.
+
+## Stored data versioning
+
+Each store has a schema version, derived from its list of migrations in
+`AppStorageNamespace`. Opening a store runs pending migrations; a store
+written by a newer app version is refused instead of corrupted. To change a
+feature's stored shape, append a migration (never edit a shipped one). Wire
+strings (enum names on disk) are spelled out and pinned by tests.
+
+## Platform notes
+
+- iOS and macOS use native Liquid Glass views, which Flutter's test tools
+  cannot tap: unit and golden tests exercise the Material branch, and the
+  device integration test (`fvm flutter test integration_test -d macos`)
+  covers the native one.
+- Android builds were not verified in this repository's development
+  environment (no matching SDK): CI builds a debug APK to catch breakage.
+- Web uses path URLs: rewrite unknown paths to `index.html` on your host.
+
+## References
+
+- [Resocoder DDD course](https://resocoder.com/flutter-firebase-ddd-course-1-domain-driven-design-principles/)
+- [Very Good Ventures architecture](https://engineering.verygood.ventures/architecture/)

@@ -9,6 +9,8 @@ import 'package:template/di/injection.dart';
 import 'package:template/features/counter/presentation/bloc/counter_bloc.dart';
 import 'package:template/features/counter/presentation/pages/counter_view.dart';
 import 'package:template/features/counter/presentation/routes/counter_route.dart';
+import 'package:template/features/posts/presentation/bloc/posts_bloc.dart';
+import 'package:template/features/posts/presentation/pages/posts_page.dart';
 import 'package:template/features/settings/domain/entities/app_settings.dart';
 import 'package:template/features/settings/presentation/bloc/settings_bloc.dart';
 import 'package:template/features/settings/presentation/pages/settings_page.dart';
@@ -17,6 +19,9 @@ import 'package:template/theme/app_theme.dart';
 
 class _MockCounterBloc extends MockBloc<CounterEvent, CounterState>
     implements CounterBloc;
+
+class _MockPostsBloc extends MockBloc<PostsEvent, PostsState>
+    implements PostsBloc;
 
 class _MockSettingsBloc extends MockBloc<SettingsEvent, SettingsState>
     implements SettingsBloc;
@@ -69,6 +74,18 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
     expect(find.byType(CounterView), findsOneWidget);
+  });
+
+  testWidgets('the posts button opens PostsPage', (tester) async {
+    final postsBloc = _MockPostsBloc();
+    when(() => postsBloc.state).thenReturn(const PostsState.empty());
+    getIt.registerFactory<PostsBloc>(() => postsBloc);
+
+    await pumpRouter(tester);
+    await tester.tap(find.byTooltip('Open posts'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(PostsPage), findsOneWidget);
   });
 
   testWidgets('the settings button opens SettingsPage', (tester) async {

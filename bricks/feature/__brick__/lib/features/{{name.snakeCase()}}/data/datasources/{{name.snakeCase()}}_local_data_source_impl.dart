@@ -7,7 +7,7 @@ import 'package:{{package}}/features/{{name.snakeCase()}}/data/{{name.snakeCase(
 import 'package:{{package}}/features/{{name.snakeCase()}}/data/datasources/{{name.snakeCase()}}_local_data_source.dart';
 import 'package:{{package}}/features/{{name.snakeCase()}}/data/models/{{name.snakeCase()}}_model.dart';
 
-/// [{{name.pascalCase()}}LocalDataSource] storing JSON in the feature's [KeyValueStorage].
+/// JSON in the feature's own [KeyValueStorage].
 @LazySingleton(as: {{name.pascalCase()}}LocalDataSource)
 final class {{name.pascalCase()}}LocalDataSourceImpl implements {{name.pascalCase()}}LocalDataSource {
   /// Creates the data source on top of the feature's [_storage].

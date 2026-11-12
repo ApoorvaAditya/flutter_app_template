@@ -30,4 +30,13 @@ void main() {
       isTrue,
     );
   });
+
+  test('has value equality and a readable string', () {
+    final a = CounterId.create('abc').getOrElse((_) => fail('invalid'));
+    final b = CounterId.create('abc').getOrElse((_) => fail('invalid'));
+    expect(a, b);
+    expect(a.hashCode, b.hashCode);
+    expect(a.toString(), 'CounterId(abc)');
+    expect(a, isNot(CounterId.primary));
+  });
 }

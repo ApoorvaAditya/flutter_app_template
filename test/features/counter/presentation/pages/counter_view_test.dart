@@ -1,4 +1,5 @@
 import 'package:bloc_test/bloc_test.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -102,6 +103,20 @@ void main() {
       expect(find.text('12.345'), findsOneWidget);
       expect(find.text('Contador'), findsOneWidget);
     });
+  });
+
+  testWidgets('no keyboard hint on platforms without a keyboard', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.fuchsia;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    final semantics = tester.ensureSemantics();
+    await pumpView(tester, CounterState.loaded(counterOf(5)));
+    expect(
+      tester.getSemantics(find.bySemanticsLabel('Current value: 5')).hint,
+      isEmpty,
+    );
+    semantics.dispose();
   });
 
   group('error', () {

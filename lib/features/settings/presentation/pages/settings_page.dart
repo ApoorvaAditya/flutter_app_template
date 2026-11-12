@@ -1,7 +1,9 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:fpdart/fpdart.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:template/design_system/adaptive_segmented_control.dart';
 import 'package:template/features/settings/domain/entities/app_settings.dart';
+import 'package:template/features/settings/domain/failures/settings_failure.dart';
 import 'package:template/features/settings/domain/value_objects/app_language.dart';
 import 'package:template/features/settings/domain/value_objects/locale_preference.dart';
 import 'package:template/features/settings/domain/value_objects/theme_preference.dart';
@@ -20,19 +22,16 @@ class SettingsPage extends StatelessWidget {
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text(context.l10n.settingsTitle)),
     body: BlocConsumer<SettingsBloc, SettingsState>(
-      listenWhen: (previous, current) => switch (current) {
-        SettingsReady(:final failure) =>
-          failure.isSome() && previous != current,
-        SettingsInitial() => false,
-      },
-      listener: (context, state) => switch (state) {
-        SettingsReady(:final failure) => failure.match(
-          () {},
-          (f) => ScaffoldMessenger.of(context)
-            ..hideCurrentSnackBar()
-            ..showSnackBar(SnackBar(content: Text(f.message(context.l10n)))),
-        ),
-        SettingsInitial() => null,
+      listenWhen: (previous, current) =>
+          previous != current && _failureOf(current).isSome(),
+      listener: (context, state) {
+        final failure = _failureOf(state).toNullable();
+        if (failure == null) return;
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(content: Text(failure.message(context.l10n))),
+          );
       },
       builder: (context, state) => switch (state) {
         SettingsInitial() => const SizedBox.shrink(),
@@ -41,6 +40,12 @@ class SettingsPage extends StatelessWidget {
     ),
   );
 }
+
+/// The failure of the last operation, if the state carries one.
+Option<SettingsFailure> _failureOf(SettingsState state) => switch (state) {
+  SettingsReady(:final failure) => failure,
+  SettingsInitial() => const None(),
+};
 
 class _SettingsList extends StatelessWidget {
   const new({required this.settings});

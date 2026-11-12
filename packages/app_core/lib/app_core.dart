@@ -20,6 +20,7 @@ export 'src/reporting/crash_reporter.dart';
 export 'src/storage/key_value_storage.dart';
 export 'src/storage/key_value_storage_factory.dart';
 export 'src/storage/secure_storage.dart';
+export 'src/storage/storage_migrator.dart';
 export 'src/storage/storage_namespace.dart';
 export 'src/usecase/usecase.dart';
 export 'src/values/http_url.dart';

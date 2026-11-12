@@ -10,4 +10,9 @@ sealed class ConfigFailure with _$ConfigFailure {
 
   /// [key] was provided but [value] is not acceptable.
   const factory invalid(String key, String value) = ConfigInvalid;
+
+  /// The app was built with native flavor [flavor] but `APP_ENV` says
+  /// [environment]: the build and its configuration disagree.
+  const factory flavorMismatch(String flavor, String environment) =
+      ConfigFlavorMismatch;
 }

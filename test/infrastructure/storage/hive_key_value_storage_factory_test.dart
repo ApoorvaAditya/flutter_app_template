@@ -16,6 +16,9 @@ enum _TestNamespace implements StorageNamespace {
 
   @override
   String get storageName => name;
+
+  @override
+  List<StorageMigration> get migrations => const [];
 }
 
 void main() {
@@ -38,6 +41,10 @@ void main() {
     final boxB = _MockBox();
     when(() => hive.openBox<String>('a')).thenAnswer((_) async => boxA);
     when(() => hive.openBox<String>('b')).thenAnswer((_) async => boxB);
+    for (final box in [boxA, boxB]) {
+      when(() => box.get(storageSchemaVersionKey)).thenReturn(null);
+      when(() => box.put(any<dynamic>(), any())).thenAnswer((_) async {});
+    }
     when(() => boxA.get('k')).thenReturn('from a');
     when(() => boxB.get('k')).thenReturn('from b');
 
@@ -56,5 +63,20 @@ void main() {
     final names = AppStorageNamespace.values.map((n) => n.storageName);
     expect(names, everyElement(isNotEmpty));
     expect(names.toSet(), hasLength(AppStorageNamespace.values.length));
+  });
+
+  test('open brings the store to its schema version', () async {
+    final box = _MockBox();
+    when(() => hive.openBox<String>('a')).thenAnswer((_) async => box);
+    when(() => box.get(storageSchemaVersionKey)).thenReturn(null);
+    when(() => box.put(any<dynamic>(), any())).thenAnswer((_) async {});
+
+    final factory = await HiveKeyValueStorageFactory.initialize(
+      hive,
+      initHive: () async {},
+    );
+    await factory.open(_TestNamespace.a);
+
+    verify(() => box.put(storageSchemaVersionKey, '1')).called(1);
   });
 }

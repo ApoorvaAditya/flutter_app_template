@@ -39,5 +39,8 @@
   "settingsLanguageSection": "Idioma",
   "settingsLanguageSystem": "Predeterminado del sistema",
   "settingsErrorStorage": "No se pudieron guardar tus ajustes. Inténtalo de nuevo.",
-  "settingsErrorCorruptedData": "No se pudieron leer tus ajustes guardados; se usan los predeterminados."
+  "settingsErrorCorruptedData": "No se pudieron leer tus ajustes guardados; se usan los predeterminados.",
+  "postsTitle": "Publicaciones",
+  "postsEmpty": "Aún no hay publicaciones.",
+  "postsOpenTooltip": "Abrir publicaciones"
 }
