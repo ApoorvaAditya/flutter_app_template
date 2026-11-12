@@ -23,7 +23,7 @@ coding agents). This page is the quick start.
 | Reference features | `counter` (local data), `settings` (theme, language), `posts` (remote data) |
 | Tests | Unit, bloc, widget, accessibility, goldens, headless end-to-end; **100% line coverage enforced** |
 | Tooling | Mason brick for new features, app rename script, release build script, flavor and icon generators |
-| Optional packages | Ten opt-in packages in `packages/` (below) |
+| Optional packages | Eleven opt-in packages in `packages/` (below) |
 
 ## Getting started
 
@@ -94,6 +94,7 @@ into. Each has its own README with native setup.
 | [`app_skeleton`](packages/app_skeleton) | Shimmer loading placeholders in the shape of the content |
 | [`app_desktop_shell`](packages/app_desktop_shell) | Window and tray configuration |
 | [`app_store_prompts`](packages/app_store_prompts) | Store review prompts with a safe policy |
+| [`app_update`](packages/app_update) | Update prompts (required or optional) over `upgrader` |
 | [`app_notifications`](packages/app_notifications) | Local notifications |
 
 `packages/app_core` is the shared kernel (not optional). To opt in: add the

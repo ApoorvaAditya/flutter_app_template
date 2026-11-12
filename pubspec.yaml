@@ -15,6 +15,7 @@ workspace:
   - packages/app_shortcuts
   - packages/app_skeleton
   - packages/app_store_prompts
+  - packages/app_update
 
 environment:
   sdk: ^3.14.0
