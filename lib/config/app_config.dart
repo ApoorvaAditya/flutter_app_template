@@ -8,15 +8,19 @@ part 'app_config.freezed.dart';
 
 /// Validated build-time configuration. See `config/README.md`.
 ///
-/// Every field is a validated type, so an `AppConfig` with a relative or
-/// non-http URL cannot be constructed.
+/// Every field is a validated type, and the only way to get an `AppConfig`
+/// is [parse] (or [fromEnvironment]): a relative or non-http URL, or a
+/// cleartext (`http`) API outside development, cannot be represented.
 ///
 /// Created once in bootstrap and registered in DI; read it by injecting
 /// [AppConfig], never via `String.fromEnvironment` elsewhere.
-@freezed
+///
+/// `copyWith` is disabled: it would let callers skip those rules.
+@Freezed(copyWith: false)
 abstract class AppConfig with _$AppConfig {
-  /// Creates a config from already-validated values.
-  const factory({
+  const new _();
+
+  const factory _internal({
     required AppEnvironment environment,
     required HttpUrl apiBaseUrl,
     required Option<HttpUrl> sentryDsn,
@@ -61,19 +65,28 @@ abstract class AppConfig with _$AppConfig {
         .flatMap(
           (env) =>
               _httpUrl(
-                'API_BASE_URL',
-                apiBaseUrl.isEmpty && env == AppEnvironment.development
-                    ? 'http://localhost:8080'
-                    : apiBaseUrl,
-              ).flatMap(
-                (api) => _optionalHttpUrl('SENTRY_DSN', sentryDsn).map(
-                  (dsn) => AppConfig(
-                    environment: env,
-                    apiBaseUrl: api,
-                    sentryDsn: dsn,
+                    'API_BASE_URL',
+                    apiBaseUrl.isEmpty && env == AppEnvironment.development
+                        ? 'http://localhost:8080'
+                        : apiBaseUrl,
+                  )
+                  .filterOrElse(
+                    // Cleartext is for local development only.
+                    (api) =>
+                        env == AppEnvironment.development ||
+                        api.uri.isScheme('https'),
+                    (api) =>
+                        ConfigFailure.invalid('API_BASE_URL', api.toString()),
+                  )
+                  .flatMap(
+                    (api) => _optionalHttpUrl('SENTRY_DSN', sentryDsn).map(
+                      (dsn) => AppConfig._internal(
+                        environment: env,
+                        apiBaseUrl: api,
+                        sentryDsn: dsn,
+                      ),
+                    ),
                   ),
-                ),
-              ),
         );
   }
 

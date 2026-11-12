@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:template/di/injection.dart';
 import 'package:template/features/posts/application/get_posts.dart';
+import 'package:template/features/posts/domain/entities/post.dart';
 import 'package:template/features/posts/domain/failures/posts_failure.dart';
 import 'package:template/features/posts/presentation/bloc/posts_bloc.dart';
 import 'package:template/features/posts/presentation/pages/posts_page.dart';
@@ -20,6 +21,10 @@ class _MockGetPosts extends Mock implements GetPosts;
 
 class _MockPostsBloc extends MockBloc<PostsEvent, PostsState>
     implements PostsBloc;
+
+PostsState _loaded(List<Post> posts) => PostsState.loaded(
+  NonEmptyList.fromList(posts).getOrElse(() => fail('expected posts')),
+);
 
 void main() {
   group('PostsBloc', () {
@@ -36,7 +41,7 @@ void main() {
       act: (bloc) => bloc.add(const PostsEvent.started()),
       expect: () => [
         const PostsState.loading(),
-        PostsState.loaded([postOf(1, 'a')]),
+        _loaded([postOf(1, 'a')]),
       ],
     );
 
@@ -82,10 +87,7 @@ void main() {
     }
 
     testWidgets('shows the posts', (tester) async {
-      await pump(
-        tester,
-        PostsState.loaded([postOf(1, 'First'), postOf(2, 'Second')]),
-      );
+      await pump(tester, _loaded([postOf(1, 'First'), postOf(2, 'Second')]));
       expect(find.text('First'), findsOneWidget);
       expect(find.text('Second'), findsOneWidget);
     });
@@ -120,11 +122,7 @@ void main() {
     ]) {
       testWidgets('meets accessibility guidelines ($name)', (tester) async {
         final semantics = tester.ensureSemantics();
-        await pump(
-          tester,
-          PostsState.loaded([postOf(1, 'First')]),
-          theme: theme,
-        );
+        await pump(tester, _loaded([postOf(1, 'First')]), theme: theme);
         await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
         await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
         await expectLater(tester, meetsGuideline(textContrastGuideline));

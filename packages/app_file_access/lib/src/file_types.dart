@@ -51,12 +51,27 @@ abstract class FileSizeLimit with _$FileSizeLimit {
 
 /// A file the user picked, fully read.
 ///
-/// The size is `bytes.length`: there is no separate size to disagree with it.
-@freezed
+/// The name is non-blank, and the size is `bytes.length`: there is no
+/// separate size to disagree with it.
+///
+/// `copyWith` is disabled: it would let callers skip validation.
+@Freezed(copyWith: false)
 abstract class PickedFile with _$PickedFile {
-  /// Creates a picked file from its [name] (including the extension) and its
-  /// contents.
-  const factory({required String name, required Uint8List bytes}) = _PickedFile;
+  const new _();
+
+  const factory _internal({required String name, required Uint8List bytes}) =
+      _PickedFile;
+
+  /// Validates [name] (trimmed, non-blank, including the extension).
+  static Either<ValueFailure<String>, PickedFile> create({
+    required String name,
+    required Uint8List bytes,
+  }) {
+    final trimmed = name.trim();
+    return trimmed.isEmpty
+        ? left(ValueFailure.invalidFormat(failedValue: name))
+        : right(PickedFile._internal(name: trimmed, bytes: bytes));
+  }
 }
 
 /// Why picking a file failed. Cancelling is not a failure (it is `None`).

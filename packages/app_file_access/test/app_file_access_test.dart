@@ -118,6 +118,18 @@ void main() {
       expect(file.bytes, [1, 2, 3]);
     });
 
+    test('a file the platform cannot name is unavailable', () async {
+      picker.result = [
+        _File('  ', Uint8List.fromList([1])),
+      ];
+      expect(
+        await service.pickFile(maxSize: limit(3)),
+        left<FilePickFailure, Option<PickedFile>>(
+          const FilePickFailure.unavailable(),
+        ),
+      );
+    });
+
     test('filters by the allowed extensions, or accepts any', () async {
       await service.pickFile(
         maxSize: limit(10),

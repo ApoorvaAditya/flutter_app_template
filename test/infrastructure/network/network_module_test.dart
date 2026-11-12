@@ -9,8 +9,6 @@ import 'package:mocktail/mocktail.dart';
 import 'package:template/config/app_config.dart';
 import 'package:template/infrastructure/network/network_module.dart';
 
-import '../../helpers/fixtures.dart';
-
 class _MockTokens extends Mock implements AccessTokenProvider;
 
 class _MockLogger extends Mock implements AppLogger;
@@ -53,11 +51,11 @@ void main() {
     logger = _MockLogger();
     adapter = _RecordingAdapter();
     dio = _NetworkModule().dio(
-      AppConfig(
-        environment: AppEnvironment.development,
-        apiBaseUrl: httpUrlOf('https://api.example.com/v1/'),
-        sentryDsn: const None(),
-      ),
+      AppConfig.parse(
+        appEnv: 'development',
+        apiBaseUrl: 'https://api.example.com/v1/',
+        sentryDsn: '',
+      ).getOrElse((f) => fail('$f')),
       tokens,
       logger,
     )..httpClientAdapter = adapter;

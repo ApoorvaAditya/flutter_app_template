@@ -14,7 +14,10 @@ final class AppSpacing extends ThemeExtension<AppSpacing> {
     required this.md,
     required this.lg,
     required this.xl,
-  });
+  }) : assert(
+         xs >= 0 && sm >= xs && md >= sm && lg >= md && xl >= lg,
+         'Spacing must be non-negative and grow from xs to xl.',
+       );
 
   /// Default scale on a 4-point grid.
   static const AppSpacing regular = AppSpacing(
@@ -56,8 +59,10 @@ final class AppSpacing extends ThemeExtension<AppSpacing> {
   );
 
   @override
-  AppSpacing lerp(covariant AppSpacing? other, double t) {
+  AppSpacing lerp(covariant AppSpacing? other, double progress) {
     if (other == null) return this;
+    // Curves that overshoot would extrapolate to negative gaps.
+    final t = progress.clamp(0.0, 1.0);
     return AppSpacing(
       xs: lerpDouble(xs, other.xs, t) ?? xs,
       sm: lerpDouble(sm, other.sm, t) ?? sm,

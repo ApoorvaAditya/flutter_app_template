@@ -315,7 +315,7 @@ return error(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  initial,TResult Function()?  loading,TResult Function()?  empty,TResult Function( List<Post> posts)?  loaded,TResult Function( PostsFailure failure)?  error,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  initial,TResult Function()?  loading,TResult Function()?  empty,TResult Function( NonEmptyList<Post> posts)?  loaded,TResult Function( PostsFailure failure)?  error,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case PostsInitial() when initial != null:
 return initial();case PostsLoading() when loading != null:
@@ -340,7 +340,7 @@ return error(_that.failure);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  initial,required TResult Function()  loading,required TResult Function()  empty,required TResult Function( List<Post> posts)  loaded,required TResult Function( PostsFailure failure)  error,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  initial,required TResult Function()  loading,required TResult Function()  empty,required TResult Function( NonEmptyList<Post> posts)  loaded,required TResult Function( PostsFailure failure)  error,}) {final _that = this;
 switch (_that) {
 case PostsInitial():
 return initial();case PostsLoading():
@@ -361,7 +361,7 @@ return error(_that.failure);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  initial,TResult? Function()?  loading,TResult? Function()?  empty,TResult? Function( List<Post> posts)?  loaded,TResult? Function( PostsFailure failure)?  error,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  initial,TResult? Function()?  loading,TResult? Function()?  empty,TResult? Function( NonEmptyList<Post> posts)?  loaded,TResult? Function( PostsFailure failure)?  error,}) {final _that = this;
 switch (_that) {
 case PostsInitial() when initial != null:
 return initial();case PostsLoading() when loading != null:
@@ -476,16 +476,10 @@ String toString() {
 
 
 class PostsLoaded implements PostsState {
-  const PostsLoaded( List<Post> posts): _posts = posts;
+  const PostsLoaded(this.posts);
   
 
- final  List<Post> _posts;
- List<Post> get posts {
-  if (_posts is EqualUnmodifiableListView) return _posts;
-  // ignore: implicit_dynamic_type
-  return EqualUnmodifiableListView(_posts);
-}
-
+ final  NonEmptyList<Post> posts;
 
 /// Create a copy of PostsState
 /// with the given fields replaced by the non-null parameter values.
@@ -497,13 +491,13 @@ $PostsLoadedCopyWith<PostsLoaded> get copyWith => _$PostsLoadedCopyWithImpl<Post
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is PostsLoaded&&const DeepCollectionEquality().equals(other.posts, _posts));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is PostsLoaded&&(identical(other.posts, posts) || other.posts == posts));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,const DeepCollectionEquality().hash(_posts));
+    return Object.hash(runtimeType,posts);
 }
 
 @override
@@ -519,7 +513,7 @@ abstract mixin class $PostsLoadedCopyWith<$Res> implements $PostsStateCopyWith<$
   factory $PostsLoadedCopyWith(PostsLoaded value, $Res Function(PostsLoaded) _then) = _$PostsLoadedCopyWithImpl;
 @useResult
 $Res call({
- List<Post> posts
+ NonEmptyList<Post> posts
 });
 
 
@@ -538,8 +532,8 @@ class _$PostsLoadedCopyWithImpl<$Res>
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') $Res call({Object? posts = null,}) {
   return _then(PostsLoaded(
-null == posts ? _self._posts : posts // ignore: cast_nullable_to_non_nullable
-as List<Post>,
+null == posts ? _self.posts : posts // ignore: cast_nullable_to_non_nullable
+as NonEmptyList<Post>,
   ));
 }
 

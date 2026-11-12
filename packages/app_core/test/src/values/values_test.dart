@@ -93,4 +93,26 @@ void main() {
   test('NoParams is a constant', () {
     expect(const NoParams(), same(const NoParams()));
   });
+
+  group('NonEmptyList', () {
+    test('an empty list cannot be represented', () {
+      expect(NonEmptyList.fromList(<int>[]), const None());
+    });
+
+    test('keeps the elements, in order, and compares by value', () {
+      final list = NonEmptyList.fromList([3, 1, 2]).toNullable()!;
+      expect(list.items, [3, 1, 2]);
+      expect(list.first, 3);
+      expect(list.length, 3);
+      expect(list, NonEmptyList.fromList([3, 1, 2]).toNullable());
+    });
+
+    test('is a copy: later changes to the source do not leak in', () {
+      final source = [1];
+      final list = NonEmptyList.fromList(source).toNullable()!;
+      source.clear();
+      expect(list.items, [1]);
+      expect(() => list.items.add(2), throwsUnsupportedError);
+    });
+  });
 }

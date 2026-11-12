@@ -73,7 +73,7 @@ final class InAppReviewPrompter implements ReviewPrompter {
   Future<ReviewHistory> _load() async {
     final raw = await _storage.read(historyKey);
     return switch (raw) {
-      None() => ReviewHistory.none,
+      None() => const ReviewHistory.none(),
       Some(:final value) => _decode(value),
     };
   }
@@ -105,18 +105,16 @@ final class InAppReviewPrompter implements ReviewPrompter {
   static ReviewHistory _decode(String raw) {
     try {
       final json = jsonDecode(raw) as Map<String, dynamic>;
-      final launches = json['launches'] as int;
-      if (launches < 0) return ReviewHistory.none;
       Option<DateTime> date(Object? value) => value is String
           ? Option.fromNullable(DateTime.tryParse(value))
           : const None();
-      return ReviewHistory(
-        launches: launches,
+      return ReviewHistory.create(
+        launches: json['launches'] as int,
         firstLaunch: date(json['firstLaunch']),
         lastRequest: date(json['lastRequest']),
-      );
+      ).getOrElse(() => const ReviewHistory.none());
     } on Object {
-      return ReviewHistory.none;
+      return const ReviewHistory.none();
     }
   }
 }

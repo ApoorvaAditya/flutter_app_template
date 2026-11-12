@@ -27,8 +27,9 @@ class PostsView extends StatelessWidget {
             padding: EdgeInsets.all(context.spacing.md),
             itemCount: posts.length,
             separatorBuilder: (_, _) => SizedBox(height: context.spacing.sm),
-            itemBuilder: (context, index) =>
-                Card(child: ListTile(title: Text(posts[index].title.value))),
+            itemBuilder: (context, index) => Card(
+              child: ListTile(title: Text(posts.items[index].title.value)),
+            ),
           ),
           PostsError(:final failure) => _Message(
             text: failure.message(context.l10n),

@@ -95,13 +95,13 @@ void main() {
       int launches = 3,
       int firstDaysAgo = 5,
       int? lastDaysAgo,
-    }) => ReviewHistory(
+    }) => ReviewHistory.create(
       launches: launches,
       firstLaunch: Some(day0.subtract(Duration(days: firstDaysAgo))),
       lastRequest: Option.fromNullable(
         lastDaysAgo == null ? null : day0.subtract(Duration(days: lastDaysAgo)),
       ),
-    );
+    ).getOrElse(() => fail('contradictory test history'));
 
     test('needs enough launches', () {
       expect(mayRequestReview(history(launches: 2), policy(), day0), isFalse);
@@ -133,7 +133,7 @@ void main() {
     test('never before the first launch is known', () {
       expect(
         mayRequestReview(
-          ReviewHistory.none,
+          const ReviewHistory.none(),
           policy(launches: 1, days: 0),
           day0,
         ),
@@ -142,12 +142,32 @@ void main() {
     });
 
     test('history transitions', () {
-      final after = ReviewHistory.none
+      final after = const ReviewHistory.none()
           .afterLaunch(day0)
           .afterLaunch(day0.add(const Duration(days: 1)));
       expect(after.launches, 2);
       expect(after.firstLaunch, Some(day0));
       expect(after.afterRequest(day0).lastRequest, Some(day0));
+    });
+
+    test('contradictory histories cannot be built', () {
+      Option<ReviewHistory> create(int launches, Option<DateTime> first) =>
+          ReviewHistory.create(
+            launches: launches,
+            firstLaunch: first,
+            lastRequest: const None(),
+          );
+      expect(create(-1, Some(day0)), const None());
+      expect(create(2, const None()), const None());
+      // Zero launches means nothing else is known, whatever was stored.
+      expect(create(0, Some(day0)), const Some(ReviewHistory.none()));
+    });
+
+    test('a request before any launch changes nothing', () {
+      const none = ReviewHistory.none();
+      expect(none.afterRequest(day0), none);
+      expect(none.launches, 0);
+      expect(none.lastRequest, const None());
     });
   });
 
@@ -237,7 +257,8 @@ void main() {
 
     test('persists dates and ignores malformed ones', () async {
       storage.data[InAppReviewPrompter.historyKey] =
-          '{"launches": 5, "firstLaunch": 7, "lastRequest": "nope"}';
+          '{"launches": 5, "firstLaunch": "2024-01-01T00:00:00.000", '
+          '"lastRequest": "nope"}';
       final p = prompter(p: policy(launches: 1, days: 0));
       await p.recordLaunch();
       expect(
@@ -249,6 +270,20 @@ void main() {
         contains('"lastRequest":null'),
       );
     });
+
+    test(
+      'launches without a first-launch date are contradictory: start over',
+      () async {
+        storage.data[InAppReviewPrompter.historyKey] =
+            '{"launches": 5, "firstLaunch": 7, "lastRequest": null}';
+        final p = prompter(p: policy(launches: 1, days: 0));
+        await p.recordLaunch();
+        expect(
+          storage.data[InAppReviewPrompter.historyKey],
+          contains('"launches":1'),
+        );
+      },
+    );
 
     test('the production factory uses the standard policy', () {
       expect(

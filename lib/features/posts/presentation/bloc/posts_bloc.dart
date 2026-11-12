@@ -33,7 +33,8 @@ class PostsBloc extends Bloc<PostsEvent, PostsState> {
       result.match(
         PostsState.error,
         (posts) =>
-            posts.isEmpty ? const PostsState.empty() : PostsState.loaded(posts),
+            NonEmptyList.fromList(posts)
+                .match(() => const PostsState.empty(), PostsState.loaded),
       ),
     );
   }

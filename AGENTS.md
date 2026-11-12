@@ -154,6 +154,17 @@ abstract class CounterValue with _$CounterValue {
 }
 ```
 
+`test/architecture/invalid_states_test.dart` enforces this by scanning the
+source: a type with a smart constructor (`create`, `fromCode`, `fromList`,
+`parse`) may not have a public constructor with arguments or a generated
+`copyWith`, `@immutable` is only for the documented exceptions, and equality
+is never hand-written. Make a type unrepresentable-by-construction rather than
+extending its allowlists. Also: `NonEmptyList` (app_core) for "has at least
+one" (a `loaded` state must not be able to hold an empty list), sealed types
+for facts that go together (`ReviewHistory`: no launches without a first
+launch), and `AppConfig` is built only by `parse` (cleartext `http` API is
+rejected outside development).
+
 A secret's type overrides `toString` with a redacted one (`AccessToken`);
 freezed leaves a hand-written `toString` alone. Do not recreate `==`,
 `hashCode` or `copyWith` by hand.

@@ -14,7 +14,7 @@ sealed class PostsState with _$PostsState {
   const factory empty() = PostsEmpty;
 
   /// At least one post.
-  const factory loaded(List<Post> posts) = PostsLoaded;
+  const factory loaded(NonEmptyList<Post> posts) = PostsLoaded;
 
   /// Loading failed; dispatch [PostsEvent.started] to retry.
   const factory error(PostsFailure failure) = PostsError;

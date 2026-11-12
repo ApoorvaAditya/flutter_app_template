@@ -34,7 +34,12 @@ final class FilePickerPackageService implements FilePickerService {
       if (bytes.length > maxSize.bytes) {
         return left(FilePickFailure.tooLarge(maxSize));
       }
-      return right(Some(PickedFile(name: file.name, bytes: bytes)));
+      // A file the platform cannot name is as unusable as an unreadable one.
+      final named = PickedFile.create(name: file.name, bytes: bytes);
+      return switch (named) {
+        Left() => left(const FilePickFailure.unavailable()),
+        Right(:final value) => right(Some(value)),
+      };
     } on Object {
       return left(const FilePickFailure.unavailable());
     }

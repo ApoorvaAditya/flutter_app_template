@@ -21,16 +21,28 @@ void main() {
   );
 
   test('defaults to development with a localhost API', () {
-    expect(
-      parse(),
-      right<ConfigFailure, AppConfig>(
-        AppConfig(
-          environment: AppEnvironment.development,
-          apiBaseUrl: httpUrlOf('http://localhost:8080'),
-          sentryDsn: const None(),
+    final config = parse().getOrElse((f) => fail('$f'));
+    expect(config.environment, AppEnvironment.development);
+    expect(config.apiBaseUrl, httpUrlOf('http://localhost:8080'));
+    expect(config.sentryDsn, const None());
+  });
+
+  test('cleartext http is for development only', () {
+    for (final env in ['staging', 'production']) {
+      expect(
+        parse(appEnv: env, apiBaseUrl: 'http://api.example.com'),
+        left<ConfigFailure, AppConfig>(
+          const ConfigFailure.invalid('API_BASE_URL', 'http://api.example.com'),
         ),
-      ),
-    );
+        reason: env,
+      );
+      expect(
+        parse(appEnv: env, apiBaseUrl: 'https://api.example.com').isRight(),
+        isTrue,
+        reason: env,
+      );
+    }
+    expect(parse(apiBaseUrl: 'http://192.168.1.5:8080').isRight(), isTrue);
   });
 
   test('a native flavor must match APP_ENV', () {

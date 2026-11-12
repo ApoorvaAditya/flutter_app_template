@@ -16,11 +16,6 @@ T _$identity<T>(T value) => value;
 mixin _$AppInfo {
 
  String get appName; String get packageName; String get version; String get buildNumber;
-/// Create a copy of AppInfo
-/// with the given fields replaced by the non-null parameter values.
-@JsonKey(includeFromJson: false, includeToJson: false)
-@pragma('vm:prefer-inline')
-$AppInfoCopyWith<AppInfo> get copyWith => _$AppInfoCopyWithImpl<AppInfo>(this as AppInfo, _$identity);
 
 
 
@@ -46,170 +41,9 @@ String toString() {
 
 }
 
-/// @nodoc
-abstract mixin class $AppInfoCopyWith<$Res>  {
-  factory $AppInfoCopyWith(AppInfo value, $Res Function(AppInfo) _then) = _$AppInfoCopyWithImpl;
-@useResult
-$Res call({
- String appName, String packageName, String version, String buildNumber
-});
 
 
 
-
-}
-/// @nodoc
-class _$AppInfoCopyWithImpl<$Res>
-    implements $AppInfoCopyWith<$Res> {
-  _$AppInfoCopyWithImpl(this._self, this._then);
-
-  final AppInfo _self;
-  final $Res Function(AppInfo) _then;
-
-/// Create a copy of AppInfo
-/// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? appName = null,Object? packageName = null,Object? version = null,Object? buildNumber = null,}) {
-  return _then(AppInfo(
-appName: null == appName ? _self.appName : appName // ignore: cast_nullable_to_non_nullable
-as String,packageName: null == packageName ? _self.packageName : packageName // ignore: cast_nullable_to_non_nullable
-as String,version: null == version ? _self.version : version // ignore: cast_nullable_to_non_nullable
-as String,buildNumber: null == buildNumber ? _self.buildNumber : buildNumber // ignore: cast_nullable_to_non_nullable
-as String,
-  ));
-}
-
-}
-
-
-/// Adds pattern-matching-related methods to [AppInfo].
-extension AppInfoPatterns on AppInfo {
-/// A variant of `map` that fallback to returning `orElse`.
-///
-/// It is equivalent to doing:
-/// ```dart
-/// switch (sealedClass) {
-///   case final Subclass value:
-///     return ...;
-///   case _:
-///     return orElse();
-/// }
-/// ```
-
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _AppInfo value)?  $default,{required TResult orElse(),}){
-final _that = this;
-switch (_that) {
-case _AppInfo() when $default != null:
-return $default(_that);case _:
-  return orElse();
-
-}
-}
-/// A `switch`-like method, using callbacks.
-///
-/// Callbacks receives the raw object, upcasted.
-/// It is equivalent to doing:
-/// ```dart
-/// switch (sealedClass) {
-///   case final Subclass value:
-///     return ...;
-///   case final Subclass2 value:
-///     return ...;
-/// }
-/// ```
-
-@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _AppInfo value)  $default,){
-final _that = this;
-switch (_that) {
-case _AppInfo():
-return $default(_that);case _:
-  throw StateError('Unexpected subclass');
-
-}
-}
-/// A variant of `map` that fallback to returning `null`.
-///
-/// It is equivalent to doing:
-/// ```dart
-/// switch (sealedClass) {
-///   case final Subclass value:
-///     return ...;
-///   case _:
-///     return null;
-/// }
-/// ```
-
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _AppInfo value)?  $default,){
-final _that = this;
-switch (_that) {
-case _AppInfo() when $default != null:
-return $default(_that);case _:
-  return null;
-
-}
-}
-/// A variant of `when` that fallback to an `orElse` callback.
-///
-/// It is equivalent to doing:
-/// ```dart
-/// switch (sealedClass) {
-///   case Subclass(:final field):
-///     return ...;
-///   case _:
-///     return orElse();
-/// }
-/// ```
-
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String appName,  String packageName,  String version,  String buildNumber)?  $default,{required TResult orElse(),}) {final _that = this;
-switch (_that) {
-case _AppInfo() when $default != null:
-return $default(_that.appName,_that.packageName,_that.version,_that.buildNumber);case _:
-  return orElse();
-
-}
-}
-/// A `switch`-like method, using callbacks.
-///
-/// As opposed to `map`, this offers destructuring.
-/// It is equivalent to doing:
-/// ```dart
-/// switch (sealedClass) {
-///   case Subclass(:final field):
-///     return ...;
-///   case Subclass2(:final field2):
-///     return ...;
-/// }
-/// ```
-
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String appName,  String packageName,  String version,  String buildNumber)  $default,) {final _that = this;
-switch (_that) {
-case _AppInfo():
-return $default(_that.appName,_that.packageName,_that.version,_that.buildNumber);case _:
-  throw StateError('Unexpected subclass');
-
-}
-}
-/// A variant of `when` that fallback to returning `null`
-///
-/// It is equivalent to doing:
-/// ```dart
-/// switch (sealedClass) {
-///   case Subclass(:final field):
-///     return ...;
-///   case _:
-///     return null;
-/// }
-/// ```
-
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String appName,  String packageName,  String version,  String buildNumber)?  $default,) {final _that = this;
-switch (_that) {
-case _AppInfo() when $default != null:
-return $default(_that.appName,_that.packageName,_that.version,_that.buildNumber);case _:
-  return null;
-
-}
-}
-
-}
 
 /// @nodoc
 
@@ -223,11 +57,6 @@ class _AppInfo extends AppInfo {
 @override final  String version;
 @override final  String buildNumber;
 
-/// Create a copy of AppInfo
-/// with the given fields replaced by the non-null parameter values.
-@override @JsonKey(includeFromJson: false, includeToJson: false)
-@pragma('vm:prefer-inline')
-_$AppInfoCopyWith<_AppInfo> get copyWith => __$AppInfoCopyWithImpl<_AppInfo>(this, _$identity);
 
 
 
@@ -244,45 +73,13 @@ int get hashCode {
 
 @override
 String toString() {
-    return 'AppInfo(appName: $appName, packageName: $packageName, version: $version, buildNumber: $buildNumber)';
+    return 'AppInfo._internal(appName: $appName, packageName: $packageName, version: $version, buildNumber: $buildNumber)';
 }
 
 
 }
 
-/// @nodoc
-abstract mixin class _$AppInfoCopyWith<$Res> implements $AppInfoCopyWith<$Res> {
-  factory _$AppInfoCopyWith(_AppInfo value, $Res Function(_AppInfo) _then) = __$AppInfoCopyWithImpl;
-@override @useResult
-$Res call({
- String appName, String packageName, String version, String buildNumber
-});
 
 
-
-
-}
-/// @nodoc
-class __$AppInfoCopyWithImpl<$Res>
-    implements _$AppInfoCopyWith<$Res> {
-  __$AppInfoCopyWithImpl(this._self, this._then);
-
-  final _AppInfo _self;
-  final $Res Function(_AppInfo) _then;
-
-/// Create a copy of AppInfo
-/// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? appName = null,Object? packageName = null,Object? version = null,Object? buildNumber = null,}) {
-  return _then(_AppInfo(
-appName: null == appName ? _self.appName : appName // ignore: cast_nullable_to_non_nullable
-as String,packageName: null == packageName ? _self.packageName : packageName // ignore: cast_nullable_to_non_nullable
-as String,version: null == version ? _self.version : version // ignore: cast_nullable_to_non_nullable
-as String,buildNumber: null == buildNumber ? _self.buildNumber : buildNumber // ignore: cast_nullable_to_non_nullable
-as String,
-  ));
-}
-
-
-}
 
 // dart format on

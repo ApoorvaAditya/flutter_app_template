@@ -14,8 +14,6 @@ import 'package:template/config/app_config.dart';
 import 'package:template/config/config_failure.dart';
 import 'package:template/di/injection.dart';
 
-import 'helpers/fixtures.dart';
-
 class _MockLogger extends Mock implements AppLogger;
 
 class _FakeBloc extends BlocBase<int> {
@@ -24,11 +22,11 @@ class _FakeBloc extends BlocBase<int> {
   void fail(Object error) => addError(error, StackTrace.empty);
 }
 
-AppConfig _config() => AppConfig(
-  environment: AppEnvironment.development,
-  apiBaseUrl: httpUrlOf('https://api.example.com'),
-  sentryDsn: const None(),
-);
+AppConfig _config() => AppConfig.parse(
+  appEnv: 'development',
+  apiBaseUrl: 'https://api.example.com',
+  sentryDsn: '',
+).getOrElse((f) => fail('$f'));
 
 void main() {
   late FlutterExceptionHandler? flutterOnError;

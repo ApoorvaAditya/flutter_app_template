@@ -10,7 +10,7 @@ abstract class AppInfoModule {
   @singleton
   Future<AppInfo> appInfo() async {
     final info = await PackageInfo.fromPlatform();
-    return AppInfo(
+    return AppInfo.fromPlatform(
       appName: info.appName,
       packageName: info.packageName,
       version: info.version,
