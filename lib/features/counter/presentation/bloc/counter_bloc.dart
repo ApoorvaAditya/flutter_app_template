@@ -1,8 +1,8 @@
+import 'package:app_core/app_core.dart';
 import 'package:bloc_concurrency/bloc_concurrency.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:injectable/injectable.dart';
-import 'package:template/core/usecase/usecase.dart';
 import 'package:template/features/counter/application/decrement_counter.dart';
 import 'package:template/features/counter/application/get_counter.dart';
 import 'package:template/features/counter/application/increment_counter.dart';
@@ -21,7 +21,7 @@ part 'counter_state.dart';
 @injectable
 class CounterBloc extends Bloc<CounterEvent, CounterState> {
   /// Creates the bloc. Dispatch [CounterEvent.started] to load the counter.
-  CounterBloc(this._getCounter, this._incrementCounter, this._decrementCounter)
+  new(this._getCounter, this._incrementCounter, this._decrementCounter)
     : super(const CounterState.initial()) {
     on<CounterEvent>(_onEvent, transformer: sequential());
   }

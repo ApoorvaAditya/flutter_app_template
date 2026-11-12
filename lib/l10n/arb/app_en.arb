@@ -95,5 +95,93 @@
   "startupErrorMessage": "The app couldn't start. Please close it and try again.",
   "@startupErrorMessage": {
     "description": "Shown when app initialisation fails before the main UI can load."
+  },
+  "networkErrorNoConnection": "You're offline. Check your connection and try again.",
+  "@networkErrorNoConnection": {
+    "description": "Shown when the device has no network connection."
+  },
+  "networkErrorTimeout": "The request took too long. Please try again.",
+  "@networkErrorTimeout": {
+    "description": "Shown when a network request times out."
+  },
+  "networkErrorUnauthorized": "Your session has expired. Please sign in again.",
+  "@networkErrorUnauthorized": {
+    "description": "Shown on HTTP 401."
+  },
+  "networkErrorForbidden": "You don't have permission to do that.",
+  "@networkErrorForbidden": {
+    "description": "Shown on HTTP 403."
+  },
+  "networkErrorNotFound": "We couldn't find what you were looking for.",
+  "@networkErrorNotFound": {
+    "description": "Shown on HTTP 404."
+  },
+  "networkErrorRequestRejected": "The request couldn't be completed.",
+  "@networkErrorRequestRejected": {
+    "description": "Shown on other HTTP 4xx responses."
+  },
+  "networkErrorServer": "Something went wrong on our side. Please try again later.",
+  "@networkErrorServer": {
+    "description": "Shown on HTTP 5xx responses."
+  },
+  "networkErrorBadResponse": "We received an unexpected response. Please try again.",
+  "@networkErrorBadResponse": {
+    "description": "Shown when a response cannot be parsed."
+  },
+  "networkErrorCancelled": "The request was cancelled.",
+  "@networkErrorCancelled": {
+    "description": "Shown when the app cancels a request."
+  },
+  "networkErrorBadCertificate": "A secure connection couldn't be established.",
+  "@networkErrorBadCertificate": {
+    "description": "Shown when TLS certificate validation fails."
+  },
+  "networkErrorUnexpected": "Something went wrong. Please try again.",
+  "@networkErrorUnexpected": {
+    "description": "Shown for any other network error."
+  },
+  "languageName": "English",
+  "@languageName": {
+    "description": "This language's name written in itself (shown in the language picker)."
+  },
+  "settingsTitle": "Settings",
+  "@settingsTitle": {
+    "description": "Title of the settings screen."
+  },
+  "settingsOpenTooltip": "Open settings",
+  "@settingsOpenTooltip": {
+    "description": "Tooltip and screen reader label for the settings button."
+  },
+  "settingsThemeSection": "Theme",
+  "@settingsThemeSection": {
+    "description": "Heading of the theme options."
+  },
+  "settingsThemeSystem": "System default",
+  "@settingsThemeSystem": {
+    "description": "Theme option that follows the OS."
+  },
+  "settingsThemeLight": "Light",
+  "@settingsThemeLight": {
+    "description": "Light theme option."
+  },
+  "settingsThemeDark": "Dark",
+  "@settingsThemeDark": {
+    "description": "Dark theme option."
+  },
+  "settingsLanguageSection": "Language",
+  "@settingsLanguageSection": {
+    "description": "Heading of the language options."
+  },
+  "settingsLanguageSystem": "System default",
+  "@settingsLanguageSystem": {
+    "description": "Language option that follows the OS."
+  },
+  "settingsErrorStorage": "Couldn't save your settings. Please try again.",
+  "@settingsErrorStorage": {
+    "description": "Shown when settings cannot be read or written."
+  },
+  "settingsErrorCorruptedData": "Your saved settings couldn't be read, so defaults are in use.",
+  "@settingsErrorCorruptedData": {
+    "description": "Shown when stored settings are invalid."
   }
 }

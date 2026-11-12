@@ -1,6 +1,6 @@
+import 'package:app_core/app_core.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:injectable/injectable.dart';
-import 'package:template/core/logging/app_logger.dart';
 import 'package:template/features/counter/data/datasources/counter_local_data_source.dart';
 import 'package:template/features/counter/data/models/counter_model.dart';
 import 'package:template/features/counter/domain/entities/counter.dart';
@@ -14,7 +14,7 @@ import 'package:template/features/counter/domain/repositories/i_counter_reposito
 @LazySingleton(as: ICounterRepository)
 final class CounterRepositoryImpl implements ICounterRepository {
   /// Creates the repository.
-  CounterRepositoryImpl(this._localDataSource, this._logger);
+  new(this._localDataSource, this._logger);
 
   final CounterLocalDataSource _localDataSource;
   final AppLogger _logger;
@@ -37,7 +37,7 @@ final class CounterRepositoryImpl implements ICounterRepository {
         stackTrace: stackTrace,
       );
       return left(const CounterFailure.corruptedData());
-    } catch (error, stackTrace) {
+    } on Object catch (error, stackTrace) {
       _logger.error(
         'Failed to read counter',
         error: error,
@@ -52,7 +52,7 @@ final class CounterRepositoryImpl implements ICounterRepository {
     try {
       await _localDataSource.saveCounter(CounterModel.fromDomain(counter));
       return right(unit);
-    } catch (error, stackTrace) {
+    } on Object catch (error, stackTrace) {
       _logger.error(
         'Failed to save counter',
         error: error,

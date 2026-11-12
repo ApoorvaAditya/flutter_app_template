@@ -11,7 +11,7 @@ part 'counter_route.g.dart';
 @TypedGoRoute<CounterRoute>(path: '/')
 class CounterRoute extends GoRouteData with $CounterRoute {
   /// Creates the route.
-  const CounterRoute();
+  const new();
 
   @override
   Widget build(BuildContext context, GoRouterState state) =>

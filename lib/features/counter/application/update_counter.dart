@@ -1,5 +1,5 @@
+import 'package:app_core/app_core.dart';
 import 'package:fpdart/fpdart.dart';
-import 'package:template/core/errors/value_failure.dart';
 import 'package:template/features/counter/domain/entities/counter.dart';
 import 'package:template/features/counter/domain/failures/counter_failure.dart';
 import 'package:template/features/counter/domain/repositories/i_counter_repository.dart';

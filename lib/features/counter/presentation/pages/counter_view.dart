@@ -1,22 +1,32 @@
 import 'package:flutter/foundation.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:template/features/counter/domain/entities/counter.dart';
 import 'package:template/features/counter/domain/failures/counter_failure.dart';
 import 'package:template/features/counter/presentation/bloc/counter_bloc.dart';
 import 'package:template/features/counter/presentation/l10n/counter_failure_message.dart';
+import 'package:template/features/settings/presentation/routes/settings_route.dart';
 import 'package:template/l10n/l10n.dart';
 import 'package:template/theme/theme_context.dart';
 
 /// Counter screen UI. Expects a [CounterBloc] above it in the tree.
 class CounterView extends StatelessWidget {
   /// Creates the counter view.
-  const CounterView({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(context.l10n.counterAppBarTitle)),
+    appBar: AppBar(
+      title: Text(context.l10n.counterAppBarTitle),
+      actions: [
+        IconButton(
+          tooltip: context.l10n.settingsOpenTooltip,
+          icon: const Icon(Icons.settings_outlined),
+          onPressed: () => const SettingsRoute().push<void>(context),
+        ),
+      ],
+    ),
     body: SafeArea(
       child: Center(
         child: SingleChildScrollView(
@@ -35,7 +45,7 @@ class CounterView extends StatelessWidget {
 }
 
 class _Loading extends StatelessWidget {
-  const _Loading();
+  const new();
 
   @override
   Widget build(BuildContext context) => CircularProgressIndicator.adaptive(
@@ -44,7 +54,7 @@ class _Loading extends StatelessWidget {
 }
 
 class _Loaded extends StatelessWidget {
-  const _Loaded({required this.counter});
+  const new({required this.counter});
 
   final Counter counter;
 
@@ -135,7 +145,7 @@ class _Loaded extends StatelessWidget {
 }
 
 class _Error extends StatelessWidget {
-  const _Error({required this.failure});
+  const new({required this.failure});
 
   final CounterFailure failure;
 

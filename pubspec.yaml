@@ -3,56 +3,60 @@ description: A Flutter template following Clean Architecture/DDD principles.
 publish_to: 'none'
 version: 1.0.0+1
 
+workspace:
+  - packages/app_core
+
 environment:
   sdk: ^3.14.0
   flutter: '>=3.50.0'
 
 dependencies:
+  app_core:
+    path: packages/app_core
   bloc_concurrency: ^0.3.0
-  cached_network_image: ^4.0.7
   connectivity_plus: ^7.3.2
   cupertino_ui: ^1.1.6
   dio: ^5.11.1
-  file_picker: ^13.3.3
   flutter:
     sdk: flutter
   flutter_bloc: ^9.1.1
   flutter_localizations:
     sdk: flutter
   flutter_secure_storage: ^11.2.0
+  flutter_web_plugins:
+    sdk: flutter
   fpdart: ^1.2.0
   freezed_annotation: ^3.1.0
   get_it: ^9.3.0
   go_router: ^18.1.4
-  hive: ^2.2.3
-  hive_flutter: ^1.1.0
+  hive_ce: ^2.23.3
+  hive_ce_flutter: ^2.5.0
   injectable: ^3.0.0
   intl: ^0.20.3
   json_annotation: ^4.12.0
   logger: ^2.8.0
   material_ui: ^1.11.0
+  meta: ^1.19.0
   package_info_plus: ^10.2.2
-  permission_handler: ^13.0.2
-  quick_actions: ^1.1.1
   retrofit: ^4.10.0
-  shared_preferences: ^2.5.6
-
+  sentry_flutter: ^10.3.0
 dev_dependencies:
-  flutter_test:
-    sdk: flutter
-  flutter_lints: ^6.0.0
+  alchemist: ^0.14.1
   bloc_test: ^10.0.0
   build_runner: ^2.16.1
-  flutter_native_splash: ^2.4.8
-  freezed: ^4.0.3
-  json_serializable: ^6.15.2
-  mocktail_image_network: ^1.3.0
-  retrofit_generator: ^10.3.3
   dartproptest: ^0.2.1
-  mocktail: ^1.0.5
-  injectable_generator: ^3.1.3
-  alchemist: ^0.14.1
+  flutter_native_splash: ^2.4.8
+  flutter_test:
+    sdk: flutter
+  freezed: ^4.0.3
   go_router_builder: ^4.5.3
+  injectable_generator: ^3.1.3
+  integration_test:
+    sdk: flutter
+  json_serializable: ^6.15.2
+  mocktail: ^1.0.5
+  retrofit_generator: ^10.3.3
+  very_good_analysis: ^11.0.0
 
 flutter:
   uses-material-design: true

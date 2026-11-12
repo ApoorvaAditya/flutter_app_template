@@ -4,11 +4,11 @@ part of 'counter_bloc.dart';
 @freezed
 sealed class CounterEvent with _$CounterEvent {
   /// Load (or reload after an error) the saved counter.
-  const factory CounterEvent.started() = CounterStarted;
+  const factory started() = CounterStarted;
 
   /// The user asked to increase the counter.
-  const factory CounterEvent.incrementPressed() = CounterIncrementPressed;
+  const factory incrementPressed() = CounterIncrementPressed;
 
   /// The user asked to decrease the counter.
-  const factory CounterEvent.decrementPressed() = CounterDecrementPressed;
+  const factory decrementPressed() = CounterDecrementPressed;
 }

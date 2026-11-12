@@ -1,11 +1,11 @@
+import 'package:app_core/app_core.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:template/core/storage/key_value_storage.dart';
 import 'package:template/features/counter/data/datasources/counter_local_data_source_impl.dart';
 import 'package:template/features/counter/data/models/counter_model.dart';
 
-class _MockStorage extends Mock implements KeyValueStorage {}
+class _MockStorage extends Mock implements KeyValueStorage;
 
 void main() {
   const key = 'id';

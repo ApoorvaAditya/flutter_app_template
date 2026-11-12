@@ -1,8 +1,7 @@
+import 'package:app_core/app_core.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:template/core/errors/value_failure.dart';
-import 'package:template/core/usecase/usecase.dart';
 import 'package:template/features/counter/application/decrement_counter.dart';
 import 'package:template/features/counter/application/get_counter.dart';
 import 'package:template/features/counter/application/increment_counter.dart';
@@ -13,7 +12,7 @@ import 'package:template/features/counter/domain/value_objects/counter_value.dar
 
 import '../../../helpers/fixtures.dart';
 
-class _MockCounterRepository extends Mock implements ICounterRepository {}
+class _MockCounterRepository extends Mock implements ICounterRepository;
 
 void main() {
   late _MockCounterRepository repository;

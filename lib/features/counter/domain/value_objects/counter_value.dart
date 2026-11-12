@@ -1,13 +1,15 @@
+import 'package:app_core/app_core.dart';
 import 'package:fpdart/fpdart.dart';
-import 'package:template/core/errors/value_failure.dart';
+import 'package:meta/meta.dart';
 
 /// Always-valid counter value in the range [min]..[max].
 ///
 /// The constructor is private, so the only ways to get an instance are
 /// [CounterValue.create] (validated) and [CounterValue.zero] (a known-valid
 /// constant). An invalid `CounterValue` can never exist.
+@immutable
 final class CounterValue {
-  const CounterValue._(this.value);
+  const new _(this.value);
 
   /// Smallest allowed value.
   static const int min = 0;

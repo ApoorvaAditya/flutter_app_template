@@ -14,7 +14,7 @@ import '../../../../helpers/fixtures.dart';
 import '../../../../helpers/pump_app.dart';
 
 class _MockCounterBloc extends MockBloc<CounterEvent, CounterState>
-    implements CounterBloc {}
+    implements CounterBloc;
 
 void main() {
   late _MockCounterBloc bloc;

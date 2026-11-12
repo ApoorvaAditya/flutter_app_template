@@ -205,6 +205,138 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The app couldn\'t start. Please close it and try again.'**
   String get startupErrorMessage;
+
+  /// Shown when the device has no network connection.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline. Check your connection and try again.'**
+  String get networkErrorNoConnection;
+
+  /// Shown when a network request times out.
+  ///
+  /// In en, this message translates to:
+  /// **'The request took too long. Please try again.'**
+  String get networkErrorTimeout;
+
+  /// Shown on HTTP 401.
+  ///
+  /// In en, this message translates to:
+  /// **'Your session has expired. Please sign in again.'**
+  String get networkErrorUnauthorized;
+
+  /// Shown on HTTP 403.
+  ///
+  /// In en, this message translates to:
+  /// **'You don\'t have permission to do that.'**
+  String get networkErrorForbidden;
+
+  /// Shown on HTTP 404.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t find what you were looking for.'**
+  String get networkErrorNotFound;
+
+  /// Shown on other HTTP 4xx responses.
+  ///
+  /// In en, this message translates to:
+  /// **'The request couldn\'t be completed.'**
+  String get networkErrorRequestRejected;
+
+  /// Shown on HTTP 5xx responses.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong on our side. Please try again later.'**
+  String get networkErrorServer;
+
+  /// Shown when a response cannot be parsed.
+  ///
+  /// In en, this message translates to:
+  /// **'We received an unexpected response. Please try again.'**
+  String get networkErrorBadResponse;
+
+  /// Shown when the app cancels a request.
+  ///
+  /// In en, this message translates to:
+  /// **'The request was cancelled.'**
+  String get networkErrorCancelled;
+
+  /// Shown when TLS certificate validation fails.
+  ///
+  /// In en, this message translates to:
+  /// **'A secure connection couldn\'t be established.'**
+  String get networkErrorBadCertificate;
+
+  /// Shown for any other network error.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Please try again.'**
+  String get networkErrorUnexpected;
+
+  /// This language's name written in itself (shown in the language picker).
+  ///
+  /// In en, this message translates to:
+  /// **'English'**
+  String get languageName;
+
+  /// Title of the settings screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get settingsTitle;
+
+  /// Tooltip and screen reader label for the settings button.
+  ///
+  /// In en, this message translates to:
+  /// **'Open settings'**
+  String get settingsOpenTooltip;
+
+  /// Heading of the theme options.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme'**
+  String get settingsThemeSection;
+
+  /// Theme option that follows the OS.
+  ///
+  /// In en, this message translates to:
+  /// **'System default'**
+  String get settingsThemeSystem;
+
+  /// Light theme option.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get settingsThemeLight;
+
+  /// Dark theme option.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark'**
+  String get settingsThemeDark;
+
+  /// Heading of the language options.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get settingsLanguageSection;
+
+  /// Language option that follows the OS.
+  ///
+  /// In en, this message translates to:
+  /// **'System default'**
+  String get settingsLanguageSystem;
+
+  /// Shown when settings cannot be read or written.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save your settings. Please try again.'**
+  String get settingsErrorStorage;
+
+  /// Shown when stored settings are invalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Your saved settings couldn\'t be read, so defaults are in use.'**
+  String get settingsErrorCorruptedData;
 }
 
 class _AppLocalizationsDelegate

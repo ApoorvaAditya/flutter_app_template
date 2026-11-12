@@ -7,7 +7,7 @@ import 'package:template/theme/theme_context.dart';
 /// so a startup error is a defined, localized screen rather than a crash.
 class StartupErrorApp extends StatelessWidget {
   /// Creates the startup error app.
-  const StartupErrorApp({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context) => MaterialApp(

@@ -1,6 +1,5 @@
+import 'package:app_core/app_core.dart';
 import 'package:injectable/injectable.dart';
-import 'package:template/core/storage/key_value_storage.dart';
-import 'package:template/core/storage/key_value_storage_factory.dart';
 
 /// DI name of the counter feature's [KeyValueStorage].
 const String counterStorage = 'counter';

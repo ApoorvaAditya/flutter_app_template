@@ -1,0 +1,21 @@
+/// Shared kernel: functional result types, validation failures, use-case
+/// contract, environment and cross-cutting service interfaces (logging,
+/// storage, network, crash reporting, app lifecycle).
+///
+/// Pure Dart. Implementations live in the app (`lib/infrastructure/`) or in
+/// optional packages, and are wired with injectable.
+library;
+
+export 'src/app/app_info.dart';
+export 'src/app/app_lifecycle.dart';
+export 'src/config/app_environment.dart';
+export 'src/errors/value_failure.dart';
+export 'src/logging/app_logger.dart';
+export 'src/network/access_token_provider.dart';
+export 'src/network/connectivity_service.dart';
+export 'src/network/network_failure.dart';
+export 'src/reporting/crash_reporter.dart';
+export 'src/storage/key_value_storage.dart';
+export 'src/storage/key_value_storage_factory.dart';
+export 'src/storage/secure_storage.dart';
+export 'src/usecase/usecase.dart';

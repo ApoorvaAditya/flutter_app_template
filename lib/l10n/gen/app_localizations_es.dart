@@ -92,4 +92,79 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get startupErrorMessage =>
       'La aplicación no pudo iniciarse. Ciérrala e inténtalo de nuevo.';
+
+  @override
+  String get networkErrorNoConnection =>
+      'Sin conexión. Revisa tu conexión e inténtalo de nuevo.';
+
+  @override
+  String get networkErrorTimeout =>
+      'La solicitud tardó demasiado. Inténtalo de nuevo.';
+
+  @override
+  String get networkErrorUnauthorized =>
+      'Tu sesión ha caducado. Vuelve a iniciar sesión.';
+
+  @override
+  String get networkErrorForbidden => 'No tienes permiso para hacer eso.';
+
+  @override
+  String get networkErrorNotFound => 'No encontramos lo que buscabas.';
+
+  @override
+  String get networkErrorRequestRejected =>
+      'No se pudo completar la solicitud.';
+
+  @override
+  String get networkErrorServer =>
+      'Algo salió mal en nuestro servidor. Inténtalo más tarde.';
+
+  @override
+  String get networkErrorBadResponse =>
+      'Recibimos una respuesta inesperada. Inténtalo de nuevo.';
+
+  @override
+  String get networkErrorCancelled => 'La solicitud se canceló.';
+
+  @override
+  String get networkErrorBadCertificate =>
+      'No se pudo establecer una conexión segura.';
+
+  @override
+  String get networkErrorUnexpected => 'Algo salió mal. Inténtalo de nuevo.';
+
+  @override
+  String get languageName => 'Español';
+
+  @override
+  String get settingsTitle => 'Ajustes';
+
+  @override
+  String get settingsOpenTooltip => 'Abrir ajustes';
+
+  @override
+  String get settingsThemeSection => 'Tema';
+
+  @override
+  String get settingsThemeSystem => 'Predeterminado del sistema';
+
+  @override
+  String get settingsThemeLight => 'Claro';
+
+  @override
+  String get settingsThemeDark => 'Oscuro';
+
+  @override
+  String get settingsLanguageSection => 'Idioma';
+
+  @override
+  String get settingsLanguageSystem => 'Predeterminado del sistema';
+
+  @override
+  String get settingsErrorStorage =>
+      'No se pudieron guardar tus ajustes. Inténtalo de nuevo.';
+
+  @override
+  String get settingsErrorCorruptedData =>
+      'No se pudieron leer tus ajustes guardados; se usan los predeterminados.';
 }

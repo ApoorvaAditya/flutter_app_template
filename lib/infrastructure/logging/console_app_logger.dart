@@ -1,12 +1,10 @@
-import 'package:injectable/injectable.dart';
+import 'package:app_core/app_core.dart';
 import 'package:logger/logger.dart';
-import 'package:template/core/logging/app_logger.dart';
 
 /// [AppLogger] backed by the `logger` package (console output).
-@LazySingleton(as: AppLogger)
 final class ConsoleAppLogger implements AppLogger {
   /// Creates a logger that writes through [_logger].
-  ConsoleAppLogger(this._logger);
+  new(this._logger);
 
   final Logger _logger;
 

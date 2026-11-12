@@ -1,5 +1,5 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:template/di/injection.dart';
 import 'package:template/features/counter/presentation/bloc/counter_bloc.dart';
 import 'package:template/features/counter/presentation/pages/counter_view.dart';
@@ -11,7 +11,7 @@ import 'package:template/features/counter/presentation/pages/counter_view.dart';
 /// bloc and no DI container.
 class CounterPage extends StatelessWidget {
   /// Creates the counter page.
-  const CounterPage({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context) => BlocProvider(

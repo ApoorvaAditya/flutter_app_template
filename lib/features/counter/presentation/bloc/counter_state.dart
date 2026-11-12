@@ -5,15 +5,15 @@ part of 'counter_bloc.dart';
 @freezed
 sealed class CounterState with _$CounterState {
   /// Nothing requested yet.
-  const factory CounterState.initial() = CounterInitial;
+  const factory initial() = CounterInitial;
 
   /// The counter is being loaded.
-  const factory CounterState.loading() = CounterLoading;
+  const factory loading() = CounterLoading;
 
   /// A valid [counter] is available.
-  const factory CounterState.loaded(Counter counter) = CounterLoaded;
+  const factory loaded(Counter counter) = CounterLoaded;
 
   /// The last operation failed with [failure]. Dispatch
   /// [CounterEvent.started] to recover.
-  const factory CounterState.error(CounterFailure failure) = CounterError;
+  const factory error(CounterFailure failure) = CounterError;
 }

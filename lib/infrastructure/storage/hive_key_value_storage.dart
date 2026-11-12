@@ -1,6 +1,6 @@
+import 'package:app_core/app_core.dart';
 import 'package:fpdart/fpdart.dart';
-import 'package:hive_flutter/hive_flutter.dart';
-import 'package:template/core/storage/key_value_storage.dart';
+import 'package:hive_ce_flutter/hive_ce_flutter.dart';
 
 /// [KeyValueStorage] backed by one already-open Hive box.
 ///
@@ -8,7 +8,7 @@ import 'package:template/core/storage/key_value_storage.dart';
 /// and this reference is reused for every read and write.
 final class HiveKeyValueStorage implements KeyValueStorage {
   /// Wraps the open [_box].
-  const HiveKeyValueStorage(this._box);
+  const new(this._box);
 
   final Box<String> _box;
 

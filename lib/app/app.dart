@@ -1,13 +1,17 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:template/app/app_router.dart';
+import 'package:template/di/injection.dart';
+import 'package:template/features/settings/presentation/bloc/settings_bloc.dart';
+import 'package:template/features/settings/presentation/l10n/settings_presentation.dart';
 import 'package:template/l10n/l10n.dart';
 import 'package:template/theme/app_theme.dart';
 
-/// Root widget: theme, localization and routing.
+/// Root widget: app-wide settings, theme, localization and routing.
 class App extends StatefulWidget {
   /// Creates the app.
-  const App({super.key});
+  const new({super.key});
 
   @override
   State<App> createState() => _AppState();
@@ -23,14 +27,34 @@ class _AppState extends State<App> {
   }
 
   @override
-  Widget build(BuildContext context) => MaterialApp.router(
-    onGenerateTitle: (context) => context.l10n.appTitle,
-    theme: AppTheme.light(),
-    darkTheme: AppTheme.dark(),
-    highContrastTheme: AppTheme.highContrastLight(),
-    highContrastDarkTheme: AppTheme.highContrastDark(),
-    localizationsDelegates: appLocalizationsDelegates,
-    supportedLocales: AppLocalizations.supportedLocales,
-    routerConfig: _router,
+  Widget build(BuildContext context) => BlocProvider(
+    create: (_) => getIt<SettingsBloc>()..add(const SettingsEvent.started()),
+    child: BlocBuilder<SettingsBloc, SettingsState>(
+      // Failures are reported by the settings page; the app only rebuilds
+      // when the settings themselves change.
+      buildWhen: (previous, current) => switch ((previous, current)) {
+        (SettingsReady(settings: final a), SettingsReady(settings: final b)) =>
+          a != b,
+        _ => true,
+      },
+      builder: (context, state) => switch (state) {
+        // Settings load from local storage within milliseconds; render
+        // nothing until then so the first frame already uses the user's
+        // theme and language.
+        SettingsInitial() => const SizedBox.shrink(),
+        SettingsReady(:final settings) => MaterialApp.router(
+          onGenerateTitle: (context) => context.l10n.appTitle,
+          theme: AppTheme.light(),
+          darkTheme: AppTheme.dark(),
+          highContrastTheme: AppTheme.highContrastLight(),
+          highContrastDarkTheme: AppTheme.highContrastDark(),
+          themeMode: settings.theme.themeMode,
+          locale: settings.locale.locale,
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          routerConfig: _router,
+        ),
+      },
+    ),
   );
 }

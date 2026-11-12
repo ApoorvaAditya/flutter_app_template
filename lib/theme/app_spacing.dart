@@ -8,7 +8,7 @@ import 'package:material_ui/material_ui.dart';
 @immutable
 final class AppSpacing extends ThemeExtension<AppSpacing> {
   /// Creates a spacing scale.
-  const AppSpacing({
+  const new({
     required this.xs,
     required this.sm,
     required this.md,

@@ -8,12 +8,10 @@ part 'counter.freezed.dart';
 @freezed
 abstract class Counter with _$Counter {
   /// Creates a counter from already-validated parts.
-  const factory Counter({required String id, required CounterValue value}) =
-      _Counter;
+  const factory({required String id, required CounterValue value}) = _Counter;
 
   /// The counter used before anything has been saved.
-  factory Counter.initial() =>
-      const Counter(id: defaultId, value: CounterValue.zero);
+  factory initial() => const Counter(id: defaultId, value: CounterValue.zero);
 
   /// Identifier of the app's single counter.
   static const String defaultId = 'counter';

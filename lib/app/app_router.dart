@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:template/app/not_found_page.dart';
 import 'package:template/features/counter/presentation/routes/counter_route.dart';
+import 'package:template/features/settings/presentation/routes/settings_route.dart';
 
 /// Builds the app's router.
 ///
@@ -10,6 +11,6 @@ import 'package:template/features/counter/presentation/routes/counter_route.dart
 /// [NotFoundPage].
 GoRouter createAppRouter({String? initialLocation}) => GoRouter(
   initialLocation: initialLocation ?? const CounterRoute().location,
-  routes: [$counterRoute],
+  routes: [$counterRoute, $settingsRoute],
   errorBuilder: (_, _) => const NotFoundPage(),
 );

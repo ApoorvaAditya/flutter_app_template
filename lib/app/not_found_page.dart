@@ -7,7 +7,7 @@ import 'package:template/theme/theme_context.dart';
 /// crash or blank screen.
 class NotFoundPage extends StatelessWidget {
   /// Creates the not-found page.
-  const NotFoundPage({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context) {

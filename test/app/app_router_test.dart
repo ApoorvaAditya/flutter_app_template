@@ -1,4 +1,5 @@
 import 'package:bloc_test/bloc_test.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
@@ -8,14 +9,25 @@ import 'package:template/di/injection.dart';
 import 'package:template/features/counter/presentation/bloc/counter_bloc.dart';
 import 'package:template/features/counter/presentation/pages/counter_view.dart';
 import 'package:template/features/counter/presentation/routes/counter_route.dart';
+import 'package:template/features/settings/domain/entities/app_settings.dart';
+import 'package:template/features/settings/presentation/bloc/settings_bloc.dart';
+import 'package:template/features/settings/presentation/pages/settings_page.dart';
 import 'package:template/l10n/l10n.dart';
 import 'package:template/theme/app_theme.dart';
 
 class _MockCounterBloc extends MockBloc<CounterEvent, CounterState>
-    implements CounterBloc {}
+    implements CounterBloc;
+
+class _MockSettingsBloc extends MockBloc<SettingsEvent, SettingsState>
+    implements SettingsBloc;
 
 void main() {
+  late _MockSettingsBloc settingsBloc;
+
   setUp(() {
+    settingsBloc = _MockSettingsBloc();
+    when(() => settingsBloc.state)
+        .thenReturn(const SettingsState.ready(AppSettings.defaults));
     final bloc = _MockCounterBloc();
     when(() => bloc.state).thenReturn(const CounterState.loading());
     getIt.registerFactory<CounterBloc>(() => bloc);
@@ -25,11 +37,15 @@ void main() {
 
   Future<void> pumpRouter(WidgetTester tester, {String? initialLocation}) =>
       tester.pumpWidget(
-        MaterialApp.router(
-          theme: AppTheme.light(),
-          localizationsDelegates: appLocalizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          routerConfig: createAppRouter(initialLocation: initialLocation),
+        // The real app provides SettingsBloc above MaterialApp.
+        BlocProvider<SettingsBloc>.value(
+          value: settingsBloc,
+          child: MaterialApp.router(
+            theme: AppTheme.light(),
+            localizationsDelegates: appLocalizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            routerConfig: createAppRouter(initialLocation: initialLocation),
+          ),
         ),
       );
 
@@ -53,5 +69,13 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
     expect(find.byType(CounterView), findsOneWidget);
+  });
+
+  testWidgets('the settings button opens SettingsPage', (tester) async {
+    await pumpRouter(tester);
+    await tester.tap(find.byTooltip('Open settings'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(SettingsPage), findsOneWidget);
   });
 }

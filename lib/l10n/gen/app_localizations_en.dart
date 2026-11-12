@@ -92,4 +92,81 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get startupErrorMessage =>
       'The app couldn\'t start. Please close it and try again.';
+
+  @override
+  String get networkErrorNoConnection =>
+      'You\'re offline. Check your connection and try again.';
+
+  @override
+  String get networkErrorTimeout =>
+      'The request took too long. Please try again.';
+
+  @override
+  String get networkErrorUnauthorized =>
+      'Your session has expired. Please sign in again.';
+
+  @override
+  String get networkErrorForbidden => 'You don\'t have permission to do that.';
+
+  @override
+  String get networkErrorNotFound =>
+      'We couldn\'t find what you were looking for.';
+
+  @override
+  String get networkErrorRequestRejected =>
+      'The request couldn\'t be completed.';
+
+  @override
+  String get networkErrorServer =>
+      'Something went wrong on our side. Please try again later.';
+
+  @override
+  String get networkErrorBadResponse =>
+      'We received an unexpected response. Please try again.';
+
+  @override
+  String get networkErrorCancelled => 'The request was cancelled.';
+
+  @override
+  String get networkErrorBadCertificate =>
+      'A secure connection couldn\'t be established.';
+
+  @override
+  String get networkErrorUnexpected =>
+      'Something went wrong. Please try again.';
+
+  @override
+  String get languageName => 'English';
+
+  @override
+  String get settingsTitle => 'Settings';
+
+  @override
+  String get settingsOpenTooltip => 'Open settings';
+
+  @override
+  String get settingsThemeSection => 'Theme';
+
+  @override
+  String get settingsThemeSystem => 'System default';
+
+  @override
+  String get settingsThemeLight => 'Light';
+
+  @override
+  String get settingsThemeDark => 'Dark';
+
+  @override
+  String get settingsLanguageSection => 'Language';
+
+  @override
+  String get settingsLanguageSystem => 'System default';
+
+  @override
+  String get settingsErrorStorage =>
+      'Couldn\'t save your settings. Please try again.';
+
+  @override
+  String get settingsErrorCorruptedData =>
+      'Your saved settings couldn\'t be read, so defaults are in use.';
 }

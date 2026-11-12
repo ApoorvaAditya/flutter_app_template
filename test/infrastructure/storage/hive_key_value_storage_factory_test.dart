@@ -1,12 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
-import 'package:hive/hive.dart';
+import 'package:hive_ce/hive_ce.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:template/infrastructure/storage/hive_key_value_storage_factory.dart';
 
-class _MockHive extends Mock implements HiveInterface {}
+class _MockHive extends Mock implements HiveInterface;
 
-class _MockBox extends Mock implements Box<String> {}
+class _MockBox extends Mock implements Box<String>;
 
 void main() {
   late _MockHive hive;

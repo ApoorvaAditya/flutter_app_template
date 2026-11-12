@@ -1,0 +1,96 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:app_core/app_core.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:fpdart/fpdart.dart';
+import 'package:template/config/app_config.dart';
+import 'package:template/config/config_failure.dart';
+
+void main() {
+  Either<ConfigFailure, AppConfig> parse({
+    String appEnv = '',
+    String apiBaseUrl = '',
+    String sentryDsn = '',
+  }) => AppConfig.parse(
+    appEnv: appEnv,
+    apiBaseUrl: apiBaseUrl,
+    sentryDsn: sentryDsn,
+  );
+
+  test('defaults to development with a localhost API', () {
+    expect(
+      parse(),
+      right<ConfigFailure, AppConfig>(
+        AppConfig(
+          environment: AppEnvironment.development,
+          apiBaseUrl: Uri.parse('http://localhost:8080'),
+          sentryDsn: const None(),
+        ),
+      ),
+    );
+  });
+
+  test('rejects an unknown APP_ENV', () {
+    expect(
+      parse(appEnv: 'prod'),
+      left<ConfigFailure, AppConfig>(
+        const ConfigFailure.invalid('APP_ENV', 'prod'),
+      ),
+    );
+  });
+
+  test('requires API_BASE_URL outside development', () {
+    expect(
+      parse(appEnv: 'production'),
+      left<ConfigFailure, AppConfig>(
+        const ConfigFailure.missing('API_BASE_URL'),
+      ),
+    );
+  });
+
+  test('rejects non-http URLs', () {
+    expect(
+      parse(appEnv: 'staging', apiBaseUrl: 'ftp://x.com'),
+      left<ConfigFailure, AppConfig>(
+        const ConfigFailure.invalid('API_BASE_URL', 'ftp://x.com'),
+      ),
+    );
+    expect(
+      parse(apiBaseUrl: 'not a url'),
+      left<ConfigFailure, AppConfig>(
+        const ConfigFailure.invalid('API_BASE_URL', 'not a url'),
+      ),
+    );
+  });
+
+  test('parses a full production config', () {
+    final config = parse(
+      appEnv: 'production',
+      apiBaseUrl: 'https://api.example.com',
+      sentryDsn: 'https://key@sentry.example.com/1',
+    ).getOrElse((f) => fail('$f'));
+    expect(config.environment, AppEnvironment.production);
+    expect(config.apiBaseUrl.host, 'api.example.com');
+    expect(config.sentryDsn.isSome(), isTrue);
+  });
+
+  test('config/<environment>.json exists and is valid for every env', () {
+    for (final env in AppEnvironment.values) {
+      final file = File('config/${env.name}.json');
+      expect(file.existsSync(), isTrue, reason: file.path);
+      final json = (jsonDecode(file.readAsStringSync()) as Map<String, dynamic>)
+          .cast<String, String>();
+      final result = AppConfig.parse(
+        appEnv: json['APP_ENV'] ?? '',
+        apiBaseUrl: json['API_BASE_URL'] ?? '',
+        sentryDsn: json['SENTRY_DSN'] ?? '',
+      );
+      expect(
+        result.map((c) => c.environment),
+        right<ConfigFailure, AppEnvironment>(env),
+        reason: file.path,
+      );
+    }
+  });
+}
