@@ -1,22 +1,29 @@
 import 'package:app_core/app_core.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fpdart/fpdart.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:template/l10n/l10n.dart';
 import 'package:template/l10n/network_failure_message.dart';
 
+ClientErrorStatus _client(int code) =>
+    ClientErrorStatus.fromCode(code).getOrElse(() => fail('not 4xx: $code'));
+
+ServerErrorStatus _server(int code) =>
+    ServerErrorStatus.fromCode(code).getOrElse(() => fail('not 5xx: $code'));
+
 void main() {
-  const failures = <NetworkFailure>[
-    NetworkFailure.noConnection(),
-    NetworkFailure.timeout(),
-    NetworkFailure.unauthorized(),
-    NetworkFailure.forbidden(),
-    NetworkFailure.notFound(),
-    NetworkFailure.clientError(422),
-    NetworkFailure.serverError(500),
-    NetworkFailure.badResponse(),
-    NetworkFailure.cancelled(),
-    NetworkFailure.badCertificate(),
-    NetworkFailure.unexpected(),
+  final failures = <NetworkFailure>[
+    const NetworkFailure.noConnection(),
+    const NetworkFailure.timeout(),
+    const NetworkFailure.unauthorized(),
+    const NetworkFailure.forbidden(),
+    const NetworkFailure.notFound(),
+    NetworkFailure.clientError(_client(422)),
+    NetworkFailure.serverError(_server(500)),
+    const NetworkFailure.badResponse(),
+    const NetworkFailure.cancelled(),
+    const NetworkFailure.badCertificate(),
+    const NetworkFailure.unexpected(),
   ];
 
   for (final locale in AppLocalizations.supportedLocales) {

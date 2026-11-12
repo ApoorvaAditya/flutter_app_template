@@ -2,6 +2,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:template/design_system/adaptive_buttons.dart';
+import 'package:template/design_system/app_icon.dart';
 import 'package:template/features/counter/domain/entities/counter.dart';
 import 'package:template/features/counter/domain/failures/counter_failure.dart';
 import 'package:template/features/counter/presentation/bloc/counter_bloc.dart';
@@ -20,9 +22,10 @@ class CounterView extends StatelessWidget {
     appBar: AppBar(
       title: Text(context.l10n.counterAppBarTitle),
       actions: [
-        IconButton(
-          tooltip: context.l10n.settingsOpenTooltip,
-          icon: const Icon(Icons.settings_outlined),
+        AdaptiveIconButton(
+          icon: AppIcons.settings,
+          label: context.l10n.settingsOpenTooltip,
+          emphasis: ButtonEmphasis.subtle,
           onPressed: () => const SettingsRoute().push<void>(context),
         ),
       ],
@@ -124,16 +127,17 @@ class _Loaded extends StatelessWidget {
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                IconButton.filledTonal(
+                AdaptiveIconButton(
+                  icon: AppIcons.remove,
+                  label: l10n.counterDecrementTooltip,
                   onPressed: value.canDecrement ? decrement : null,
-                  tooltip: l10n.counterDecrementTooltip,
-                  icon: const Icon(Icons.remove),
                 ),
                 SizedBox(width: spacing.lg),
-                IconButton.filled(
+                AdaptiveIconButton(
+                  icon: AppIcons.add,
+                  label: l10n.counterIncrementTooltip,
+                  emphasis: ButtonEmphasis.prominent,
                   onPressed: value.canIncrement ? increment : null,
-                  tooltip: l10n.counterIncrementTooltip,
-                  icon: const Icon(Icons.add),
                 ),
               ],
             ),
@@ -166,10 +170,10 @@ class _Error extends StatelessWidget {
           ),
         ),
         SizedBox(height: context.spacing.md),
-        FilledButton(
+        AdaptiveButton(
+          label: l10n.retryButtonLabel,
           onPressed: () =>
               context.read<CounterBloc>().add(const CounterEvent.started()),
-          child: Text(l10n.retryButtonLabel),
         ),
       ],
     );

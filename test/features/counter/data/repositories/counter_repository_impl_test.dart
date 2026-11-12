@@ -7,12 +7,16 @@ import 'package:template/features/counter/data/models/counter_model.dart';
 import 'package:template/features/counter/data/repositories/counter_repository_impl.dart';
 import 'package:template/features/counter/domain/entities/counter.dart';
 import 'package:template/features/counter/domain/failures/counter_failure.dart';
+import 'package:template/features/counter/domain/value_objects/counter_id.dart';
 
 import '../../../../helpers/fixtures.dart';
 
 class _MockDataSource extends Mock implements CounterLocalDataSource;
 
 class _MockLogger extends Mock implements AppLogger;
+
+/// Storage id of the app's counter.
+final String _id = CounterId.primary.value;
 
 void main() {
   late _MockDataSource dataSource;
@@ -28,8 +32,7 @@ void main() {
   });
 
   void givenStored(Option<CounterModel> stored) =>
-      when(() => dataSource.getCounter(Counter.defaultId))
-          .thenAnswer((_) async => stored);
+      when(() => dataSource.getCounter(_id)).thenAnswer((_) async => stored);
 
   group('getCounter', () {
     test('returns the initial counter when nothing is stored', () async {
@@ -41,7 +44,7 @@ void main() {
     });
 
     test('returns the stored counter', () async {
-      givenStored(const Some(CounterModel(id: Counter.defaultId, value: 4)));
+      givenStored(Some(CounterModel(id: _id, value: 4)));
       expect(
         await repository.getCounter(),
         right<CounterFailure, Counter>(counterOf(4)),
@@ -49,7 +52,7 @@ void main() {
     });
 
     test('maps an out-of-range stored value to corruptedData', () async {
-      givenStored(const Some(CounterModel(id: Counter.defaultId, value: -5)));
+      givenStored(Some(CounterModel(id: _id, value: -5)));
       expect(
         await repository.getCounter(),
         left<CounterFailure, Counter>(const CounterFailure.corruptedData()),
@@ -88,11 +91,8 @@ void main() {
         await repository.saveCounter(counterOf(8)),
         right<CounterFailure, Unit>(unit),
       );
-      verify(
-        () => dataSource.saveCounter(
-          const CounterModel(id: Counter.defaultId, value: 8),
-        ),
-      ).called(1);
+      verify(() => dataSource.saveCounter(CounterModel(id: _id, value: 8)))
+          .called(1);
     });
 
     test('maps errors to storage', () async {

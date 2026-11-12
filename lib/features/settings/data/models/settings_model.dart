@@ -1,7 +1,7 @@
 import 'package:fpdart/fpdart.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:template/features/settings/domain/entities/app_settings.dart';
-import 'package:template/features/settings/domain/value_objects/language_code.dart';
+import 'package:template/features/settings/domain/value_objects/app_language.dart';
 import 'package:template/features/settings/domain/value_objects/locale_preference.dart';
 import 'package:template/features/settings/domain/value_objects/theme_preference.dart';
 
@@ -22,7 +22,7 @@ abstract class SettingsModel with _$SettingsModel {
     theme: settings.theme.name,
     languageCode: switch (settings.locale) {
       LocaleSystem() => null,
-      LocaleLanguage(:final code) => code.value,
+      LocaleLanguage(:final language) => language.code,
     },
   );
 
@@ -39,8 +39,8 @@ abstract class SettingsModel with _$SettingsModel {
 
   Option<LocalePreference> _locale() => switch (languageCode) {
     null => const Some(LocalePreference.system()),
-    final String code => LanguageCode.create(
+    final String code => AppLanguage.fromCode(
       code,
-    ).toOption().map(LocalePreference.language),
+    ).map(LocalePreference.language),
   };
 }

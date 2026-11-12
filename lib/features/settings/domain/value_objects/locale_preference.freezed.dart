@@ -120,11 +120,11 @@ return language(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  system,TResult Function( LanguageCode code)?  language,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  system,TResult Function( AppLanguage language)?  language,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case LocaleSystem() when system != null:
 return system();case LocaleLanguage() when language != null:
-return language(_that.code);case _:
+return language(_that.language);case _:
   return orElse();
 
 }
@@ -142,11 +142,11 @@ return language(_that.code);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  system,required TResult Function( LanguageCode code)  language,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  system,required TResult Function( AppLanguage language)  language,}) {final _that = this;
 switch (_that) {
 case LocaleSystem():
 return system();case LocaleLanguage():
-return language(_that.code);}
+return language(_that.language);}
 }
 /// A variant of `when` that fallback to returning `null`
 ///
@@ -160,11 +160,11 @@ return language(_that.code);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  system,TResult? Function( LanguageCode code)?  language,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  system,TResult? Function( AppLanguage language)?  language,}) {final _that = this;
 switch (_that) {
 case LocaleSystem() when system != null:
 return system();case LocaleLanguage() when language != null:
-return language(_that.code);case _:
+return language(_that.language);case _:
   return null;
 
 }
@@ -208,10 +208,10 @@ String toString() {
 
 
 class LocaleLanguage implements LocalePreference {
-  const LocaleLanguage(this.code);
+  const LocaleLanguage(this.language);
   
 
- final  LanguageCode code;
+ final  AppLanguage language;
 
 /// Create a copy of LocalePreference
 /// with the given fields replaced by the non-null parameter values.
@@ -223,18 +223,18 @@ $LocaleLanguageCopyWith<LocaleLanguage> get copyWith => _$LocaleLanguageCopyWith
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is LocaleLanguage&&(identical(other.code, code) || other.code == code));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is LocaleLanguage&&(identical(other.language, language) || other.language == language));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,code);
+    return Object.hash(runtimeType,language);
 }
 
 @override
 String toString() {
-    return 'LocalePreference.language(code: $code)';
+    return 'LocalePreference.language(language: $language)';
 }
 
 
@@ -245,7 +245,7 @@ abstract mixin class $LocaleLanguageCopyWith<$Res> implements $LocalePreferenceC
   factory $LocaleLanguageCopyWith(LocaleLanguage value, $Res Function(LocaleLanguage) _then) = _$LocaleLanguageCopyWithImpl;
 @useResult
 $Res call({
- LanguageCode code
+ AppLanguage language
 });
 
 
@@ -262,10 +262,10 @@ class _$LocaleLanguageCopyWithImpl<$Res>
 
 /// Create a copy of LocalePreference
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? code = null,}) {
+@pragma('vm:prefer-inline') $Res call({Object? language = null,}) {
   return _then(LocaleLanguage(
-null == code ? _self.code : code // ignore: cast_nullable_to_non_nullable
-as LanguageCode,
+null == language ? _self.language : language // ignore: cast_nullable_to_non_nullable
+as AppLanguage,
   ));
 }
 

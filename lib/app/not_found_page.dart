@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:template/design_system/adaptive_buttons.dart';
 import 'package:template/features/counter/presentation/routes/counter_route.dart';
 import 'package:template/l10n/l10n.dart';
 import 'package:template/theme/theme_context.dart';
@@ -27,9 +28,9 @@ class NotFoundPage extends StatelessWidget {
                   style: context.textTheme.bodyLarge,
                 ),
                 SizedBox(height: context.spacing.md),
-                FilledButton(
+                AdaptiveButton(
+                  label: l10n.goHomeButtonLabel,
                   onPressed: () => const CounterRoute().go(context),
-                  child: Text(l10n.goHomeButtonLabel),
                 ),
               ],
             ),

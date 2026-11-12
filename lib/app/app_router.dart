@@ -1,3 +1,5 @@
+import 'package:cupertino_native_better/cupertino_native_better.dart'
+    show CNTabBarRouteObserver;
 import 'package:go_router/go_router.dart';
 import 'package:template/app/not_found_page.dart';
 import 'package:template/features/counter/presentation/routes/counter_route.dart';
@@ -13,4 +15,6 @@ GoRouter createAppRouter({String? initialLocation}) => GoRouter(
   initialLocation: initialLocation ?? const CounterRoute().location,
   routes: [$counterRoute, $settingsRoute],
   errorBuilder: (_, _) => const NotFoundPage(),
+  // Keeps native Liquid Glass views below sheets and dialogs pushed on top.
+  observers: [CNTabBarRouteObserver()],
 );

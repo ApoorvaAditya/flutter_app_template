@@ -1,9 +1,11 @@
 # Template AI Agent Guidelines
 
 Flutter template following Domain-Driven Design (Resocoder style) with Clean
-Architecture layers. Goal: **the app can never be in an undefined state and
-never crashes on bad data, configuration, storage or network errors.** Every
-rule below serves that goal.
+Architecture layers. Goal: **invalid states are unrepresentable** (the Rust
+ethos): if a state is invalid, neither the user nor the code can construct
+it, because the type system does not allow it. The app therefore never
+crashes on bad data, configuration, storage or network errors. Every rule
+below serves that goal.
 
 Toolchain is pinned with FVM (`.fvmrc`, Flutter 3.50 / Dart 3.14). Always run
 tools through it: `fvm flutter ...`, `fvm dart ...`.
@@ -18,9 +20,11 @@ The repo is a **pub workspace**: the app at the root plus packages in
 ├── packages/
 │   └── app_core/              # shared kernel: pure Dart interfaces & types
 ├── config/<env>.json          # build-time config per environment
-├── integration_test/          # end-to-end tests on a real device/desktop
+├── integration_test/          # device entry point of the end-to-end flow
 ├── test/                      # unit, bloc, widget, golden tests (mirrors lib/)
-├── tool/                      # repo scripts (coverage gate, ...)
+├── bricks/feature/            # mason brick: generates a complete feature
+├── tool/                      # check_coverage.dart, rename_app.dart
+├── mason.yaml, flutter_native_splash.yaml, l10n.yaml
 └── .github/workflows/ci.yml
 ```
 
@@ -31,10 +35,11 @@ ones it needs.
 ### `packages/app_core` (pure Dart, no Flutter)
 
 Everything the app *and* optional packages share: `ValueFailure<T>`,
-`UseCase<F, R, P>` / `NoParams`, `AppEnvironment`, `AppInfo`, and the service
-interfaces `AppLogger`, `CrashReporter`, `KeyValueStorage(Factory)`,
-`SecureStorage`, `ConnectivityService`, `AccessTokenProvider`,
-`AppLifecycle`, plus `NetworkFailure`. Import it via the barrel:
+`UseCase<F, R, P>` / `NoParams`, `AppEnvironment`, `AppInfo`, the validated
+values `HttpUrl`, `AccessToken`, `ClientErrorStatus`, `ServerErrorStatus`,
+`NetworkFailure`, and the service interfaces `AppLogger`, `CrashReporter`,
+`KeyValueStorage(Factory)` / `StorageNamespace`, `SecureStorage`,
+`ConnectivityService`, `AccessTokenProvider`, `AppLifecycle`. Import it via the barrel:
 `import 'package:app_core/app_core.dart';`.
 
 ### `lib/`
@@ -53,6 +58,7 @@ lib/
 │   ├── reporting/             # Sentry / no-op CrashReporter
 │   └── storage/               # Hive KeyValueStorage, flutter_secure_storage
 ├── l10n/                      # arb/ (source), gen/ (generated), helpers
+├── design_system/             # Adaptive* widgets: Liquid Glass on Apple, Material elsewhere
 ├── theme/                     # AppTheme, AppSpacing, BuildContext extensions
 └── features/<feature>/
     ├── domain/{entities,value_objects,failures,repositories}/
@@ -74,6 +80,36 @@ Reference features: `counter` (local data, value-object rules) and `settings`
 | Presentation | `features/<f>/presentation/` | application, domain, Flutter | Blocs, pages, widgets, routes, failure→text mapping. |
 
 Dependencies point inward: presentation → application → domain ← data.
+
+## Principle: make invalid states unrepresentable
+
+Before adding a type, field, parameter or method, ask: *which values or call
+sequences does this allow that make no sense?* Then change the type so they
+cannot be written. Prefer a compile error over a runtime check, and a runtime
+check at the boundary over one deep inside.
+
+| Instead of | Use | Example here |
+|------------|-----|--------------|
+| A primitive with rules (`String id`, `Uri url`, `int status`) | A value object with a private constructor and `static create` returning `Either` | `CounterId`, `HttpUrl`, `AccessToken` |
+| An `int`/`String` from a known range | A range type built from `Option`-returning `fromCode` | `ClientErrorStatus` (4xx only) |
+| A string from a closed set (language, namespace, environment) | An `enum` | `AppLanguage`, `AppStorageNamespace`, `AppEnvironment` |
+| Nullable fields / bool flags whose combinations matter | A `sealed` union, one variant per legal combination | `CounterState`, `SettingsState`, `ValueFailure` |
+| `null` for "absent" | `Option<T>`; an explicit `empty()` state in blocs | brick's `XState.empty()` |
+| `initialize()` that must be called before use | **Typestate**: an async `static` constructor that returns an already-initialised object | `HiveKeyValueStorageFactory.create`, `SentryCrashReporter.start` |
+| Throwing on bad input | Returning `Either` / `Option` | every `create` |
+| Disabling a button and *also* validating on tap | Hold the parsed value object; enable the action only when it exists | brick's `_TitleForm` |
+| Documenting "must be one of …" | A test that keeps two closed sets in sync | `AppLanguage` vs ARB files |
+
+Rules of thumb:
+
+- Constructors that skip validation are private. Test helpers obtain values
+  through `create` (`getOrElse((f) => fail(...))`), never through a backdoor.
+- Raw, unvalidated data only exists in DTOs at the data boundary; `toDomain()`
+  returns `Option`/`Either`.
+- Secrets get a type whose `toString` is redacted (`AccessToken`). Never
+  string-interpolate them; read `.value` only where they are sent.
+- When a type change breaks many call sites, that is the point: fix them,
+  don't add a loophole.
 
 ## Rules
 
@@ -195,9 +231,10 @@ and report the failure, as `SettingsBloc` does).
   `FlutterSecureStorage`, Sentry `Hub`, ...). The single exception: Retrofit
   API clients take `Dio`, and they sit behind the feature's data-source
   interface.
-- Async setup happens before `runApp` via `@preResolve` module methods or
-  `@PostConstruct(preResolve: true)` on an `initialize()` method declared by
-  the interface.
+- Async setup happens before `runApp`, and **as part of construction**
+  (typestate): an async `static` constructor annotated `@factoryMethod` +
+  `@preResolve`, or a `@preResolve` module method. Don't put `initialize()`
+  on an interface; an uninitialised instance must not exist.
 - When the production constructor uses globals (`Hive`, `WidgetsBinding`),
   add a `@factoryMethod` named constructor for DI and keep a constructor
   taking the dependencies for tests.
@@ -209,8 +246,12 @@ and report the failure, as `SettingsBloc` does).
 
 ### 6. Storage
 
-- `KeyValueStorageFactory` initialises the engine once and `open`s one
-  `KeyValueStorage` per namespace (one Hive box each).
+- A `KeyValueStorageFactory` only exists already initialised; it `open`s
+  one `KeyValueStorage` per `StorageNamespace` (one Hive box each).
+- Namespaces are values of the closed enum `AppStorageNamespace`
+  (`lib/infrastructure/storage/`): no typos, no duplicates. Add a value per
+  new feature. Optional packages use their own enum, prefixed with the
+  package name.
 - Each feature registers its store in `data/<f>_data_module.dart`:
 
 ```dart
@@ -222,12 +263,12 @@ abstract class CounterDataModule {
   @singleton
   @Named(counterStorage)
   Future<KeyValueStorage> counterKeyValueStorage(KeyValueStorageFactory f) =>
-      f.open(counterStorage);
+      f.open(AppStorageNamespace.counter);
 }
 ```
 
 - The data source takes `@Named(counterStorage) KeyValueStorage`; it never
-  sees Hive. Namespaces are lowercase `snake_case`, unique per feature.
+  sees Hive.
 - Secrets (tokens, credentials) go in `SecureStorage`, never
   `KeyValueStorage`. Web secure storage is not a hardware enclave.
 
@@ -245,11 +286,13 @@ abstract class CounterDataModule {
 
 ### 8. Startup, errors and observability
 
-`bootstrap.dart` order: bind Flutter → global error handlers (console only;
+`bootstrap.dart` order: bind Flutter → keep the native splash up → global
+error handlers (console only;
 the crash-reporting SDK captures uncaught errors itself) → path URL strategy
 on web → validate `AppConfig` → `configureDependencies` (app info, crash
 reporter, storage, ...) → `runApp`. Any failure before `runApp` shows
-`StartupErrorApp`.
+`StartupErrorApp`. The `App` root removes the native splash once settings are
+loaded, so the first visible frame already has the user's theme and language.
 
 - `AppLogger.error` also sends a report through `CrashReporter`;
   `warning` adds a breadcrumb. Never log tokens, headers, bodies or personal
@@ -302,15 +345,53 @@ fvm dart run build_runner watch --workspace
 - Text: `context.textTheme.*` only. Spacing: `context.spacing.{xs..xl}`.
 - Light, dark and both high-contrast themes; the user's choice comes from the
   settings feature (`ThemePreference` → `ThemeMode`).
-- Let Flutter adapt per platform; use `.adaptive` constructors;
-  keep `VisualDensity.adaptivePlatformDensity`.
+- Let Flutter adapt per platform; buttons and segmented controls come from
+  the design system (rule 12); keep `VisualDensity.adaptivePlatformDensity`.
 - Import `package:material_ui/material_ui.dart`, not the deprecated
   `package:flutter/material.dart`. Some third-party packages still use the
   legacy library, whose types (`ThemeData`, `MaterialLocalizations`, ...) are
   **different classes**: never pass material_ui objects into their APIs
   (e.g. alchemist's `AlchemistConfig.theme`).
 
-### 12. Accessibility is a first-class requirement
+### 12. Design system: native Apple look (Liquid Glass)
+
+iOS and macOS must use Apple's real controls (Liquid Glass on iOS 26+ and
+macOS 26+, system controls before that). Flutter draws its own pixels, so
+this only happens through native views: `cupertino_native_better` renders
+them. Material widgets are used everywhere else, and always on web (native
+views cannot embed in a browser).
+
+- Screens never import `cupertino_native_better`. They use the adaptive
+  widgets in `lib/design_system/`: `AdaptiveIconButton`, `AdaptiveButton`
+  (emphasis: `subtle` / `standard` / `prominent`) and
+  `AdaptiveSegmentedControl<T extends Enum>`. Don't use raw
+  `IconButton`/`FilledButton`/`SegmentedButton` in feature code.
+- `UiStyle` (`material` | `apple`) is the single decision point; adaptive
+  widgets `switch` over it exhaustively, so a new style cannot be half
+  implemented.
+- Unrepresentable by construction: icon buttons require a label (tooltip +
+  accessibility), icons are `AppIcon`s that carry both a Material glyph and an
+  SF Symbol (add new ones to `AppIcons`), and the segmented control is typed
+  over an enum, so there are no indices to get wrong.
+- To add a native control, wrap it in a new `Adaptive*` widget with a Material
+  counterpart and a test for both branches (`test/design_system/`).
+- `CNTabBarRouteObserver` is registered on the router: it keeps glass views
+  below sheets and dialogs. Don't remove it.
+- Deployment targets: iOS 15.0, macOS 12.0 (the package's minimum). Built
+  with the Xcode 26 SDK, the glass renders on 26+; the app is not
+  recompiled differently for older systems.
+- Native views are not affected by Flutter themes or golden tests: goldens
+  render the Material branch (`goldenScreen`), and widget tests select a
+  branch with `ThemeData(platform: TargetPlatform.iOS)`. Native controls
+  start internal timers, so pump ~1 second after building them.
+- In the e2e flow the native views are not reachable by Flutter's
+  synthetic taps or semantics finder: call the `CNButton` /
+  `CNSegmentedControl` callbacks directly (see `pressButton` /
+  `selectSegment` in `test/e2e/app_flow.dart`).
+- The app bar and navigation are still Flutter-drawn. A native glass nav/tab
+  bar (`CNTabBar` etc.) can be added the same way when the app needs one.
+
+### 13. Accessibility is a first-class requirement
 
 - Every interactive control has a localized label (tooltip on icon buttons).
 - Changing values sit in `Semantics(liveRegion: true, label: ...)`; section
@@ -325,7 +406,7 @@ fvm dart run build_runner watch --workspace
 - Every screen's widget tests run the tap-target, labeled-tap-target and
   text-contrast guidelines in light and dark themes.
 
-### 13. Internationalization
+### 14. Internationalization
 
 - Every visible or semantic string is an ARB key in `lib/l10n/arb/app_en.arb`
   with an `@key` description, and exists in every other ARB file.
@@ -335,10 +416,11 @@ fvm dart run build_runner watch --workspace
   `AppLocalizations.localizationsDelegates` (it still targets the legacy
   Material/Cupertino delegates and breaks non-English locales).
 - New locale: add `app_<code>.arb` (including `languageName` written in that
-  language) and the code to `CFBundleLocalizations` in the iOS and macOS
+  language), a value to the `AppLanguage` enum (a test fails until both
+  exist), and the code to `CFBundleLocalizations` in the iOS and macOS
   `Info.plist`.
 
-### 14. Doc comments, imports, analysis
+### 15. Doc comments, imports, analysis
 
 - Lints: `very_good_analysis` plus strict analyzer modes. `dart analyze
   --fatal-infos` must be clean.
@@ -366,29 +448,67 @@ fvm flutter test
 | Shared implementations | `mocktail` mocks of the library (`Box`, `Hub`, `Connectivity`, ...); a recording `HttpClientAdapter` for Dio | `test/infrastructure/` |
 | Blocs | `bloc_test` + mocked use cases | `test/features/<f>/presentation/bloc/` |
 | Widgets + a11y + l10n | `MockBloc`, `tester.pumpApp`, guideline matchers | `test/features/<f>/presentation/pages/` |
+| Design system (both branches) | `ThemeData(platform: ...)` | `test/design_system/` |
 | Goldens | `alchemist` CI goldens via `goldenScreen` (`test/helpers/golden.dart`) | `.../pages/goldens/ci/` |
 | App root & routing | blocs mocked in `getIt` | `test/app/` |
 | Config | `AppConfig.parse` + every `config/*.json` | `test/config/` |
-| Integration / E2E | `integration_test`, real app via `bootstrap` | `integration_test/` |
+| E2E, headless | The real app via `bootstrap` in the test VM with `path_provider`/`package_info` stubbed (no window, runs in `flutter test` and CI) | `test/e2e/app_flow_headless_test.dart` |
+| E2E, on a device | Same flow (`test/e2e/app_flow.dart`) with real plugins and native controls | `integration_test/app_test.dart` |
 | `app_core` | `package:test` | `packages/app_core/test/` |
 
 - Goldens are CI-mode only (text as blocks, identical on every OS). Update
   after intentional UI changes: `fvm flutter test --update-goldens --tags golden`,
   then look at the PNGs before committing.
-- Integration: `fvm flutter test integration_test -d macos` (or linux,
-  windows, a device). Real I/O isn't awaited by `pumpAndSettle`: use the
-  `pumpUntil`/`pumpUntilFound` helpers; use `pumpAndSettle` after navigation.
+- The end-to-end flow is defined once (`defineAppFlowTest`) and run two ways:
+  headless as part of `fvm flutter test` (no window, no device; the OS
+  plugins are stubbed in `test/e2e/headless_platform.dart`), and on a device
+  with `fvm flutter test integration_test -d macos` (or linux, windows, a
+  simulator) for native Liquid Glass controls and real plugins. Both need the
+  live `IntegrationTestWidgetsFlutterBinding` (real disk I/O). Real I/O isn't
+  awaited by `pumpAndSettle`: use the `pumpUntil`/`pumpUntilFound` helpers;
+  use `pumpAndSettle` after navigation. Web integration tests are not
+  supported by `flutter test` (they need `flutter drive` and chromedriver).
 - Don't `pumpAndSettle` while a progress indicator is visible.
 - `dartproptest` exports its own `Some`/`None`; import it with
   `show Gen, forAll` next to fpdart.
 - Coverage gate: `fvm flutter test --coverage && fvm dart run
   tool/check_coverage.dart coverage/lcov.info 85` (generated code excluded).
 
+## Tooling
+
+**New feature** (mason brick, see `bricks/feature/README.md`):
+
+```bash
+fvm dart pub global run mason_cli:mason make feature --name "note" --package <pubspec name>
+```
+
+The generated feature does not compile until it is wired in (storage
+namespace, ARB keys); then register its route and run `fvm dart fix --apply`
+plus the usual checks. Use `fvm dart pub global run ...`: the `mason` shim on
+PATH may use an older global Dart.
+
+**Rename the app** (package, bundle/application id, display name on every
+platform):
+
+```bash
+fvm dart run tool/rename_app.dart --package my_app \
+  --bundle-id com.example.myapp --display-name "My App" --dry-run
+```
+
+Inputs are validated (the bundle id must satisfy both Android and iOS); every
+edit is planned first and nothing changes if any expected location is
+missing. Drop `--dry-run` to apply, then update `appTitle` in the ARB files.
+
+**Splash screen**: `flutter_native_splash.yaml` (colours = theme `surface`
+for the seed colour). Regenerate with
+`fvm dart run flutter_native_splash:create` after changing it.
+
 ## CI (`.github/workflows/ci.yml`)
 
 - **verify** (every push/PR): stale-codegen check, format, analyze, `app_core`
   tests, app tests incl. goldens, coverage gate.
-- **integration**: Linux desktop under xvfb.
+- **integration**: Linux desktop under xvfb (the device run of the flow).
+  The headless run is part of **verify**.
 - **build** (main only): web, Android, Linux, Windows, macOS, iOS
   (no codesign) with `config/production.json`.
 

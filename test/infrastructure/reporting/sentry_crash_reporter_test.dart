@@ -17,7 +17,7 @@ void main() {
 
   setUp(() {
     hub = _MockHub();
-    reporter = SentryCrashReporter(hub);
+    reporter = SentryCrashReporter.withHub(hub);
   });
 
   test('recordError captures the exception with the reason', () async {

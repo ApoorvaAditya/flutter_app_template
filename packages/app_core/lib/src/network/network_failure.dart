@@ -1,3 +1,4 @@
+import 'package:app_core/src/network/http_status.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 part 'network_failure.freezed.dart';
@@ -24,10 +25,10 @@ sealed class NetworkFailure with _$NetworkFailure {
   const factory notFound() = NetworkNotFound;
 
   /// Any other 4xx: the request was rejected.
-  const factory clientError(int statusCode) = NetworkClientError;
+  const factory clientError(ClientErrorStatus status) = NetworkClientError;
 
   /// 5xx: the server failed.
-  const factory serverError(int statusCode) = NetworkServerError;
+  const factory serverError(ServerErrorStatus status) = NetworkServerError;
 
   /// The response could not be parsed into the expected shape.
   const factory badResponse() = NetworkBadResponse;

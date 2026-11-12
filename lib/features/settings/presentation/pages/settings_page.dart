@@ -1,8 +1,8 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:fpdart/fpdart.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:template/design_system/adaptive_segmented_control.dart';
 import 'package:template/features/settings/domain/entities/app_settings.dart';
-import 'package:template/features/settings/domain/value_objects/language_code.dart';
+import 'package:template/features/settings/domain/value_objects/app_language.dart';
 import 'package:template/features/settings/domain/value_objects/locale_preference.dart';
 import 'package:template/features/settings/domain/value_objects/theme_preference.dart';
 import 'package:template/features/settings/presentation/bloc/settings_bloc.dart';
@@ -20,10 +20,11 @@ class SettingsPage extends StatelessWidget {
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text(context.l10n.settingsTitle)),
     body: BlocConsumer<SettingsBloc, SettingsState>(
-      listenWhen: (previous, current) =>
-          current is SettingsReady &&
-          current.failure.isSome() &&
-          previous != current,
+      listenWhen: (previous, current) => switch (current) {
+        SettingsReady(:final failure) =>
+          failure.isSome() && previous != current,
+        SettingsInitial() => false,
+      },
       listener: (context, state) => switch (state) {
         SettingsReady(:final failure) => failure.match(
           () {},
@@ -46,16 +47,6 @@ class _SettingsList extends StatelessWidget {
 
   final AppSettings settings;
 
-  /// One option per shipped translation, named in its own language.
-  static final List<({LocalePreference preference, Locale locale})> _languages =
-      [
-        for (final locale in AppLocalizations.supportedLocales)
-          if (LanguageCode.create(locale.languageCode).toOption() case Some(
-            value: final code,
-          ))
-            (preference: LocalePreference.language(code), locale: locale),
-      ];
-
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -65,19 +56,17 @@ class _SettingsList extends StatelessWidget {
         padding: EdgeInsets.symmetric(vertical: context.spacing.sm),
         children: [
           _SectionHeader(l10n.settingsThemeSection),
-          RadioGroup<ThemePreference>(
-            groupValue: settings.theme,
-            onChanged: (theme) => theme == null
-                ? null
-                : bloc.add(SettingsEvent.themeChanged(theme)),
-            child: Column(
-              children: [
-                for (final theme in ThemePreference.values)
-                  RadioListTile<ThemePreference>(
-                    value: theme,
-                    title: Text(theme.label(l10n)),
-                  ),
-              ],
+          Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: context.spacing.md,
+              vertical: context.spacing.sm,
+            ),
+            child: AdaptiveSegmentedControl<ThemePreference>(
+              values: ThemePreference.values,
+              selected: settings.theme,
+              labelOf: (theme) => theme.label(l10n),
+              semanticLabel: l10n.settingsThemeSection,
+              onChanged: (theme) => bloc.add(SettingsEvent.themeChanged(theme)),
             ),
           ),
           const Divider(),
@@ -93,9 +82,10 @@ class _SettingsList extends StatelessWidget {
                   value: const LocalePreference.system(),
                   title: Text(l10n.settingsLanguageSystem),
                 ),
-                for (final language in _languages)
+                // One option per shipped translation, named in itself.
+                for (final language in AppLanguage.values)
                   RadioListTile<LocalePreference>(
-                    value: language.preference,
+                    value: LocalePreference.language(language),
                     title: _LanguageName(language.locale),
                   ),
               ],

@@ -17,6 +17,10 @@ final class SecureStorageAccessTokenProvider implements AccessTokenProvider {
 
   final SecureStorage _storage;
 
+  /// A stored value that is not a valid token (empty, whitespace) is
+  /// treated as signed out rather than sent.
   @override
-  Future<Option<String>> accessToken() => _storage.read(accessTokenKey);
+  Future<Option<AccessToken>> accessToken() async =>
+      (await _storage.read(accessTokenKey))
+          .flatMap((raw) => AccessToken.create(raw).toOption());
 }

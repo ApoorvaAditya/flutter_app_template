@@ -1,7 +1,9 @@
 import 'package:app_core/app_core.dart';
 import 'package:injectable/injectable.dart';
+import 'package:template/infrastructure/storage/app_storage_namespace.dart';
 
-/// DI name of the counter feature's [KeyValueStorage].
+/// DI name of the counter feature's [KeyValueStorage] (the store itself is
+/// [AppStorageNamespace.counter]).
 const String counterStorage = 'counter';
 
 /// Registers the counter feature's own storage.
@@ -16,5 +18,5 @@ abstract class CounterDataModule {
   @Named(counterStorage)
   Future<KeyValueStorage> counterKeyValueStorage(
     KeyValueStorageFactory factory,
-  ) => factory.open(counterStorage);
+  ) => factory.open(AppStorageNamespace.counter);
 }

@@ -1,3 +1,4 @@
+import 'package:app_core/src/network/access_token.dart';
 import 'package:fpdart/fpdart.dart';
 
 /// Supplies the bearer token attached to API requests.
@@ -7,5 +8,5 @@ import 'package:fpdart/fpdart.dart';
 /// and registers it instead.
 abstract interface class AccessTokenProvider {
   /// The current access token, or `None` when signed out.
-  Future<Option<String>> accessToken();
+  Future<Option<AccessToken>> accessToken();
 }

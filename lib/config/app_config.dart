@@ -7,6 +7,9 @@ part 'app_config.freezed.dart';
 
 /// Validated build-time configuration. See `config/README.md`.
 ///
+/// Every field is a validated type, so an `AppConfig` with a relative or
+/// non-http URL cannot be constructed.
+///
 /// Created once in bootstrap and registered in DI; read it by injecting
 /// [AppConfig], never via `String.fromEnvironment` elsewhere.
 @freezed
@@ -14,8 +17,8 @@ abstract class AppConfig with _$AppConfig {
   /// Creates a config from already-validated values.
   const factory({
     required AppEnvironment environment,
-    required Uri apiBaseUrl,
-    required Option<Uri> sentryDsn,
+    required HttpUrl apiBaseUrl,
+    required Option<HttpUrl> sentryDsn,
   }) = _AppConfig;
 
   /// Reads and validates the values compiled in with
@@ -56,17 +59,12 @@ abstract class AppConfig with _$AppConfig {
     );
   }
 
-  static Either<ConfigFailure, Uri> _httpUrl(String key, String raw) {
-    if (raw.isEmpty) return left(ConfigFailure.missing(key));
-    final uri = Uri.tryParse(raw);
-    final valid =
-        uri != null &&
-        uri.hasAuthority &&
-        (uri.scheme == 'http' || uri.scheme == 'https');
-    return valid ? right(uri) : left(ConfigFailure.invalid(key, raw));
-  }
+  static Either<ConfigFailure, HttpUrl> _httpUrl(String key, String raw) =>
+      raw.isEmpty
+      ? left(ConfigFailure.missing(key))
+      : HttpUrl.create(raw).mapLeft((_) => ConfigFailure.invalid(key, raw));
 
-  static Either<ConfigFailure, Option<Uri>> _optionalHttpUrl(
+  static Either<ConfigFailure, Option<HttpUrl>> _optionalHttpUrl(
     String key,
     String raw,
   ) => raw.isEmpty ? right(const None()) : _httpUrl(key, raw).map(Some.new);

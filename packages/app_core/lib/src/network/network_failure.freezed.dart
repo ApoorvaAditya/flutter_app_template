@@ -147,7 +147,7 @@ return unexpected(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  noConnection,TResult Function()?  timeout,TResult Function()?  unauthorized,TResult Function()?  forbidden,TResult Function()?  notFound,TResult Function( int statusCode)?  clientError,TResult Function( int statusCode)?  serverError,TResult Function()?  badResponse,TResult Function()?  cancelled,TResult Function()?  badCertificate,TResult Function()?  unexpected,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  noConnection,TResult Function()?  timeout,TResult Function()?  unauthorized,TResult Function()?  forbidden,TResult Function()?  notFound,TResult Function( ClientErrorStatus status)?  clientError,TResult Function( ServerErrorStatus status)?  serverError,TResult Function()?  badResponse,TResult Function()?  cancelled,TResult Function()?  badCertificate,TResult Function()?  unexpected,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case NetworkNoConnection() when noConnection != null:
 return noConnection();case NetworkTimeout() when timeout != null:
@@ -155,8 +155,8 @@ return timeout();case NetworkUnauthorized() when unauthorized != null:
 return unauthorized();case NetworkForbidden() when forbidden != null:
 return forbidden();case NetworkNotFound() when notFound != null:
 return notFound();case NetworkClientError() when clientError != null:
-return clientError(_that.statusCode);case NetworkServerError() when serverError != null:
-return serverError(_that.statusCode);case NetworkBadResponse() when badResponse != null:
+return clientError(_that.status);case NetworkServerError() when serverError != null:
+return serverError(_that.status);case NetworkBadResponse() when badResponse != null:
 return badResponse();case NetworkCancelled() when cancelled != null:
 return cancelled();case NetworkBadCertificate() when badCertificate != null:
 return badCertificate();case NetworkUnexpected() when unexpected != null:
@@ -178,7 +178,7 @@ return unexpected();case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  noConnection,required TResult Function()  timeout,required TResult Function()  unauthorized,required TResult Function()  forbidden,required TResult Function()  notFound,required TResult Function( int statusCode)  clientError,required TResult Function( int statusCode)  serverError,required TResult Function()  badResponse,required TResult Function()  cancelled,required TResult Function()  badCertificate,required TResult Function()  unexpected,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  noConnection,required TResult Function()  timeout,required TResult Function()  unauthorized,required TResult Function()  forbidden,required TResult Function()  notFound,required TResult Function( ClientErrorStatus status)  clientError,required TResult Function( ServerErrorStatus status)  serverError,required TResult Function()  badResponse,required TResult Function()  cancelled,required TResult Function()  badCertificate,required TResult Function()  unexpected,}) {final _that = this;
 switch (_that) {
 case NetworkNoConnection():
 return noConnection();case NetworkTimeout():
@@ -186,8 +186,8 @@ return timeout();case NetworkUnauthorized():
 return unauthorized();case NetworkForbidden():
 return forbidden();case NetworkNotFound():
 return notFound();case NetworkClientError():
-return clientError(_that.statusCode);case NetworkServerError():
-return serverError(_that.statusCode);case NetworkBadResponse():
+return clientError(_that.status);case NetworkServerError():
+return serverError(_that.status);case NetworkBadResponse():
 return badResponse();case NetworkCancelled():
 return cancelled();case NetworkBadCertificate():
 return badCertificate();case NetworkUnexpected():
@@ -205,7 +205,7 @@ return unexpected();}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  noConnection,TResult? Function()?  timeout,TResult? Function()?  unauthorized,TResult? Function()?  forbidden,TResult? Function()?  notFound,TResult? Function( int statusCode)?  clientError,TResult? Function( int statusCode)?  serverError,TResult? Function()?  badResponse,TResult? Function()?  cancelled,TResult? Function()?  badCertificate,TResult? Function()?  unexpected,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  noConnection,TResult? Function()?  timeout,TResult? Function()?  unauthorized,TResult? Function()?  forbidden,TResult? Function()?  notFound,TResult? Function( ClientErrorStatus status)?  clientError,TResult? Function( ServerErrorStatus status)?  serverError,TResult? Function()?  badResponse,TResult? Function()?  cancelled,TResult? Function()?  badCertificate,TResult? Function()?  unexpected,}) {final _that = this;
 switch (_that) {
 case NetworkNoConnection() when noConnection != null:
 return noConnection();case NetworkTimeout() when timeout != null:
@@ -213,8 +213,8 @@ return timeout();case NetworkUnauthorized() when unauthorized != null:
 return unauthorized();case NetworkForbidden() when forbidden != null:
 return forbidden();case NetworkNotFound() when notFound != null:
 return notFound();case NetworkClientError() when clientError != null:
-return clientError(_that.statusCode);case NetworkServerError() when serverError != null:
-return serverError(_that.statusCode);case NetworkBadResponse() when badResponse != null:
+return clientError(_that.status);case NetworkServerError() when serverError != null:
+return serverError(_that.status);case NetworkBadResponse() when badResponse != null:
 return badResponse();case NetworkCancelled() when cancelled != null:
 return cancelled();case NetworkBadCertificate() when badCertificate != null:
 return badCertificate();case NetworkUnexpected() when unexpected != null:
@@ -390,10 +390,10 @@ String toString() {
 
 
 class NetworkClientError implements NetworkFailure {
-  const NetworkClientError(this.statusCode);
+  const NetworkClientError(this.status);
   
 
- final  int statusCode;
+ final  ClientErrorStatus status;
 
 /// Create a copy of NetworkFailure
 /// with the given fields replaced by the non-null parameter values.
@@ -405,18 +405,18 @@ $NetworkClientErrorCopyWith<NetworkClientError> get copyWith => _$NetworkClientE
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is NetworkClientError&&(identical(other.statusCode, statusCode) || other.statusCode == statusCode));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is NetworkClientError&&(identical(other.status, status) || other.status == status));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,statusCode);
+    return Object.hash(runtimeType,status);
 }
 
 @override
 String toString() {
-    return 'NetworkFailure.clientError(statusCode: $statusCode)';
+    return 'NetworkFailure.clientError(status: $status)';
 }
 
 
@@ -427,7 +427,7 @@ abstract mixin class $NetworkClientErrorCopyWith<$Res> implements $NetworkFailur
   factory $NetworkClientErrorCopyWith(NetworkClientError value, $Res Function(NetworkClientError) _then) = _$NetworkClientErrorCopyWithImpl;
 @useResult
 $Res call({
- int statusCode
+ ClientErrorStatus status
 });
 
 
@@ -444,10 +444,10 @@ class _$NetworkClientErrorCopyWithImpl<$Res>
 
 /// Create a copy of NetworkFailure
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? statusCode = null,}) {
+@pragma('vm:prefer-inline') $Res call({Object? status = null,}) {
   return _then(NetworkClientError(
-null == statusCode ? _self.statusCode : statusCode // ignore: cast_nullable_to_non_nullable
-as int,
+null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
+as ClientErrorStatus,
   ));
 }
 
@@ -458,10 +458,10 @@ as int,
 
 
 class NetworkServerError implements NetworkFailure {
-  const NetworkServerError(this.statusCode);
+  const NetworkServerError(this.status);
   
 
- final  int statusCode;
+ final  ServerErrorStatus status;
 
 /// Create a copy of NetworkFailure
 /// with the given fields replaced by the non-null parameter values.
@@ -473,18 +473,18 @@ $NetworkServerErrorCopyWith<NetworkServerError> get copyWith => _$NetworkServerE
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is NetworkServerError&&(identical(other.statusCode, statusCode) || other.statusCode == statusCode));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is NetworkServerError&&(identical(other.status, status) || other.status == status));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,statusCode);
+    return Object.hash(runtimeType,status);
 }
 
 @override
 String toString() {
-    return 'NetworkFailure.serverError(statusCode: $statusCode)';
+    return 'NetworkFailure.serverError(status: $status)';
 }
 
 
@@ -495,7 +495,7 @@ abstract mixin class $NetworkServerErrorCopyWith<$Res> implements $NetworkFailur
   factory $NetworkServerErrorCopyWith(NetworkServerError value, $Res Function(NetworkServerError) _then) = _$NetworkServerErrorCopyWithImpl;
 @useResult
 $Res call({
- int statusCode
+ ServerErrorStatus status
 });
 
 
@@ -512,10 +512,10 @@ class _$NetworkServerErrorCopyWithImpl<$Res>
 
 /// Create a copy of NetworkFailure
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? statusCode = null,}) {
+@pragma('vm:prefer-inline') $Res call({Object? status = null,}) {
   return _then(NetworkServerError(
-null == statusCode ? _self.statusCode : statusCode // ignore: cast_nullable_to_non_nullable
-as int,
+null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
+as ServerErrorStatus,
   ));
 }
 

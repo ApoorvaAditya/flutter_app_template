@@ -7,6 +7,8 @@ import 'package:fpdart/fpdart.dart';
 import 'package:template/config/app_config.dart';
 import 'package:template/config/config_failure.dart';
 
+import '../helpers/fixtures.dart';
+
 void main() {
   Either<ConfigFailure, AppConfig> parse({
     String appEnv = '',
@@ -24,7 +26,7 @@ void main() {
       right<ConfigFailure, AppConfig>(
         AppConfig(
           environment: AppEnvironment.development,
-          apiBaseUrl: Uri.parse('http://localhost:8080'),
+          apiBaseUrl: httpUrlOf('http://localhost:8080'),
           sentryDsn: const None(),
         ),
       ),
@@ -71,7 +73,7 @@ void main() {
       sentryDsn: 'https://key@sentry.example.com/1',
     ).getOrElse((f) => fail('$f'));
     expect(config.environment, AppEnvironment.production);
-    expect(config.apiBaseUrl.host, 'api.example.com');
+    expect(config.apiBaseUrl.uri.host, 'api.example.com');
     expect(config.sentryDsn.isSome(), isTrue);
   });
 

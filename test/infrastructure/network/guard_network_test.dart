@@ -4,6 +4,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:template/infrastructure/network/guard_network.dart';
 
+ClientErrorStatus _client(int code) =>
+    ClientErrorStatus.fromCode(code).getOrElse(() => fail('not 4xx: $code'));
+
+ServerErrorStatus _server(int code) =>
+    ServerErrorStatus.fromCode(code).getOrElse(() => fail('not 5xx: $code'));
+
 void main() {
   final options = RequestOptions(path: '/x');
 
@@ -63,9 +69,9 @@ void main() {
       dioError(DioExceptionType.badResponse, status: 404):
           const NetworkFailure.notFound(),
       dioError(DioExceptionType.badResponse, status: 422):
-          const NetworkFailure.clientError(422),
+          NetworkFailure.clientError(_client(422)),
       dioError(DioExceptionType.badResponse, status: 503):
-          const NetworkFailure.serverError(503),
+          NetworkFailure.serverError(_server(503)),
       dioError(DioExceptionType.badResponse):
           const NetworkFailure.badResponse(),
     };

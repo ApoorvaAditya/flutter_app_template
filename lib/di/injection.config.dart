@@ -84,10 +84,10 @@ extension GetItInjectableX on _i174.GetIt {
       () => appInfoModule.appInfo(),
       preResolve: true,
     );
-    await gh.singletonAsync<_i130.KeyValueStorageFactory>(() {
-      final i = _i969.HiveKeyValueStorageFactory.create();
-      return i.initialize().then((_) => i);
-    }, preResolve: true);
+    await gh.singletonAsync<_i130.KeyValueStorageFactory>(
+      () => _i969.HiveKeyValueStorageFactory.create(),
+      preResolve: true,
+    );
     gh.lazySingleton<_i130.AppLifecycle>(
       () => _i115.FlutterAppLifecycle.create(),
     );

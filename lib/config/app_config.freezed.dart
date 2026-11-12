@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$AppConfig {
 
- AppEnvironment get environment; Uri get apiBaseUrl; Option<Uri> get sentryDsn;
+ AppEnvironment get environment; HttpUrl get apiBaseUrl; Option<HttpUrl> get sentryDsn;
 /// Create a copy of AppConfig
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -51,7 +51,7 @@ abstract mixin class $AppConfigCopyWith<$Res>  {
   factory $AppConfigCopyWith(AppConfig value, $Res Function(AppConfig) _then) = _$AppConfigCopyWithImpl;
 @useResult
 $Res call({
- AppEnvironment environment, Uri apiBaseUrl, Option<Uri> sentryDsn
+ AppEnvironment environment, HttpUrl apiBaseUrl, Option<HttpUrl> sentryDsn
 });
 
 
@@ -72,8 +72,8 @@ class _$AppConfigCopyWithImpl<$Res>
   return _then(AppConfig(
 environment: null == environment ? _self.environment : environment // ignore: cast_nullable_to_non_nullable
 as AppEnvironment,apiBaseUrl: null == apiBaseUrl ? _self.apiBaseUrl : apiBaseUrl // ignore: cast_nullable_to_non_nullable
-as Uri,sentryDsn: null == sentryDsn ? _self.sentryDsn : sentryDsn // ignore: cast_nullable_to_non_nullable
-as Option<Uri>,
+as HttpUrl,sentryDsn: null == sentryDsn ? _self.sentryDsn : sentryDsn // ignore: cast_nullable_to_non_nullable
+as Option<HttpUrl>,
   ));
 }
 
@@ -158,7 +158,7 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( AppEnvironment environment,  Uri apiBaseUrl,  Option<Uri> sentryDsn)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( AppEnvironment environment,  HttpUrl apiBaseUrl,  Option<HttpUrl> sentryDsn)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _AppConfig() when $default != null:
 return $default(_that.environment,_that.apiBaseUrl,_that.sentryDsn);case _:
@@ -179,7 +179,7 @@ return $default(_that.environment,_that.apiBaseUrl,_that.sentryDsn);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( AppEnvironment environment,  Uri apiBaseUrl,  Option<Uri> sentryDsn)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( AppEnvironment environment,  HttpUrl apiBaseUrl,  Option<HttpUrl> sentryDsn)  $default,) {final _that = this;
 switch (_that) {
 case _AppConfig():
 return $default(_that.environment,_that.apiBaseUrl,_that.sentryDsn);case _:
@@ -199,7 +199,7 @@ return $default(_that.environment,_that.apiBaseUrl,_that.sentryDsn);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( AppEnvironment environment,  Uri apiBaseUrl,  Option<Uri> sentryDsn)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( AppEnvironment environment,  HttpUrl apiBaseUrl,  Option<HttpUrl> sentryDsn)?  $default,) {final _that = this;
 switch (_that) {
 case _AppConfig() when $default != null:
 return $default(_that.environment,_that.apiBaseUrl,_that.sentryDsn);case _:
@@ -218,8 +218,8 @@ class _AppConfig implements AppConfig {
   
 
 @override final  AppEnvironment environment;
-@override final  Uri apiBaseUrl;
-@override final  Option<Uri> sentryDsn;
+@override final  HttpUrl apiBaseUrl;
+@override final  Option<HttpUrl> sentryDsn;
 
 /// Create a copy of AppConfig
 /// with the given fields replaced by the non-null parameter values.
@@ -253,7 +253,7 @@ abstract mixin class _$AppConfigCopyWith<$Res> implements $AppConfigCopyWith<$Re
   factory _$AppConfigCopyWith(_AppConfig value, $Res Function(_AppConfig) _then) = __$AppConfigCopyWithImpl;
 @override @useResult
 $Res call({
- AppEnvironment environment, Uri apiBaseUrl, Option<Uri> sentryDsn
+ AppEnvironment environment, HttpUrl apiBaseUrl, Option<HttpUrl> sentryDsn
 });
 
 
@@ -274,8 +274,8 @@ class __$AppConfigCopyWithImpl<$Res>
   return _then(_AppConfig(
 environment: null == environment ? _self.environment : environment // ignore: cast_nullable_to_non_nullable
 as AppEnvironment,apiBaseUrl: null == apiBaseUrl ? _self.apiBaseUrl : apiBaseUrl // ignore: cast_nullable_to_non_nullable
-as Uri,sentryDsn: null == sentryDsn ? _self.sentryDsn : sentryDsn // ignore: cast_nullable_to_non_nullable
-as Option<Uri>,
+as HttpUrl,sentryDsn: null == sentryDsn ? _self.sentryDsn : sentryDsn // ignore: cast_nullable_to_non_nullable
+as Option<HttpUrl>,
   ));
 }
 

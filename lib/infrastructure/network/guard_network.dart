@@ -49,9 +49,13 @@ NetworkFailure _fromStatus(int? status) => switch (status) {
   401 => const NetworkFailure.unauthorized(),
   403 => const NetworkFailure.forbidden(),
   404 => const NetworkFailure.notFound(),
-  final int code when code >= 400 && code < 500 => NetworkFailure.clientError(
-    code,
+  final int code => ClientErrorStatus.fromCode(code).match(
+    () => ServerErrorStatus.fromCode(code).match(
+      // 1xx/2xx/3xx reported as an error, or a code outside 100-599.
+      () => const NetworkFailure.badResponse(),
+      NetworkFailure.serverError,
+    ),
+    NetworkFailure.clientError,
   ),
-  final int code when code >= 500 => NetworkFailure.serverError(code),
-  _ => const NetworkFailure.badResponse(),
+  null => const NetworkFailure.badResponse(),
 };

@@ -20,7 +20,7 @@ final class AuthInterceptor extends Interceptor {
     try {
       (await _tokens.accessToken()).match(
         () {},
-        (token) => options.headers['Authorization'] = 'Bearer $token',
+        (token) => options.headers['Authorization'] = 'Bearer ${token.value}',
       );
     } on Object {
       // Proceed without a token; see class docs.

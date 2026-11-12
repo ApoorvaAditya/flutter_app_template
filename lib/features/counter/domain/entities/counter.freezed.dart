@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$Counter {
 
- String get id; CounterValue get value;
+ CounterId get id; CounterValue get value;
 /// Create a copy of Counter
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -51,7 +51,7 @@ abstract mixin class $CounterCopyWith<$Res>  {
   factory $CounterCopyWith(Counter value, $Res Function(Counter) _then) = _$CounterCopyWithImpl;
 @useResult
 $Res call({
- String id, CounterValue value
+ CounterId id, CounterValue value
 });
 
 
@@ -71,7 +71,7 @@ class _$CounterCopyWithImpl<$Res>
 @pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? value = null,}) {
   return _then(Counter(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
-as String,value: null == value ? _self.value : value // ignore: cast_nullable_to_non_nullable
+as CounterId,value: null == value ? _self.value : value // ignore: cast_nullable_to_non_nullable
 as CounterValue,
   ));
 }
@@ -157,7 +157,7 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  CounterValue value)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( CounterId id,  CounterValue value)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Counter() when $default != null:
 return $default(_that.id,_that.value);case _:
@@ -178,7 +178,7 @@ return $default(_that.id,_that.value);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  CounterValue value)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( CounterId id,  CounterValue value)  $default,) {final _that = this;
 switch (_that) {
 case _Counter():
 return $default(_that.id,_that.value);case _:
@@ -198,7 +198,7 @@ return $default(_that.id,_that.value);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  CounterValue value)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( CounterId id,  CounterValue value)?  $default,) {final _that = this;
 switch (_that) {
 case _Counter() when $default != null:
 return $default(_that.id,_that.value);case _:
@@ -216,7 +216,7 @@ class _Counter implements Counter {
   const _Counter({required this.id, required this.value});
   
 
-@override final  String id;
+@override final  CounterId id;
 @override final  CounterValue value;
 
 /// Create a copy of Counter
@@ -251,7 +251,7 @@ abstract mixin class _$CounterCopyWith<$Res> implements $CounterCopyWith<$Res> {
   factory _$CounterCopyWith(_Counter value, $Res Function(_Counter) _then) = __$CounterCopyWithImpl;
 @override @useResult
 $Res call({
- String id, CounterValue value
+ CounterId id, CounterValue value
 });
 
 
@@ -271,7 +271,7 @@ class __$CounterCopyWithImpl<$Res>
 @override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? value = null,}) {
   return _then(_Counter(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
-as String,value: null == value ? _self.value : value // ignore: cast_nullable_to_non_nullable
+as CounterId,value: null == value ? _self.value : value // ignore: cast_nullable_to_non_nullable
 as CounterValue,
   ));
 }

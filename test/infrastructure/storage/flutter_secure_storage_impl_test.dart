@@ -42,13 +42,24 @@ void main() {
     verify(() => plugin.deleteAll()).called(1);
   });
 
-  test('access token provider reads the agreed key', () async {
-    when(
-      () => plugin.read(key: SecureStorageAccessTokenProvider.accessTokenKey),
-    ).thenAnswer((_) async => 'tkn');
-    expect(
-      await SecureStorageAccessTokenProvider(storage).accessToken(),
-      const Some('tkn'),
-    );
+  group('SecureStorageAccessTokenProvider', () {
+    Future<Option<String>> tokenFor(String? stored) async {
+      when(
+        () => plugin.read(key: SecureStorageAccessTokenProvider.accessTokenKey),
+      ).thenAnswer((_) async => stored);
+      final token = await SecureStorageAccessTokenProvider(storage)
+          .accessToken();
+      return token.map((t) => t.value);
+    }
+
+    test('reads the token stored under the agreed key', () async {
+      expect(await tokenFor('tkn'), const Some('tkn'));
+    });
+
+    test('treats a missing or malformed token as signed out', () async {
+      expect(await tokenFor(null), const None());
+      expect(await tokenFor(''), const None());
+      expect(await tokenFor('has space'), const None());
+    });
   });
 }

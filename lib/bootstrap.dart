@@ -4,6 +4,7 @@ import 'dart:ui';
 import 'package:app_core/app_core.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_native_splash/flutter_native_splash.dart';
 import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:logger/logger.dart';
@@ -15,7 +16,8 @@ import 'package:template/infrastructure/logging/console_app_logger.dart';
 /// Composition root. Everything that must happen before the first frame
 /// lives here, in order:
 ///
-/// 1. Bind Flutter, install global error handlers, pick the web URL strategy.
+/// 1. Bind Flutter, keep the native splash up, install global error
+///    handlers, pick the web URL strategy.
 /// 2. Validate the build-time `AppConfig` (see `config/README.md`).
 /// 3. `configureDependencies()` — registers every `@injectable` class and
 ///    awaits all `@preResolve` setup (app info, crash reporting, storage,
@@ -24,7 +26,10 @@ import 'package:template/infrastructure/logging/console_app_logger.dart';
 ///    `@PostConstruct(preResolve: true)` method, not here.
 /// 4. Run [builder]'s app, or [StartupErrorApp] if step 2 or 3 failed.
 Future<void> bootstrap(Widget Function() builder) async {
-  WidgetsFlutterBinding.ensureInitialized();
+  final binding = WidgetsFlutterBinding.ensureInitialized();
+  // Keep the native launch screen up until the app's first meaningful frame
+  // (the App root removes it once settings are loaded).
+  FlutterNativeSplash.preserve(widgetsBinding: binding);
   // Web: `/counter` instead of `/#/counter`. No-op on other platforms.
   // The web host must rewrite unknown paths to `index.html`.
   usePathUrlStrategy();
@@ -48,6 +53,7 @@ Future<void> bootstrap(Widget Function() builder) async {
   switch (AppConfig.fromEnvironment()) {
     case Left(value: final failure):
       console.error('Invalid build configuration: $failure');
+      FlutterNativeSplash.remove();
       runApp(const StartupErrorApp());
       return;
     case Right(value: final valid):
@@ -58,6 +64,7 @@ Future<void> bootstrap(Widget Function() builder) async {
     await configureDependencies(config);
   } on Object catch (error, stackTrace) {
     console.error('Bootstrap failed', error: error, stackTrace: stackTrace);
+    FlutterNativeSplash.remove();
     runApp(const StartupErrorApp());
     return;
   }

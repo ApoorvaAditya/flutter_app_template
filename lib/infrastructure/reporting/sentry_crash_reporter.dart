@@ -1,14 +1,39 @@
 import 'package:app_core/app_core.dart';
 import 'package:fpdart/fpdart.dart';
+import 'package:meta/meta.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 
 /// [CrashReporter] backed by Sentry (sentry.io or a self-hosted instance).
 ///
-/// Created by `ReportingModule` only when `SENTRY_DSN` is configured, after
-/// [initSentry] has run.
+/// Typestate: production code can only obtain one through [start], which
+/// starts the SDK first, so a reporter talking to an uninitialised SDK
+/// cannot exist.
 final class SentryCrashReporter implements CrashReporter {
-  /// Reports through [_hub] (`HubAdapter()` in production, a mock in tests).
-  new(this._hub);
+  const new _(this._hub);
+
+  /// Wraps [hub] without starting the SDK. Tests only.
+  @visibleForTesting
+  const new withHub(Hub hub) : this._(hub);
+
+  /// Starts the Sentry SDK and returns a reporter bound to it.
+  ///
+  /// Personal data is not sent and performance tracing is off; enable them
+  /// deliberately per app.
+  static Future<SentryCrashReporter> start({
+    required HttpUrl dsn,
+    required AppEnvironment environment,
+    required AppInfo appInfo,
+  }) async {
+    await SentryFlutter.init(
+      (options) => options
+        ..dsn = dsn.toString()
+        ..environment = environment.name
+        ..release = appInfo.release
+        ..sendDefaultPii = false
+        ..tracesSampleRate = 0,
+    );
+    return SentryCrashReporter._(HubAdapter());
+  }
 
   final Hub _hub;
 
@@ -50,18 +75,3 @@ final class SentryCrashReporter implements CrashReporter {
     }
   }
 }
-
-/// Starts the Sentry SDK. Personal data is not sent and performance tracing
-/// is off; enable it deliberately per app.
-Future<void> initSentry({
-  required Uri dsn,
-  required AppEnvironment environment,
-  required AppInfo appInfo,
-}) => SentryFlutter.init(
-  (options) => options
-    ..dsn = dsn.toString()
-    ..environment = environment.name
-    ..release = appInfo.release
-    ..sendDefaultPii = false
-    ..tracesSampleRate = 0,
-);

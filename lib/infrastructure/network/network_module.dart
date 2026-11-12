@@ -17,7 +17,7 @@ abstract class NetworkModule {
   Dio dio(AppConfig config, AccessTokenProvider tokens, AppLogger logger) =>
       Dio(
           BaseOptions(
-            baseUrl: config.apiBaseUrl.toString(),
+            baseUrl: config.apiBaseUrl.uri.toString(),
             connectTimeout: const Duration(seconds: 10),
             sendTimeout: const Duration(seconds: 20),
             receiveTimeout: const Duration(seconds: 20),

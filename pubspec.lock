@@ -257,6 +257,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.0.2"
+  cupertino_native_better:
+    dependency: "direct main"
+    description:
+      name: cupertino_native_better
+      sha256: c51f085f0d6963713a762de658746bcc16df0b11f31f74985133c618a140d484
+      url: "https://pub.dev"
+    source: hosted
+    version: "2.7.0"
   cupertino_ui:
     dependency: "direct main"
     description:
@@ -385,7 +393,7 @@ packages:
     source: sdk
     version: "0.0.0"
   flutter_native_splash:
-    dependency: "direct dev"
+    dependency: "direct main"
     description:
       name: flutter_native_splash
       sha256: "9db4b80b044e9af17cc4b1272137fc7ace0054d879ef8210a76adc34aaf4cdff"

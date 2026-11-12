@@ -1,7 +1,7 @@
-import 'package:app_core/app_core.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:template/features/counter/domain/entities/counter.dart';
+import 'package:template/features/counter/domain/value_objects/counter_id.dart';
 import 'package:template/features/counter/domain/value_objects/counter_value.dart';
 
 part 'counter_model.freezed.dart';
@@ -20,12 +20,16 @@ abstract class CounterModel with _$CounterModel {
 
   /// Builds a model from a domain [counter]. Cannot fail.
   factory fromDomain(Counter counter) =>
-      CounterModel(id: counter.id, value: counter.value.value);
+      CounterModel(id: counter.id.value, value: counter.value.value);
 
   /// Decodes a model from JSON.
   factory fromJson(Map<String, dynamic> json) => _$CounterModelFromJson(json);
 
-  /// Validates the raw data and converts it to a domain [Counter].
-  Either<ValueFailure<int>, Counter> toDomain() =>
-      CounterValue.create(value).map((value) => Counter(id: id, value: value));
+  /// Validates the raw data. `None` when any field is invalid.
+  Option<Counter> toDomain() => CounterId.create(id).toOption().flatMap(
+    (id) =>
+        CounterValue.create(value)
+            .toOption()
+            .map((value) => Counter(id: id, value: value)),
+  );
 }

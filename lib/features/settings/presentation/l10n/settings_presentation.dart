@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:template/features/settings/domain/failures/settings_failure.dart';
+import 'package:template/features/settings/domain/value_objects/app_language.dart';
 import 'package:template/features/settings/domain/value_objects/locale_preference.dart';
 import 'package:template/features/settings/domain/value_objects/theme_preference.dart';
 import 'package:template/l10n/l10n.dart';
@@ -26,8 +27,14 @@ extension LocalePreferencePresentation on LocalePreference {
   /// The locale to force, or `null` to follow the system.
   Locale? get locale => switch (this) {
     LocaleSystem() => null,
-    LocaleLanguage(:final code) => Locale(code.value),
+    LocaleLanguage(:final language) => language.locale,
   };
+}
+
+/// Flutter-side mapping of [AppLanguage].
+extension AppLanguagePresentation on AppLanguage {
+  /// The matching [Locale].
+  Locale get locale => Locale(code);
 }
 
 /// Localized, user-facing text for [SettingsFailure].

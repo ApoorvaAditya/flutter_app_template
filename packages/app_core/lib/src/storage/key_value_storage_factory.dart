@@ -1,19 +1,13 @@
 import 'package:app_core/src/storage/key_value_storage.dart';
+import 'package:app_core/src/storage/storage_namespace.dart';
 
-/// Creates isolated [KeyValueStorage]s, one per namespace (usually one per
-/// feature).
+/// Opens isolated [KeyValueStorage]s, one per [StorageNamespace].
 ///
-/// Lifecycle, all inside `configureDependencies()` before `runApp`:
-/// 1. [initialize] prepares the storage engine once.
-/// 2. Each feature's DI module calls [open] with its namespace; the resulting
-///    stores are registered as named singletons.
+/// An instance is always ready: implementations do their engine setup in
+/// the async constructor that creates them (see `HiveKeyValueStorageFactory`),
+/// so "used before initialised" cannot be represented. Feature data modules
+/// call [open] while the DI container starts, before `runApp`.
 abstract interface class KeyValueStorageFactory {
-  /// Prepares the storage engine. Must complete before [open] is called.
-  /// Engines that need no setup complete immediately.
-  Future<void> initialize();
-
   /// Opens (or returns the already-open) store for [namespace].
-  ///
-  /// [namespace] must be lowercase `snake_case` and unique per feature.
-  Future<KeyValueStorage> open(String namespace);
+  Future<KeyValueStorage> open(StorageNamespace namespace);
 }

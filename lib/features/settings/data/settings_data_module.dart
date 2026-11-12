@@ -1,7 +1,9 @@
 import 'package:app_core/app_core.dart';
 import 'package:injectable/injectable.dart';
+import 'package:template/infrastructure/storage/app_storage_namespace.dart';
 
-/// DI name of the settings feature's [KeyValueStorage].
+/// DI name of the settings feature's [KeyValueStorage] (the store itself is
+/// [AppStorageNamespace.settings]).
 const String settingsStorage = 'settings';
 
 /// Registers the settings feature's own storage (its own Hive box), opened
@@ -14,5 +16,5 @@ abstract class SettingsDataModule {
   @Named(settingsStorage)
   Future<KeyValueStorage> settingsKeyValueStorage(
     KeyValueStorageFactory factory,
-  ) => factory.open(settingsStorage);
+  ) => factory.open(AppStorageNamespace.settings);
 }

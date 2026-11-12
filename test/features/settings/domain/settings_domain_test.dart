@@ -1,61 +1,50 @@
-import 'package:app_core/app_core.dart';
-import 'package:dartproptest/dartproptest.dart' show Gen, forAll;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:template/features/settings/data/models/settings_model.dart';
 import 'package:template/features/settings/domain/entities/app_settings.dart';
-import 'package:template/features/settings/domain/value_objects/language_code.dart';
+import 'package:template/features/settings/domain/value_objects/app_language.dart';
+import 'package:template/features/settings/domain/value_objects/locale_preference.dart';
 import 'package:template/features/settings/domain/value_objects/theme_preference.dart';
-
-import '../helpers.dart';
+import 'package:template/l10n/l10n.dart';
 
 void main() {
-  group('LanguageCode', () {
-    test('accepts 2-3 lowercase letters', () {
-      for (final code in ['en', 'es', 'fil']) {
-        expect(LanguageCode.create(code).isRight(), isTrue, reason: code);
-      }
-    });
-
-    test('rejects anything else', () {
-      for (final code in ['', 'e', 'EN', 'en-US', 'engl', '12']) {
-        expect(
-          LanguageCode.create(code),
-          left<ValueFailure<String>, LanguageCode>(
-            ValueFailure.invalidFormat(failedValue: code),
-          ),
-          reason: code,
-        );
-      }
-    });
-
-    test('property: never accepts a string with a non-letter', () {
+  group('AppLanguage', () {
+    test('matches the shipped translations exactly', () {
       expect(
-        forAll<String>(
-          (String input) =>
-              !RegExp('[^a-z]').hasMatch(input) ||
-              LanguageCode.create(input).isLeft(),
-          [Gen.asciiString(maxLength: 4)],
-        ),
-        isTrue,
+        AppLanguage.values.map((l) => l.code).toSet(),
+        AppLocalizations.supportedLocales.map((l) => l.languageCode).toSet(),
+        reason:
+            'Every AppLanguage needs an ARB file and every ARB file needs an '
+            'AppLanguage value.',
       );
+    });
+
+    test('fromCode only knows shipped languages', () {
+      expect(AppLanguage.fromCode('es'), const Some(AppLanguage.spanish));
+      expect(AppLanguage.fromCode('fr'), const None());
+      expect(AppLanguage.fromCode(''), const None());
     });
   });
 
   group('SettingsModel', () {
     test('round-trips every valid settings value', () {
+      final locales = [
+        const LocalePreference.system(),
+        for (final language in AppLanguage.values)
+          LocalePreference.language(language),
+      ];
       for (final theme in ThemePreference.values) {
-        for (final locale in [AppSettings.defaults.locale, languageOf('es')]) {
+        for (final locale in locales) {
           final settings = AppSettings(theme: theme, locale: locale);
           expect(SettingsModel.fromDomain(settings).toDomain(), Some(settings));
         }
       }
     });
 
-    test('invalid stored values give None', () {
+    test('invalid or unsupported stored values give None', () {
       expect(const SettingsModel(theme: 'neon').toDomain(), const None());
       expect(
-        const SettingsModel(theme: 'dark', languageCode: 'EN!').toDomain(),
+        const SettingsModel(theme: 'dark', languageCode: 'fr').toDomain(),
         const None(),
       );
     });

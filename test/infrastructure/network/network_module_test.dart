@@ -9,6 +9,8 @@ import 'package:mocktail/mocktail.dart';
 import 'package:template/config/app_config.dart';
 import 'package:template/infrastructure/network/network_module.dart';
 
+import '../../helpers/fixtures.dart';
+
 class _MockTokens extends Mock implements AccessTokenProvider;
 
 class _MockLogger extends Mock implements AppLogger;
@@ -53,7 +55,7 @@ void main() {
     dio = _NetworkModule().dio(
       AppConfig(
         environment: AppEnvironment.development,
-        apiBaseUrl: Uri.parse('https://api.example.com/v1/'),
+        apiBaseUrl: httpUrlOf('https://api.example.com/v1/'),
         sentryDsn: const None(),
       ),
       tokens,
@@ -68,7 +70,9 @@ void main() {
   });
 
   test('adds a bearer token when one is available', () async {
-    when(() => tokens.accessToken()).thenAnswer((_) async => const Some('abc'));
+    when(() => tokens.accessToken()).thenAnswer(
+      (_) async => Some(AccessToken.create('abc').getOrElse((f) => fail('$f'))),
+    );
     await dio.get<void>('items');
     expect(adapter.last!.headers['Authorization'], 'Bearer abc');
   });

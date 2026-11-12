@@ -4,34 +4,34 @@ import 'package:injectable/injectable.dart';
 import 'package:template/infrastructure/storage/hive_key_value_storage.dart';
 
 /// [KeyValueStorageFactory] that gives each namespace its own Hive box.
+///
+/// Typestate: the only ways to obtain one are [create] and [initialize],
+/// both of which finish initialising Hive first. A factory that would open
+/// boxes before Hive is ready cannot exist.
 @Singleton(as: KeyValueStorageFactory)
 final class HiveKeyValueStorageFactory implements KeyValueStorageFactory {
-  /// Creates the factory on top of [_hive]. [_initHive] prepares Hive before
-  /// any box is opened (injected so tests can skip platform setup).
-  new(this._hive, {required this._initHive});
+  const new _(this._hive);
 
-  /// Production instance used by DI: the global [Hive], initialised with
-  /// `Hive.initFlutter`.
+  /// Production instance used by DI: initialises the global [Hive] with
+  /// `Hive.initFlutter`. Awaited before the app starts.
   @factoryMethod
-  new create() : this(Hive, initHive: Hive.initFlutter);
+  @preResolve
+  static Future<HiveKeyValueStorageFactory> create() =>
+      initialize(Hive, initHive: Hive.initFlutter);
+
+  /// Runs [initHive], then returns a factory on top of [hive]. Tests pass a
+  /// mock [hive] and a no-op [initHive].
+  static Future<HiveKeyValueStorageFactory> initialize(
+    HiveInterface hive, {
+    required Future<void> Function() initHive,
+  }) async {
+    await initHive();
+    return HiveKeyValueStorageFactory._(hive);
+  }
 
   final HiveInterface _hive;
-  final Future<void> Function() _initHive;
-  bool _initialized = false;
 
   @override
-  @PostConstruct(preResolve: true)
-  Future<void> initialize() async {
-    if (_initialized) return;
-    await _initHive();
-    _initialized = true;
-  }
-
-  @override
-  Future<KeyValueStorage> open(String namespace) async {
-    if (!_initialized) {
-      throw StateError('initialize() must complete before open()');
-    }
-    return HiveKeyValueStorage(await _hive.openBox<String>(namespace));
-  }
+  Future<KeyValueStorage> open(StorageNamespace namespace) async =>
+      HiveKeyValueStorage(await _hive.openBox<String>(namespace.storageName));
 }
