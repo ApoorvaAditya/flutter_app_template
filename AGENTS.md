@@ -26,17 +26,21 @@ lib/
 ├── main.dart                 # calls bootstrap()
 ├── bootstrap.dart            # composition root: error handlers, DI, runApp
 ├── app/                      # App widget, router, not-found & startup-error screens
-├── core/                     # shared kernel (pure Dart)
+├── core/                     # shared kernel: pure Dart interfaces & types
 │   ├── errors/value_failure.dart
-│   ├── logging/              # AppLogger interface + implementation
+│   ├── logging/app_logger.dart
+│   ├── storage/              # KeyValueStorage, KeyValueStorageFactory
 │   └── usecase/usecase.dart
-├── di/                       # get_it + injectable config, third-party modules
+├── infrastructure/           # shared implementations of core interfaces
+│   ├── logging/console_app_logger.dart
+│   └── storage/              # Hive factory + per-box storage
+├── di/                       # get_it + injectable config, raw third-party objects
 ├── l10n/                     # arb/ (source), gen/ (generated), l10n.dart
 ├── theme/                    # AppTheme, AppSpacing, BuildContext extensions
 └── features/<feature>/
     ├── domain/{entities,value_objects,failures,repositories}/
     ├── application/          # one file per use case
-    ├── data/{datasources,models,repositories}/
+    ├── data/{datasources,models,repositories}/ + <f>_data_module.dart
     └── presentation/{bloc,pages,widgets,routes,l10n}/
 test/                         # mirrors lib/, plus helpers/
 ```
@@ -137,19 +141,48 @@ Every error state must offer a way out (e.g. a retry event).
 - Every repository, data source and service is an `abstract interface class`;
   consumers depend only on the interface.
 - Register implementations with `@Injectable/@LazySingleton/@Singleton(as: Interface)`.
-- Third-party objects go in `di/register_module.dart` (`@module`).
-- Async setup (opening Hive boxes, DB connections) goes in the data source's
-  `initialize()` annotated `@PostConstruct(preResolve: true)`, or a
-  `@preResolve` module method. `configureDependencies()` awaits it all before
-  `runApp`. Implementations that need no setup make `initialize()` a no-op, so
-  swapping storage never touches consumers.
+- Cross-feature services (storage, logging, later network, analytics,
+  secure storage) follow the same split: interface in `core/<area>/`,
+  implementation in `infrastructure/<area>/` annotated `@X(as: Interface)`.
+- `di/register_module.dart` (`@module`) is only for raw third-party objects
+  the implementations need (e.g. `Logger`). Never expose a library type
+  (`HiveInterface`, `Dio`, ...) as a dependency of feature code.
+- Services that need async setup expose `Future<void> initialize()` on their
+  interface; the implementation annotates it `@PostConstruct(preResolve: true)`
+  so `configureDependencies()` awaits it before `runApp`. Backends with no
+  setup make it a no-op, so swapping them never touches consumers.
+- When the production constructor uses globals (e.g. `Hive`), add a
+  `@factoryMethod` named constructor for DI and keep a constructor that takes
+  the dependencies for tests.
 - Only `bootstrap.dart` and pages (to create blocs) read `getIt` directly.
 
-### 6. Hive: open once, keep the box
+### 6. Storage: one isolated store per feature
 
-Open the box in `initialize()` and keep the reference. Never call `openBox` in
-read/write paths. Depend on `HiveInterface`, not the `Hive` global, so it can be
-mocked.
+- `KeyValueStorageFactory` (core) initialises the engine once and `open`s a
+  `KeyValueStorage` per namespace. The Hive implementation gives every
+  namespace its own box.
+- Each feature registers its store in `data/<f>_data_module.dart`:
+
+```dart
+const String counterStorage = 'counter';
+
+@module
+abstract class CounterDataModule {
+  @preResolve
+  @singleton
+  @Named(counterStorage)
+  Future<KeyValueStorage> counterKeyValueStorage(KeyValueStorageFactory f) =>
+      f.open(counterStorage);
+}
+```
+
+- The feature's data source takes `@Named(counterStorage) KeyValueStorage`.
+  It never sees Hive and never prefixes keys.
+- All stores are opened by `configureDependencies()` before `runApp`; boxes
+  are never reopened on reads/writes.
+- Namespaces are lowercase `snake_case` and unique per feature.
+- Secrets never go in `KeyValueStorage`; they need a secure-storage
+  interface.
 
 ### 7. Code generation
 
@@ -252,7 +285,8 @@ fvm flutter test
 |------|---------|----------|
 | Value objects (examples + properties) | `test`, `dartproptest` | `test/features/<f>/domain/` |
 | Use cases | `mocktail` mocks of repository interfaces | `test/features/<f>/application/` |
-| Repositories / data sources | `mocktail` mocks of data sources, `HiveInterface`, `Box` | `test/features/<f>/data/` |
+| Repositories / data sources | `mocktail` mocks of data sources and `KeyValueStorage` | `test/features/<f>/data/` |
+| Shared implementations | `mocktail` mocks of the library (`HiveInterface`, `Box`) | `test/infrastructure/` |
 | Blocs | `bloc_test` (`blocTest`) + mocked use cases | `test/features/<f>/presentation/bloc/` |
 | Widgets + a11y + l10n | `MockBloc`, `tester.pumpApp`, guideline matchers | `test/features/<f>/presentation/pages/` |
 | Routing | `createAppRouter(initialLocation:)` + blocs mocked in `getIt` | `test/app/` |

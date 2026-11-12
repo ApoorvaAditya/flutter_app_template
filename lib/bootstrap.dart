@@ -6,7 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:logger/logger.dart';
 import 'package:template/app/startup_error_app.dart';
 import 'package:template/core/logging/app_logger.dart';
-import 'package:template/core/logging/console_app_logger.dart';
+import 'package:template/infrastructure/logging/console_app_logger.dart';
 import 'package:template/di/injection.dart';
 
 /// Composition root. Everything that must happen before the first frame
