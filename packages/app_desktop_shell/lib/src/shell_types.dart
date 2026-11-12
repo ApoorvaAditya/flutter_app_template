@@ -1,12 +1,18 @@
 import 'package:app_core/app_core.dart';
 import 'package:fpdart/fpdart.dart';
-import 'package:meta/meta.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
+
+part 'shell_types.freezed.dart';
 
 /// A window size in logical pixels: finite, and 200 to 20000 in each
 /// dimension (smaller or larger windows are unusable or rejected).
-@immutable
-final class WindowSize {
-  const new _(this.width, this.height);
+///
+/// `copyWith` is disabled: it would let callers skip validation.
+@Freezed(copyWith: false)
+abstract class WindowSize with _$WindowSize {
+  const new _();
+
+  const factory _internal(double width, double height) = _WindowSize;
 
   static const double _min = 200;
   static const double _max = 20000;
@@ -24,29 +30,23 @@ final class WindowSize {
         return left(ValueFailure.aboveMaximum(failedValue: value, max: _max));
       }
     }
-    return right(WindowSize._(width, height));
+    return right(WindowSize._internal(width, height));
   }
-
-  /// Width in logical pixels.
-  final double width;
-
-  /// Height in logical pixels.
-  final double height;
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is WindowSize && other.width == width && other.height == height;
-
-  @override
-  int get hashCode => Object.hash(width, height);
 }
 
 /// How the main window starts: a non-blank [title], an initial [size] and an
 /// optional [minimumSize] that is never larger than [size].
-@immutable
-final class DesktopWindowConfig {
-  const new _(this.title, this.size, this.minimumSize);
+///
+/// `copyWith` is disabled: it would let callers skip validation.
+@Freezed(copyWith: false)
+abstract class DesktopWindowConfig with _$DesktopWindowConfig {
+  const new _();
+
+  const factory _internal(
+    String title,
+    WindowSize size,
+    Option<WindowSize> minimumSize,
+  ) = _DesktopWindowConfig;
 
   /// Validates the combination.
   static Either<ValueFailure<String>, DesktopWindowConfig> create({
@@ -64,47 +64,36 @@ final class DesktopWindowConfig {
     );
     return tooBig
         ? left(const ValueFailure.invalidFormat(failedValue: 'minimum > size'))
-        : right(DesktopWindowConfig._(trimmed, size, minimumSize));
+        : right(DesktopWindowConfig._internal(trimmed, size, minimumSize));
   }
-
-  /// The window title.
-  final String title;
-
-  /// The initial size.
-  final WindowSize size;
-
-  /// The smallest size the user can resize to.
-  final Option<WindowSize> minimumSize;
 }
 
 /// Identifies a tray menu entry: lowercase `snake_case`, 1 to 40 characters.
-@immutable
-final class TrayItemId {
-  const new _(this.value);
+///
+/// `copyWith` is disabled: it would let callers skip validation.
+@Freezed(copyWith: false)
+abstract class TrayItemId with _$TrayItemId {
+  const new _();
+
+  const factory _internal(String value) = _TrayItemId;
 
   static final RegExp _pattern = RegExp(r'^[a-z][a-z0-9_]{0,39}$');
 
   /// Validates [input].
   static Either<ValueFailure<String>, TrayItemId> create(String input) =>
       _pattern.hasMatch(input)
-      ? right(TrayItemId._(input))
+      ? right(TrayItemId._internal(input))
       : left(ValueFailure.invalidFormat(failedValue: input));
-
-  /// The validated id.
-  final String value;
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) || other is TrayItemId && other.value == value;
-
-  @override
-  int get hashCode => value.hashCode;
 }
 
 /// One tray menu entry.
-@immutable
-final class TrayItem {
-  const new _(this.id, this.label);
+///
+/// `copyWith` is disabled: it would let callers skip validation.
+@Freezed(copyWith: false)
+abstract class TrayItem with _$TrayItem {
+  const new _();
+
+  const factory _internal(TrayItemId id, String label) = _TrayItem;
 
   /// Validates [label] (trimmed, non-blank).
   static Either<ValueFailure<String>, TrayItem> create(
@@ -114,21 +103,23 @@ final class TrayItem {
     final trimmed = label.trim();
     return trimmed.isEmpty
         ? left(ValueFailure.invalidFormat(failedValue: label))
-        : right(TrayItem._(id, trimmed));
+        : right(TrayItem._internal(id, trimmed));
   }
-
-  /// Identifier reported when the entry is chosen.
-  final TrayItemId id;
-
-  /// The localized label.
-  final String label;
 }
 
 /// The tray (menu bar) icon: an icon asset, a tooltip, and at least one menu
 /// entry, with distinct ids.
-@immutable
-final class TrayConfig {
-  const new _(this.iconAsset, this.tooltip, this.items);
+///
+/// `copyWith` is disabled: it would let callers skip validation.
+@Freezed(copyWith: false)
+abstract class TrayConfig with _$TrayConfig {
+  const new _();
+
+  const factory _internal(
+    String iconAsset,
+    String tooltip,
+    List<TrayItem> items,
+  ) = _TrayConfig;
 
   /// Validates the combination.
   static Either<ValueFailure<String>, TrayConfig> create({
@@ -144,16 +135,11 @@ final class TrayConfig {
       return left(const ValueFailure.invalidFormat(failedValue: 'items'));
     }
     return right(
-      TrayConfig._(iconAsset.trim(), tooltip.trim(), List.unmodifiable(items)),
+      TrayConfig._internal(
+        iconAsset.trim(),
+        tooltip.trim(),
+        List.unmodifiable(items),
+      ),
     );
   }
-
-  /// Flutter asset path of the icon.
-  final String iconAsset;
-
-  /// Tooltip shown on hover (may be empty).
-  final String tooltip;
-
-  /// The menu entries (unmodifiable).
-  final List<TrayItem> items;
 }

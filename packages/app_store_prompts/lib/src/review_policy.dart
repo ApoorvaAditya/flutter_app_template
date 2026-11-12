@@ -1,22 +1,28 @@
 import 'package:app_core/app_core.dart';
 import 'package:fpdart/fpdart.dart';
-import 'package:meta/meta.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
+
+part 'review_policy.freezed.dart';
 
 /// When the app may ask for a store review. All three thresholds must hold,
 /// and the policy itself is validated: at least one launch, a non-negative
 /// wait, and a cooldown of at least a day, so the app can never be configured
 /// to ask on every launch.
-@immutable
-final class ReviewPolicy {
-  const new _(
-    this.minLaunches,
-    this.minDaysSinceFirstLaunch,
-    this.cooldownDays,
-  );
+///
+/// `copyWith` is disabled: it would let callers skip validation.
+@Freezed(copyWith: false)
+abstract class ReviewPolicy with _$ReviewPolicy {
+  const new _();
+
+  const factory _internal(
+    int minLaunches,
+    int minDaysSinceFirstLaunch,
+    int cooldownDays,
+  ) = _ReviewPolicy;
 
   /// A sensible default: after 10 launches and 7 days, at most every 120
   /// days.
-  static const ReviewPolicy standard = ReviewPolicy._(10, 7, 120);
+  static const ReviewPolicy standard = ReviewPolicy._internal(10, 7, 120);
 
   /// Validates the thresholds.
   static Either<ValueFailure<int>, ReviewPolicy> create({
@@ -36,29 +42,27 @@ final class ReviewPolicy {
       return left(ValueFailure.belowMinimum(failedValue: cooldownDays, min: 1));
     }
     return right(
-      ReviewPolicy._(minLaunches, minDaysSinceFirstLaunch, cooldownDays),
+      ReviewPolicy._internal(
+        minLaunches,
+        minDaysSinceFirstLaunch,
+        cooldownDays,
+      ),
     );
   }
-
-  /// Launches required before the first request.
-  final int minLaunches;
-
-  /// Days since the first launch required before the first request.
-  final int minDaysSinceFirstLaunch;
-
-  /// Days to wait after a request before asking again.
-  final int cooldownDays;
 }
 
 /// What is known about the user's history with the app.
-@immutable
-final class ReviewHistory {
-  /// Creates a history. `launches` is never negative.
-  const new({
-    required this.launches,
-    required this.firstLaunch,
-    required this.lastRequest,
-  });
+@freezed
+abstract class ReviewHistory with _$ReviewHistory {
+  /// Creates a history from the launches recorded, when the app was first
+  /// launched and when a review was last requested.
+  const factory({
+    required int launches,
+    required Option<DateTime> firstLaunch,
+    required Option<DateTime> lastRequest,
+  }) = _ReviewHistory;
+
+  const new _();
 
   /// No launches recorded yet.
   static const ReviewHistory none = ReviewHistory(
@@ -66,15 +70,6 @@ final class ReviewHistory {
     firstLaunch: None(),
     lastRequest: None(),
   );
-
-  /// Launches recorded so far.
-  final int launches;
-
-  /// When the app was first launched.
-  final Option<DateTime> firstLaunch;
-
-  /// When a review was last requested.
-  final Option<DateTime> lastRequest;
 
   /// This history after one more launch at [now].
   ReviewHistory afterLaunch(DateTime now) => ReviewHistory(

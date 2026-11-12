@@ -1,11 +1,17 @@
 import 'package:app_core/app_core.dart';
 import 'package:fpdart/fpdart.dart';
-import 'package:meta/meta.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
+
+part '{{name.snakeCase()}}_title.freezed.dart';
 
 /// Always-valid {{name.sentenceCase()}} title: trimmed, 1–[maxLength] characters.
-@immutable
-final class {{name.pascalCase()}}Title {
-  const {{name.pascalCase()}}Title._(this.value);
+///
+/// `copyWith` is disabled: it would let callers skip validation.
+@Freezed(copyWith: false)
+abstract class {{name.pascalCase()}}Title with _${{name.pascalCase()}}Title {
+  const {{name.pascalCase()}}Title._();
+
+  const factory {{name.pascalCase()}}Title._internal(String value) = _{{name.pascalCase()}}Title;
 
   /// Longest allowed title.
   static const int maxLength = 100;
@@ -21,19 +27,6 @@ final class {{name.pascalCase()}}Title {
         ValueFailure.aboveMaximum(failedValue: input, max: '$maxLength'),
       );
     }
-    return right({{name.pascalCase()}}Title._(trimmed));
+    return right({{name.pascalCase()}}Title._internal(trimmed));
   }
-
-  /// The validated title.
-  final String value;
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) || other is {{name.pascalCase()}}Title && other.value == value;
-
-  @override
-  int get hashCode => value.hashCode;
-
-  @override
-  String toString() => '{{name.pascalCase()}}Title($value)';
 }

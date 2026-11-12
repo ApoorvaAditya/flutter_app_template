@@ -129,25 +129,34 @@ Rules of thumb:
 
 Private constructor + `static create` returning `Either<ValueFailure<T>, VO>`.
 Operations that could produce an invalid value also return `Either`. Expose
-`canX` getters so the UI can disable impossible actions up front. Annotate
-hand-written value objects `@immutable`.
+`canX` getters so the UI can disable impossible actions up front.
+
+Value objects are **freezed** classes (equality, `hashCode`, `toString` for
+free) whose only constructor is library-private, with `copyWith` disabled
+(it would let callers skip validation):
 
 ```dart
-@immutable
-final class CounterValue {
-  const CounterValue._(this.value);
-  static const CounterValue zero = CounterValue._(0);
+@Freezed(copyWith: false)
+abstract class CounterValue with _$CounterValue {
+  const CounterValue._();
+  const factory CounterValue._internal(int value) = _CounterValue;
+
+  static const CounterValue zero = CounterValue._internal(0);
 
   static Either<ValueFailure<int>, CounterValue> create(int input) =>
       switch (input) {
         < min => left(ValueFailure.belowMinimum(failedValue: input, min: min)),
         > max => left(ValueFailure.aboveMaximum(failedValue: input, max: max)),
-        _ => right(CounterValue._(input)),
+        _ => right(CounterValue._internal(input)),
       };
 
   Either<ValueFailure<int>, CounterValue> increment() => create(value + 1);
 }
 ```
+
+A secret's type overrides `toString` with a redacted one (`AccessToken`);
+freezed leaves a hand-written `toString` alone. Do not recreate `==`,
+`hashCode` or `copyWith` by hand.
 
 - **Never** add `.unsafe`, public unvalidated constructors, or `!` escapes.
 - Entities hold value objects, never raw primitives.
@@ -176,9 +185,15 @@ final class CounterValue {
 
 ### 3. freezed for all data classes and unions
 
-Use freezed for entities, DTOs, failures, bloc events and states. Never
-equatable, never hand-written `==`/`copyWith` (exceptions: single-field value
-objects with a private constructor, and `ThemeExtension`s).
+Use freezed for entities, DTOs, failures, value objects, bloc events and
+states. Never equatable, never hand-written `==`/`hashCode`/`copyWith`.
+Exceptions, all because freezed cannot express them:
+
+- `ThemeExtension`s (the framework dictates `copyWith`/`lerp`).
+- Sealed hierarchies whose *variants* carry the invariant and must stay
+  publicly matchable (`AnalyticsValue`, `ImageSemantics`): a freezed variant
+  has a public constructor, which would bypass validation. Keep those
+  `@immutable`, with a private constructor and a documented `==`.
 
 ```dart
 @freezed

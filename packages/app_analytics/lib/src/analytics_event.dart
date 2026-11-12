@@ -1,33 +1,26 @@
 import 'package:app_core/app_core.dart';
 import 'package:fpdart/fpdart.dart';
-import 'package:meta/meta.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
+
+part 'analytics_event.freezed.dart';
 
 /// A validated name for an event or a parameter: `snake_case`, starts with a
 /// letter, 1 to 40 characters. Backends reject anything else.
-@immutable
-final class AnalyticsName {
-  const new _(this.value);
+///
+/// `copyWith` is disabled: it would let callers skip validation.
+@Freezed(copyWith: false)
+abstract class AnalyticsName with _$AnalyticsName {
+  const new _();
+
+  const factory _internal(String value) = _AnalyticsName;
 
   static final RegExp _pattern = RegExp(r'^[a-z][a-z0-9_]{0,39}$');
 
   /// Validates [input].
   static Either<ValueFailure<String>, AnalyticsName> create(String input) =>
       _pattern.hasMatch(input)
-      ? right(AnalyticsName._(input))
+      ? right(AnalyticsName._internal(input))
       : left(ValueFailure.invalidFormat(failedValue: input));
-
-  /// The validated name.
-  final String value;
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) || other is AnalyticsName && other.value == value;
-
-  @override
-  int get hashCode => value.hashCode;
-
-  @override
-  String toString() => 'AnalyticsName($value)';
 }
 
 /// A parameter value. Only text (up to [maxTextLength] characters), finite
@@ -105,9 +98,16 @@ final class AnalyticsFlag extends AnalyticsValue {
 
 /// A tracked event: a validated [name] and at most [maxParameters] validated
 /// parameters.
-@immutable
-final class AnalyticsEvent {
-  const new _(this.name, this.parameters);
+///
+/// `copyWith` is disabled: it would let callers skip validation.
+@Freezed(copyWith: false)
+abstract class AnalyticsEvent with _$AnalyticsEvent {
+  const new _();
+
+  const factory _internal(
+    AnalyticsName name,
+    Map<AnalyticsName, AnalyticsValue> parameters,
+  ) = _AnalyticsEvent;
 
   /// Most parameters one event may carry.
   static const int maxParameters = 25;
@@ -117,17 +117,11 @@ final class AnalyticsEvent {
     AnalyticsName name, {
     Map<AnalyticsName, AnalyticsValue> parameters = const {},
   }) => parameters.length <= maxParameters
-      ? right(AnalyticsEvent._(name, Map.unmodifiable(parameters)))
+      ? right(AnalyticsEvent._internal(name, Map.unmodifiable(parameters)))
       : left(
           ValueFailure.aboveMaximum(
             failedValue: parameters.length,
             max: maxParameters,
           ),
         );
-
-  /// The event name.
-  final AnalyticsName name;
-
-  /// The event parameters (unmodifiable).
-  final Map<AnalyticsName, AnalyticsValue> parameters;
 }

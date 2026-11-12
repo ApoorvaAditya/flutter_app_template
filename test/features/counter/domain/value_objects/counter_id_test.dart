@@ -31,12 +31,12 @@ void main() {
     );
   });
 
-  test('has value equality and a readable string', () {
+  test('has value equality and shows its value', () {
     final a = CounterId.create('abc').getOrElse((_) => fail('invalid'));
     final b = CounterId.create('abc').getOrElse((_) => fail('invalid'));
     expect(a, b);
     expect(a.hashCode, b.hashCode);
-    expect(a.toString(), 'CounterId(abc)');
+    expect(a.toString(), contains('abc'));
     expect(a, isNot(CounterId.primary));
   });
 }

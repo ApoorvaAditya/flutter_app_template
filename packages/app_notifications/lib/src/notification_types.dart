@@ -1,13 +1,19 @@
 import 'package:app_core/app_core.dart';
 import 'package:fpdart/fpdart.dart';
-import 'package:meta/meta.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
+
+part 'notification_types.freezed.dart';
 
 /// Notification text: trimmed, 1 to [maxLength] characters. Used for titles,
 /// bodies and the Android channel name, so a blank notification cannot be
 /// shown.
-@immutable
-final class NotificationText {
-  const new _(this.value);
+///
+/// `copyWith` is disabled: it would let callers skip validation.
+@Freezed(copyWith: false)
+abstract class NotificationText with _$NotificationText {
+  const new _();
+
+  const factory _internal(String value) = _NotificationText;
 
   /// Longest allowed text.
   static const int maxLength = 500;
@@ -20,27 +26,20 @@ final class NotificationText {
       > maxLength => left(
         ValueFailure.aboveMaximum(failedValue: input, max: '$maxLength'),
       ),
-      _ => right(NotificationText._(trimmed)),
+      _ => right(NotificationText._internal(trimmed)),
     };
   }
-
-  /// The validated text.
-  final String value;
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is NotificationText && other.value == value;
-
-  @override
-  int get hashCode => value.hashCode;
 }
 
 /// A notification identifier: a positive 31-bit integer (the platforms'
 /// limit). Showing a notification with the same id replaces the previous one.
-@immutable
-final class NotificationId {
-  const new _(this.value);
+///
+/// `copyWith` is disabled: it would let callers skip validation.
+@Freezed(copyWith: false)
+abstract class NotificationId with _$NotificationId {
+  const new _();
+
+  const factory _internal(int value) = _NotificationId;
 
   /// Largest id the platforms accept.
   static const int maxValue = 2147483647;
@@ -52,29 +51,17 @@ final class NotificationId {
         > maxValue => left(
           ValueFailure.aboveMaximum(failedValue: input, max: maxValue),
         ),
-        _ => right(NotificationId._(input)),
+        _ => right(NotificationId._internal(input)),
       };
-
-  /// The validated id.
-  final int value;
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) || other is NotificationId && other.value == value;
-
-  @override
-  int get hashCode => value.hashCode;
 }
 
 /// What to show.
-@immutable
-final class NotificationContent {
-  /// Creates content from validated texts.
-  const new({required this.title, required this.body});
-
-  /// The headline.
-  final NotificationText title;
-
-  /// The message.
-  final NotificationText body;
+@freezed
+abstract class NotificationContent with _$NotificationContent {
+  /// Creates content from a validated [title] (the headline) and [body] (the
+  /// message).
+  const factory({
+    required NotificationText title,
+    required NotificationText body,
+  }) = _NotificationContent;
 }

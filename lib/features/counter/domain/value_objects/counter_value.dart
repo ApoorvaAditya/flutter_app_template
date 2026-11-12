@@ -1,15 +1,21 @@
 import 'package:app_core/app_core.dart';
 import 'package:fpdart/fpdart.dart';
-import 'package:meta/meta.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
+
+part 'counter_value.freezed.dart';
 
 /// Always-valid counter value in the range [min]..[max].
 ///
 /// The constructor is private, so the only ways to get an instance are
 /// [CounterValue.create] (validated) and [CounterValue.zero] (a known-valid
 /// constant). An invalid `CounterValue` can never exist.
-@immutable
-final class CounterValue {
-  const new _(this.value);
+///
+/// `copyWith` is disabled: it would let callers skip validation.
+@Freezed(copyWith: false)
+abstract class CounterValue with _$CounterValue {
+  const new _();
+
+  const factory _internal(int value) = _CounterValue;
 
   /// Smallest allowed value.
   static const int min = 0;
@@ -18,18 +24,15 @@ final class CounterValue {
   static const int max = 999999999;
 
   /// The counter's starting value.
-  static const CounterValue zero = CounterValue._(min);
+  static const CounterValue zero = CounterValue._internal(min);
 
   /// Validates [input] and returns either a [ValueFailure] or a valid value.
   static Either<ValueFailure<int>, CounterValue> create(int input) =>
       switch (input) {
         < min => left(ValueFailure.belowMinimum(failedValue: input, min: min)),
         > max => left(ValueFailure.aboveMaximum(failedValue: input, max: max)),
-        _ => right(CounterValue._(input)),
+        _ => right(CounterValue._internal(input)),
       };
-
-  /// The validated raw value.
-  final int value;
 
   /// Whether [increment] would succeed.
   bool get canIncrement => value < max;
@@ -42,14 +45,4 @@ final class CounterValue {
 
   /// The previous value, or a [ValueFailure] when already at [min].
   Either<ValueFailure<int>, CounterValue> decrement() => create(value - 1);
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) || other is CounterValue && other.value == value;
-
-  @override
-  int get hashCode => value.hashCode;
-
-  @override
-  String toString() => 'CounterValue($value)';
 }
