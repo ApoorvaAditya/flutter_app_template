@@ -1,32 +1,10 @@
 import 'package:app_core/app_core.dart';
+import 'package:app_core/testing.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:test/test.dart';
 
-import '../../support/in_memory_storage.dart';
-
 class _MockLogger extends Mock implements AppLogger;
-
-class _Secure implements SecureStorage {
-  final data = <String, String>{'token': 'x'};
-  bool failing = false;
-
-  @override
-  Future<Option<String>> read(String key) async =>
-      Option.fromNullable(data[key]);
-
-  @override
-  Future<void> write(String key, String value) async => data[key] = value;
-
-  @override
-  Future<void> delete(String key) async => data.remove(key);
-
-  @override
-  Future<void> clear() async {
-    if (failing) throw StateError('keychain');
-    data.clear();
-  }
-}
 
 enum _Ns implements StorageNamespace {
   a,
@@ -41,15 +19,15 @@ enum _Ns implements StorageNamespace {
 
 class _Factory implements KeyValueStorageFactory {
   final stores = {
-    'a': InMemoryStorage({'k': 'v'}),
-    'b': InMemoryStorage({'k': 'v'}),
+    'a': FakeStorage({'k': 'v'}),
+    'b': FakeStorage({'k': 'v'}),
   };
   String? failing;
 
   @override
   Future<KeyValueStorage> open(StorageNamespace namespace) async {
     if (namespace.storageName == failing) throw StateError('disk');
-    return stores[namespace.storageName]!;
+    return stores[namespace.storageName] ?? FakeStorage();
   }
 }
 
@@ -98,7 +76,7 @@ void main() {
 
   group('StorageDataEraser', () {
     late _Factory factory;
-    late _Secure secure;
+    late FakeStorage secure;
     late _MockLogger logger;
 
     StorageDataEraser eraser() => StorageDataEraser(
@@ -110,7 +88,7 @@ void main() {
 
     setUp(() {
       factory = _Factory();
-      secure = _Secure();
+      secure = FakeStorage({'token': 't'});
       logger = _MockLogger();
     });
 
@@ -139,8 +117,27 @@ void main() {
       ).called(1);
     });
 
+    test('a store that cannot be cleared is reported', () async {
+      factory.stores['a']!.clearFailure = const Some(
+        StorageFailure.unavailable(),
+      );
+      expect(
+        await eraser().erase(),
+        left<ErasureFailure, Unit>(const ErasureFailure.incomplete()),
+      );
+      expect(factory.stores['a']!.data, isNotEmpty);
+      expect(factory.stores['b']!.data, isEmpty);
+      verify(
+        () => logger.error(
+          any(that: contains('the a store')),
+          error: any(named: 'error'),
+          stackTrace: any(named: 'stackTrace'),
+        ),
+      ).called(1);
+    });
+
     test('a failing secure storage is reported', () async {
-      secure.failing = true;
+      secure.clearFailure = const Some(StorageFailure.unavailable());
       expect(
         await eraser().erase(),
         left<ErasureFailure, Unit>(const ErasureFailure.incomplete()),

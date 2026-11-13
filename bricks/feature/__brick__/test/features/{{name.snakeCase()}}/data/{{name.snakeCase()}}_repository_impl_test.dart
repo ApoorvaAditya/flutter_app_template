@@ -28,7 +28,9 @@ void main() {
   });
 
   test('returns None when nothing is stored', () async {
-    when(() => dataSource.get{{name.pascalCase()}}(id)).thenAnswer((_) async => const None());
+    when(
+      () => dataSource.get{{name.pascalCase()}}(id),
+    ).thenAnswer((_) async => right(const None()));
     expect(
       await repository.get{{name.pascalCase()}}(),
       right<{{name.pascalCase()}}Failure, Option<{{name.pascalCase()}}>>(const None()),
@@ -38,7 +40,9 @@ void main() {
   test('returns the stored value', () async {
     when(
       () => dataSource.get{{name.pascalCase()}}(id),
-    ).thenAnswer((_) async => Some({{name.pascalCase()}}Model(id: id, title: 'hi')));
+    ).thenAnswer(
+      (_) async => right(Some({{name.pascalCase()}}Model(id: id, title: 'hi'))),
+    );
     expect(
       await repository.get{{name.pascalCase()}}(),
       right<{{name.pascalCase()}}Failure, Option<{{name.pascalCase()}}>>(Some({{name.camelCase()}}Of('hi'))),
@@ -48,16 +52,22 @@ void main() {
   test('invalid stored data is corruptedData', () async {
     when(
       () => dataSource.get{{name.pascalCase()}}(id),
-    ).thenAnswer((_) async => Some({{name.pascalCase()}}Model(id: id, title: '  ')));
+    ).thenAnswer(
+      (_) async => right(Some({{name.pascalCase()}}Model(id: id, title: '  '))),
+    );
     expect(
       await repository.get{{name.pascalCase()}}(),
       left<{{name.pascalCase()}}Failure, Option<{{name.pascalCase()}}>>(const {{name.pascalCase()}}Failure.corruptedData()),
     );
   });
 
-  test('errors become storage failures', () async {
-    when(() => dataSource.get{{name.pascalCase()}}(any())).thenThrow(Exception('disk'));
-    when(() => dataSource.save{{name.pascalCase()}}(any())).thenThrow(Exception('disk'));
+  test('storage failures are mapped, never thrown', () async {
+    when(
+      () => dataSource.get{{name.pascalCase()}}(any()),
+    ).thenAnswer((_) async => left(const StorageFailure.unavailable()));
+    when(
+      () => dataSource.save{{name.pascalCase()}}(any()),
+    ).thenAnswer((_) async => left(const StorageFailure.unavailable()));
     expect(
       await repository.get{{name.pascalCase()}}(),
       left<{{name.pascalCase()}}Failure, Option<{{name.pascalCase()}}>>(const {{name.pascalCase()}}Failure.storage()),
@@ -65,6 +75,24 @@ void main() {
     expect(
       await repository.save{{name.pascalCase()}}({{name.camelCase()}}Of('hi')),
       left<{{name.pascalCase()}}Failure, Unit>(const {{name.pascalCase()}}Failure.storage()),
+    );
+
+    when(
+      () => dataSource.get{{name.pascalCase()}}(any()),
+    ).thenAnswer((_) async => left(const StorageFailure.corrupted()));
+    expect(
+      await repository.get{{name.pascalCase()}}(),
+      left<{{name.pascalCase()}}Failure, Option<{{name.pascalCase()}}>>(const {{name.pascalCase()}}Failure.corruptedData()),
+    );
+  });
+
+  test('a successful save passes through', () async {
+    when(
+      () => dataSource.save{{name.pascalCase()}}(any()),
+    ).thenAnswer((_) async => right(unit));
+    expect(
+      await repository.save{{name.pascalCase()}}({{name.camelCase()}}Of('hi')),
+      right<{{name.pascalCase()}}Failure, Unit>(unit),
     );
   });
 }

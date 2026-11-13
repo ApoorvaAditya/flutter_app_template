@@ -56,6 +56,7 @@ enum DeletionResult {
 /// (REST endpoint, Supabase, Firebase, ...). Never throws.
 abstract interface class RemoteAccountDeleter {
   /// Asks the server to delete the signed-in user's account and its data.
+  @useResult
   Future<Either<DeletionFailure, Unit>> deleteRemoteAccount();
 }
 
@@ -66,8 +67,19 @@ abstract interface class RemoteAccountDeleter {
 /// erasing local data (tokens) first would leave an account that can no
 /// longer be deleted. If the server step fails, nothing local is touched and
 /// the user can retry.
-@lazySingleton
-final class AccountDeletionFlow {
+abstract interface class AccountDeletionFlow {
+  /// Deletes the account after [confirmation] (taking it as an argument means
+  /// the confirmation step cannot be skipped).
+  @useResult
+  Future<Either<DeletionFailure, DeletionResult>> delete(
+    DeletionConfirmation confirmation,
+  );
+}
+
+/// [AccountDeletionFlow] over a [RemoteAccountDeleter] and a
+/// [LocalDataEraser].
+@LazySingleton(as: AccountDeletionFlow)
+final class DefaultAccountDeletionFlow implements AccountDeletionFlow {
   /// Creates the flow.
   const new(this._remote, this._local, this._logger);
 
@@ -75,8 +87,7 @@ final class AccountDeletionFlow {
   final LocalDataEraser _local;
   final AppLogger _logger;
 
-  /// Deletes the account after [confirmation] (taking it as an argument means
-  /// the confirmation step cannot be skipped).
+  @override
   Future<Either<DeletionFailure, DeletionResult>> delete(
     DeletionConfirmation confirmation,
   ) async {

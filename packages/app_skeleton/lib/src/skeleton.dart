@@ -1,4 +1,5 @@
 import 'package:app_skeleton/src/skeleton_label.dart';
+import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// A loading placeholder: [child] (built from [SkeletonBone]s in the shape of
@@ -10,7 +11,7 @@ import 'package:material_ui/material_ui.dart';
 ///   still.
 /// - Colours come from the theme's colour scheme, so it fits light, dark and
 ///   high-contrast themes.
-class Skeleton extends StatefulWidget {
+class Skeleton extends HookWidget {
   /// Creates a skeleton around [child].
   const new({required this.label, required this.child, super.key});
 
@@ -21,56 +22,49 @@ class Skeleton extends StatefulWidget {
   final Widget child;
 
   @override
-  State<Skeleton> createState() => _SkeletonState();
-}
-
-class _SkeletonState extends State<Skeleton>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1500),
-  );
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
-      _controller.stop();
-    } else if (!_controller.isAnimating) {
-      _controller.repeat();
-    }
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final base = Color.lerp(scheme.surface, scheme.onSurface, 0.10)!;
-    final highlight = Color.lerp(scheme.surface, scheme.onSurface, 0.04)!;
+    final base = Color.alphaBlend(
+      scheme.onSurface.withValues(alpha: 0.10),
+      scheme.surface,
+    );
+    final highlight = Color.alphaBlend(
+      scheme.onSurface.withValues(alpha: 0.04),
+      scheme.surface,
+    );
     final still = MediaQuery.disableAnimationsOf(context);
+
+    // The controller is created and disposed by the hook; the effect runs or
+    // stops the sweep as the reduced-motion setting changes.
+    final controller = useAnimationController(
+      duration: const Duration(milliseconds: 1500),
+    );
+    useEffect(() {
+      if (still) {
+        controller.stop();
+      } else {
+        controller.repeat();
+      }
+      return null;
+    }, [still]);
 
     return Semantics(
       container: true,
-      label: widget.label.value,
+      label: label.value,
       child: ExcludeSemantics(
         child: _SkeletonColor(
           color: base,
           child: still
-              ? widget.child
+              ? child
               : AnimatedBuilder(
-                  animation: _controller,
-                  child: widget.child,
+                  animation: controller,
+                  child: child,
                   builder: (context, child) => ShaderMask(
                     blendMode: BlendMode.srcATop,
                     shaderCallback: (bounds) => LinearGradient(
                       colors: [base, highlight, base],
                       stops: const [0.35, 0.5, 0.65],
-                      transform: _Sweep(_controller.value),
+                      transform: _Sweep(controller.value),
                     ).createShader(bounds),
                     child: child,
                   ),

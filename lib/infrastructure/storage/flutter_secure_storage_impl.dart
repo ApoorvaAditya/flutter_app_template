@@ -31,17 +31,32 @@ final class FlutterSecureStorageImpl implements SecureStorage {
 
   final FlutterSecureStorage _storage;
 
-  @override
-  Future<Option<String>> read(String key) async =>
-      Option.fromNullable(await _storage.read(key: key));
+  Future<Either<StorageFailure, T>> _guard<T>(Future<T> Function() run) =>
+      TaskEither<StorageFailure, T>.tryCatch(
+        run,
+        (_, _) => const StorageFailure.unavailable(),
+      ).run();
 
   @override
-  Future<void> write(String key, String value) =>
-      _storage.write(key: key, value: value);
+  Future<Either<StorageFailure, Option<String>>> read(String key) =>
+      _guard(() async => Option.fromNullable(await _storage.read(key: key)));
 
   @override
-  Future<void> delete(String key) => _storage.delete(key: key);
+  Future<Either<StorageFailure, Unit>> write(String key, String value) =>
+      _guard(() async {
+        await _storage.write(key: key, value: value);
+        return unit;
+      });
 
   @override
-  Future<void> clear() => _storage.deleteAll();
+  Future<Either<StorageFailure, Unit>> delete(String key) => _guard(() async {
+    await _storage.delete(key: key);
+    return unit;
+  });
+
+  @override
+  Future<Either<StorageFailure, Unit>> clear() => _guard(() async {
+    await _storage.deleteAll();
+    return unit;
+  });
 }

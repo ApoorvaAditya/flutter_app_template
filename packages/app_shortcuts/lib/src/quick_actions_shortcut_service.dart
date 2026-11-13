@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:app_shortcuts/src/shortcut_failure.dart';
 import 'package:app_shortcuts/src/shortcut_service.dart';
 import 'package:app_shortcuts/src/shortcut_types.dart';
 import 'package:fpdart/fpdart.dart';
@@ -27,6 +28,7 @@ final class QuickActionsShortcutService implements ShortcutService {
   static Future<QuickActionsShortcutService> startWith(
     QuickActions quickActions,
   ) async {
+    // ignore: close_sinks, activations live as long as the app (the service is an app-lifetime singleton).
     final controller = StreamController<ShortcutId>();
     try {
       await quickActions.initialize(
@@ -49,16 +51,17 @@ final class QuickActionsShortcutService implements ShortcutService {
   Stream<ShortcutId> get activations => _controller.stream;
 
   @override
-  Future<void> setShortcuts(ShortcutSet shortcuts) async {
-    final plugin = _quickActions.toNullable();
-    if (plugin == null) return;
-    try {
+  Future<Either<ShortcutFailure, Unit>> setShortcuts(
+    ShortcutSet shortcuts,
+  ) => _quickActions.match(
+    // A platform without shortcuts has nothing to publish to: not a failure.
+    () async => right(unit),
+    (plugin) => TaskEither<ShortcutFailure, Unit>.tryCatch(() async {
       await plugin.setShortcutItems([
         for (final s in shortcuts.shortcuts)
           ShortcutItem(type: s.id.value, localizedTitle: s.title),
       ]);
-    } on Object {
-      // Publishing shortcuts is best-effort.
-    }
-  }
+      return unit;
+    }, (_, _) => const ShortcutFailure.unavailable()).run(),
+  );
 }

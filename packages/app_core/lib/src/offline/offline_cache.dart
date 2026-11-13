@@ -1,9 +1,10 @@
 import 'dart:convert';
 
 import 'package:app_core/src/errors/value_failure.dart';
-import 'package:app_core/src/logging/app_logger.dart';
+import 'package:app_core/src/json/json_decode.dart';
 import 'package:app_core/src/storage/key_value_storage.dart';
 import 'package:app_core/src/storage/local_data_eraser.dart';
+import 'package:app_core/src/storage/storage_failure.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
@@ -37,110 +38,82 @@ abstract class CacheEntry with _$CacheEntry {
 }
 
 /// Saved copies of fetched data, for use when the network is not available.
-/// Never throws. It is also a [LocalDataEraser], so "delete my data" clears
-/// it too.
+/// Never throws: a copy that cannot be read or written is a [StorageFailure]
+/// (a corrupt copy is removed and reported as `StorageFailure.corrupted`).
+/// It is also a [LocalDataEraser], so "delete my data" clears it too.
 abstract interface class OfflineCache implements LocalDataEraser {
-  /// The saved copy for [key], if there is a readable one.
-  Future<Option<CacheEntry>> read(CacheKey key);
+  /// The saved copy for [key], if there is one (`None` when there is not).
+  @useResult
+  Future<Either<StorageFailure, Option<CacheEntry>>> read(CacheKey key);
 
-  /// Saves [entry] under [key]. A failure is logged, never thrown: not being
-  /// able to cache must not break a successful fetch.
-  Future<void> write(CacheKey key, CacheEntry entry);
+  /// Saves [entry] under [key].
+  @useResult
+  Future<Either<StorageFailure, Unit>> write(CacheKey key, CacheEntry entry);
 
   /// Forgets the copy for [key].
-  Future<void> remove(CacheKey key);
+  @useResult
+  Future<Either<StorageFailure, Unit>> remove(CacheKey key);
 
   /// Clears every saved copy ("clear offline data").
+  @useResult
   Future<Either<ErasureFailure, Unit>> clear();
 }
 
-/// [OfflineCache] kept in a [KeyValueStorage]. A copy that cannot be decoded
-/// counts as missing (and is removed).
+/// [OfflineCache] kept in a [KeyValueStorage].
 final class StorageOfflineCache implements OfflineCache {
   /// Stores copies in the given storage.
-  const new(this._storage, this._logger);
+  const new(this._storage);
 
   final KeyValueStorage _storage;
-  final AppLogger _logger;
 
   @override
-  Future<Option<CacheEntry>> read(CacheKey key) async {
-    try {
-      final raw = await _storage.read(key.value);
-      return await raw.match(() async => const None(), (text) async {
+  Future<Either<StorageFailure, Option<CacheEntry>>> read(CacheKey key) async {
+    final raw = await _storage.read(key.value);
+    switch (raw) {
+      case Left(:final value):
+        return left(value);
+      case Right(value: None()):
+        return right(const None());
+      case Right(value: Some(value: final text)):
         final entry = _decode(text);
-        if (entry.isNone()) await _storage.delete(key.value);
-        return entry;
-      });
-    } on Object catch (error, stackTrace) {
-      _logger.error(
-        'Could not read an offline copy',
-        error: error,
-        stackTrace: stackTrace,
-      );
-      return const None();
+        if (entry.isSome()) return right(entry);
+        // A copy that cannot be understood is removed, and reported.
+        final removed = await _storage.delete(key.value);
+        return left(
+          removed.match(
+            (failure) => failure,
+            (_) => const StorageFailure.corrupted(),
+          ),
+        );
     }
   }
 
-  static Option<CacheEntry> _decode(String text) {
-    try {
-      final json = jsonDecode(text) as Map<String, dynamic>;
-      final payload = json['payload'];
-      final at = DateTime.tryParse('${json['at']}');
-      return payload is String && at != null
-          ? Some(CacheEntry(payload: payload, fetchedAt: at))
-          : const None();
-    } on Object {
-      return const None();
-    }
-  }
+  static Option<CacheEntry> _decode(String text) =>
+      decodeJsonObject(text).flatMap((json) {
+        final payload = json['payload'];
+        final at = DateTime.tryParse('${json['at']}');
+        return payload is String && at != null
+            ? Some(CacheEntry(payload: payload, fetchedAt: at))
+            : const None();
+      });
 
   @override
-  Future<void> write(CacheKey key, CacheEntry entry) async {
-    try {
-      await _storage.write(
+  Future<Either<StorageFailure, Unit>> write(CacheKey key, CacheEntry entry) =>
+      _storage.write(
         key.value,
         jsonEncode({
           'payload': entry.payload,
           'at': entry.fetchedAt.toIso8601String(),
         }),
       );
-    } on Object catch (error, stackTrace) {
-      _logger.error(
-        'Could not save an offline copy',
-        error: error,
-        stackTrace: stackTrace,
-      );
-    }
-  }
 
   @override
-  Future<void> remove(CacheKey key) async {
-    try {
-      await _storage.delete(key.value);
-    } on Object catch (error, stackTrace) {
-      _logger.error(
-        'Could not remove an offline copy',
-        error: error,
-        stackTrace: stackTrace,
-      );
-    }
-  }
+  Future<Either<StorageFailure, Unit>> remove(CacheKey key) =>
+      _storage.delete(key.value);
 
   @override
-  Future<Either<ErasureFailure, Unit>> clear() async {
-    try {
-      await _storage.clear();
-      return right(unit);
-    } on Object catch (error, stackTrace) {
-      _logger.error(
-        'Could not clear the offline copies',
-        error: error,
-        stackTrace: stackTrace,
-      );
-      return left(const ErasureFailure.incomplete());
-    }
-  }
+  Future<Either<ErasureFailure, Unit>> clear() async => (await _storage.clear())
+      .mapLeft((_) => const ErasureFailure.incomplete());
 
   @override
   Future<Either<ErasureFailure, Unit>> erase() => clear();

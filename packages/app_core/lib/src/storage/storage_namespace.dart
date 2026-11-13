@@ -1,11 +1,15 @@
 import 'package:app_core/src/storage/key_value_storage.dart';
+import 'package:app_core/src/storage/storage_failure.dart';
+import 'package:fpdart/fpdart.dart';
 
 /// Upgrades one store's data by exactly one schema version.
 ///
 /// Must be **idempotent** (it can run again if a later step or the version
 /// write fails) and must cope with an empty store (a fresh install runs every
 /// migration on nothing).
-typedef StorageMigration = Future<void> Function(KeyValueStorage storage);
+typedef StorageMigration = Future<Either<StorageFailure, Unit>> Function(
+  KeyValueStorage storage,
+);
 
 /// Identifies one isolated `KeyValueStorage` and how its data evolves.
 ///

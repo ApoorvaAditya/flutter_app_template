@@ -14,7 +14,7 @@ coding agents). This page is the quick start.
 | Area | What you get |
 |------|--------------|
 | Architecture | DDD layers per feature (domain, application, data, presentation), `Either`/`Option` errors, validated value objects, freezed unions, exhaustive `switch`es |
-| State, routing, DI | bloc, `go_router` with typed routes (`go_router_builder`), `get_it` + `injectable` |
+| State, routing, DI | bloc, `flutter_hooks` (no hand-disposed controllers), `go_router` with typed routes (`go_router_builder`), `get_it` + `injectable` |
 | Network | `dio` + `retrofit`, `guardNetwork` mapping every failure to a value, connectivity, auth-token interface |
 | Storage | Hive (`hive_ce`) behind interfaces, one versioned store per feature with migrations; secrets in secure storage |
 | Config | `config/<env>.json` validated at startup, native flavors (Android, iOS, macOS) |
@@ -23,7 +23,7 @@ coding agents). This page is the quick start.
 | Reference features | `counter` (local data), `settings` (theme, language, clear offline data), `posts` (remote data with an offline fallback to the last saved copy) |
 | Tests | Unit, bloc, widget, accessibility, goldens, headless end-to-end; **100% line coverage enforced** |
 | Tooling | Mason brick for new features, app rename script, release build script, flavor and icon generators |
-| Optional packages | Eighteen opt-in packages in `packages/` (below) |
+| Optional packages | Twenty-three opt-in packages in `packages/` (below) |
 
 ## Getting started
 
@@ -102,6 +102,11 @@ into. Each has its own README with native setup.
 | [`app_privacy`](packages/app_privacy) | Consent (defaults to no) and account deletion flow |
 | [`app_responsive`](packages/app_responsive) | Window size classes, fold-aware two-pane, adaptive navigation |
 | [`app_purchases`](packages/app_purchases) | In-app purchases and subscriptions with server verification |
+| [`app_ads`](packages/app_ads) | AdMob ads (all formats), personalised or not, with children settings |
+| [`app_auth`](packages/app_auth) | Backend-independent authentication interface |
+| [`app_supabase`](packages/app_supabase) | Supabase adapters: auth and push-token storage (swap it for another backend) |
+| [`app_push`](packages/app_push) | Backend-independent push notifications and token registration |
+| [`app_push_fcm`](packages/app_push_fcm) | FCM/APNs delivery for `app_push` |
 | [`app_notifications`](packages/app_notifications) | Local notifications |
 
 `packages/app_core` is the shared kernel (not optional). To opt in: add the

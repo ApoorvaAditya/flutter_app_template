@@ -30,16 +30,53 @@ void main() {
 
     test('reads and decodes the settings document', () async {
       when(() => storage.read(SettingsLocalDataSourceImpl.key)).thenAnswer(
-        (_) async => const Some('{"theme":"dark","languageCode":"es"}'),
+        (_) async => right(const Some('{"theme":"dark","languageCode":"es"}')),
       );
       expect(
         await dataSource.getSettings(),
-        const Some(SettingsModel(theme: 'dark', languageCode: 'es')),
+        right<StorageFailure, Option<SettingsModel>>(
+          const Some(SettingsModel(theme: 'dark', languageCode: 'es')),
+        ),
+      );
+    });
+
+    test('nothing stored is None', () async {
+      when(() => storage.read(any()))
+          .thenAnswer((_) async => right(const None()));
+      expect(
+        await dataSource.getSettings(),
+        right<StorageFailure, Option<SettingsModel>>(const None()),
+      );
+    });
+
+    test('an unreadable document is corrupted', () async {
+      for (final raw in ['nope', '[]', '{"theme":1}', '{}']) {
+        when(() => storage.read(any()))
+            .thenAnswer((_) async => right(Some(raw)));
+        expect(
+          await dataSource.getSettings(),
+          left<StorageFailure, Option<SettingsModel>>(
+            const StorageFailure.corrupted(),
+          ),
+          reason: raw,
+        );
+      }
+    });
+
+    test('a storage failure is passed on', () async {
+      when(() => storage.read(any()))
+          .thenAnswer((_) async => left(const StorageFailure.unavailable()));
+      expect(
+        await dataSource.getSettings(),
+        left<StorageFailure, Option<SettingsModel>>(
+          const StorageFailure.unavailable(),
+        ),
       );
     });
 
     test('writes the settings document as JSON', () async {
-      when(() => storage.write(any(), any())).thenAnswer((_) async {});
+      when(() => storage.write(any(), any()))
+          .thenAnswer((_) async => right(unit));
       await dataSource.saveSettings(const SettingsModel(theme: 'light'));
       verify(
         () => storage.write(
@@ -63,7 +100,7 @@ void main() {
 
     test('returns defaults when nothing is stored', () async {
       when(() => dataSource.getSettings())
-          .thenAnswer((_) async => const None());
+          .thenAnswer((_) async => right(const None()));
       expect(
         await repository.getSettings(),
         right<SettingsFailure, AppSettings>(AppSettings.defaults),
@@ -73,7 +110,7 @@ void main() {
     test('returns stored settings', () async {
       when(() => dataSource.getSettings()).thenAnswer(
         (_) async =>
-            const Some(SettingsModel(theme: 'dark', languageCode: 'es')),
+            right(const Some(SettingsModel(theme: 'dark', languageCode: 'es'))),
       );
       expect(
         await repository.getSettings(),
@@ -83,18 +120,10 @@ void main() {
       );
     });
 
-    test('invalid or unreadable data is corruptedData', () async {
-      when(() => dataSource.getSettings())
-          .thenAnswer((_) async => const Some(SettingsModel(theme: 'neon')));
-      expect(
-        await repository.getSettings(),
-        left<SettingsFailure, AppSettings>(
-          const SettingsFailure.corruptedData(),
-        ),
+    test('invalid data is corruptedData', () async {
+      when(() => dataSource.getSettings()).thenAnswer(
+        (_) async => right(const Some(SettingsModel(theme: 'neon'))),
       );
-
-      when(() => dataSource.getSettings())
-          .thenThrow(const FormatException('bad'));
       expect(
         await repository.getSettings(),
         left<SettingsFailure, AppSettings>(
@@ -103,17 +132,37 @@ void main() {
       );
     });
 
-    test('other errors are storage failures', () async {
-      when(() => dataSource.getSettings()).thenThrow(Exception('disk'));
+    test('storage failures are mapped', () async {
+      when(() => dataSource.getSettings())
+          .thenAnswer((_) async => left(const StorageFailure.corrupted()));
+      expect(
+        await repository.getSettings(),
+        left<SettingsFailure, AppSettings>(
+          const SettingsFailure.corruptedData(),
+        ),
+      );
+
+      when(() => dataSource.getSettings())
+          .thenAnswer((_) async => left(const StorageFailure.unavailable()));
       expect(
         await repository.getSettings(),
         left<SettingsFailure, AppSettings>(const SettingsFailure.storage()),
       );
 
-      when(() => dataSource.saveSettings(any())).thenThrow(Exception('disk'));
+      when(() => dataSource.saveSettings(any()))
+          .thenAnswer((_) async => left(const StorageFailure.unavailable()));
       expect(
         await repository.saveSettings(AppSettings.defaults),
         left<SettingsFailure, Unit>(const SettingsFailure.storage()),
+      );
+    });
+
+    test('saving passes the data source result on', () async {
+      when(() => dataSource.saveSettings(any()))
+          .thenAnswer((_) async => right(unit));
+      expect(
+        await repository.saveSettings(AppSettings.defaults),
+        right<SettingsFailure, Unit>(unit),
       );
     });
   });

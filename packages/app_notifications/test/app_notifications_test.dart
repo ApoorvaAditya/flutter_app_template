@@ -1,6 +1,7 @@
 import 'package:app_notifications/app_notifications.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fpdart/fpdart.dart';
 import 'package:get_it/get_it.dart';
 import 'package:injectable/injectable.dart' show GetItHelper;
 import 'package:mocktail/mocktail.dart';
@@ -111,7 +112,7 @@ void main() {
         id(7),
         NotificationContent(title: text('Hello'), body: text('World')),
       );
-      expect(shown, isTrue);
+      expect(shown, right<NotificationFailure, Unit>(unit));
       final details =
           verify(
                 () => plugin.show(
@@ -163,41 +164,56 @@ void main() {
       await expectLater(service.taps.take(1), emits(id(9)));
     });
 
-    test('platform errors never escape; show reports false', () async {
-      when(
-        () => plugin.initialize(
-          settings: any(named: 'settings'),
-          onDidReceiveNotificationResponse: any(
-            named: 'onDidReceiveNotificationResponse',
+    test(
+      'platform errors never escape; every operation reports a failure',
+      () async {
+        when(
+          () => plugin.initialize(
+            settings: any(named: 'settings'),
+            onDidReceiveNotificationResponse: any(
+              named: 'onDidReceiveNotificationResponse',
+            ),
           ),
-        ),
-      ).thenThrow(StateError('unsupported'));
-      when(
-        () => plugin.show(
-          id: any(named: 'id'),
-          title: any(named: 'title'),
-          body: any(named: 'body'),
-          notificationDetails: any(named: 'notificationDetails'),
-        ),
-      ).thenThrow(StateError('boom'));
-      when(() => plugin.cancel(id: any(named: 'id')))
-          .thenThrow(StateError('boom'));
-      when(() => plugin.cancelAll()).thenThrow(StateError('boom'));
+        ).thenThrow(StateError('unsupported'));
+        when(
+          () => plugin.show(
+            id: any(named: 'id'),
+            title: any(named: 'title'),
+            body: any(named: 'body'),
+            notificationDetails: any(named: 'notificationDetails'),
+          ),
+        ).thenThrow(StateError('boom'));
+        when(() => plugin.cancel(id: any(named: 'id')))
+            .thenThrow(StateError('boom'));
+        when(() => plugin.cancelAll()).thenThrow(StateError('boom'));
 
-      final service = await LocalNotificationService.startWith(
-        plugin,
-        _Settings(),
-      );
-      expect(
-        await service.show(
-          id(1),
-          NotificationContent(title: text('a'), body: text('b')),
-        ),
-        isFalse,
-      );
-      await expectLater(service.cancel(id(1)), completes);
-      await expectLater(service.cancelAll(), completes);
-    });
+        final service = await LocalNotificationService.startWith(
+          plugin,
+          _Settings(),
+        );
+        expect(
+          await service.show(
+            id(1),
+            NotificationContent(title: text('a'), body: text('b')),
+          ),
+          left<NotificationFailure, Unit>(
+            const NotificationFailure.unavailable(),
+          ),
+        );
+        expect(
+          await service.cancel(id(1)),
+          left<NotificationFailure, Unit>(
+            const NotificationFailure.unavailable(),
+          ),
+        );
+        expect(
+          await service.cancelAll(),
+          left<NotificationFailure, Unit>(
+            const NotificationFailure.unavailable(),
+          ),
+        );
+      },
+    );
   });
 
   test('opt-in registers the service once settings exist', () async {

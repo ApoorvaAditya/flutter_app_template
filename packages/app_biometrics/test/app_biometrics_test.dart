@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:app_biometrics/app_biometrics.dart';
 import 'package:app_core/app_core.dart';
+import 'package:app_core/testing.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart' hide State;
 import 'package:get_it/get_it.dart';
@@ -12,34 +13,6 @@ import 'package:mocktail/mocktail.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 
 class _MockLogger extends Mock implements AppLogger;
-
-class _Storage implements KeyValueStorage {
-  final data = <String, String>{};
-  Exception? readError;
-  Exception? writeError;
-  Exception? deleteError;
-
-  @override
-  Future<Option<String>> read(String key) async {
-    if (readError != null) throw readError!;
-    return Option.fromNullable(data[key]);
-  }
-
-  @override
-  Future<void> write(String key, String value) async {
-    if (writeError != null) throw writeError!;
-    data[key] = value;
-  }
-
-  @override
-  Future<void> delete(String key) async {
-    if (deleteError != null) throw deleteError!;
-    data.remove(key);
-  }
-
-  @override
-  Future<void> clear() async => data.clear();
-}
 
 class _Lifecycle implements AppLifecycle {
   final controller = StreamController<AppLifecycleStatus>.broadcast();
@@ -210,14 +183,14 @@ void main() {
   });
 
   group('BiometricAppLock', () {
-    late _Storage storage;
+    late FakeStorage storage;
     late _FakeAuthenticator auth;
     late _Lifecycle lifecycle;
     late _MockLogger logger;
     late DateTime clock;
 
     setUp(() {
-      storage = _Storage();
+      storage = FakeStorage();
       auth = _FakeAuthenticator();
       lifecycle = _Lifecycle();
       logger = _MockLogger();
@@ -256,7 +229,7 @@ void main() {
     });
 
     test('an unreadable setting is treated as off, and logged', () async {
-      storage.readError = Exception('disk');
+      storage.readFailure = const Some(StorageFailure.unavailable());
       final lock = await start();
       expect(lock.state, const AppLockState.disabled());
       verify(
@@ -314,7 +287,7 @@ void main() {
     });
 
     test('a failing save leaves the lock off', () async {
-      storage.writeError = Exception('disk');
+      storage.writeFailure = const Some(StorageFailure.unavailable());
       final lock = await start();
       expect(
         await lock.enable(reason()),
@@ -348,7 +321,7 @@ void main() {
 
     test('a failing delete keeps the lock on', () async {
       storage.data['enabled'] = 'true';
-      storage.deleteError = Exception('disk');
+      storage.deleteFailure = const Some(StorageFailure.unavailable());
       final lock = await start();
       expect(
         await lock.disable(reason()),
@@ -448,13 +421,13 @@ void main() {
   });
 
   group('AppLockGate', () {
-    late _Storage storage;
+    late FakeStorage storage;
     late _FakeAuthenticator auth;
     late _Lifecycle lifecycle;
     late AppLockTexts texts;
 
     setUp(() {
-      storage = _Storage()..data['enabled'] = 'true';
+      storage = FakeStorage()..data['enabled'] = 'true';
       auth = _FakeAuthenticator();
       lifecycle = _Lifecycle();
       texts = AppLockTexts.create(
@@ -579,7 +552,7 @@ void main() {
 
   test('opt-in registers storage and the lock', () async {
     initBiometricsPackage();
-    final storage = _Storage();
+    final storage = FakeStorage();
     final getIt = GetIt.asNewInstance()
       ..registerSingleton<KeyValueStorageFactory>(_Factory(storage))
       ..registerSingleton<AppLifecycle>(_Lifecycle())

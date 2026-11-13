@@ -1,25 +1,28 @@
+import 'package:app_core/src/storage/storage_failure.dart';
 import 'package:fpdart/fpdart.dart';
+import 'package:meta/meta.dart';
 
 /// Encrypted key-value storage for secrets (tokens, credentials, keys).
 ///
 /// Backed by the platform keystore (Keychain, Android Keystore, ...).
-/// Use [KeyValueStorage] for everything that is not secret: secure storage is
+/// Use `KeyValueStorage` for everything that is not secret: secure storage is
 /// slower and some platforms limit its size.
 ///
-/// Implementations may throw on I/O errors; repositories are the boundary
-/// that catches and maps them to failures.
-///
-/// [KeyValueStorage]: package:app_core/src/storage/key_value_storage.dart
+/// Never throws: a keychain that cannot be reached is a [StorageFailure].
 abstract interface class SecureStorage {
   /// The secret stored under [key], or `None` when absent.
-  Future<Option<String>> read(String key);
+  @useResult
+  Future<Either<StorageFailure, Option<String>>> read(String key);
 
   /// Stores [value] under [key], replacing any previous value.
-  Future<void> write(String key, String value);
+  @useResult
+  Future<Either<StorageFailure, Unit>> write(String key, String value);
 
-  /// Removes [key]. Does nothing when it is absent.
-  Future<void> delete(String key);
+  /// Removes [key]. Succeeds when it is absent.
+  @useResult
+  Future<Either<StorageFailure, Unit>> delete(String key);
 
   /// Removes every secret stored by the app (e.g. on sign-out).
-  Future<void> clear();
+  @useResult
+  Future<Either<StorageFailure, Unit>> clear();
 }

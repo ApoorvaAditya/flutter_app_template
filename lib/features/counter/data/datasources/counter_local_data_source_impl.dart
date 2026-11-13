@@ -18,12 +18,20 @@ final class CounterLocalDataSourceImpl implements CounterLocalDataSource {
   final KeyValueStorage _storage;
 
   @override
-  Future<Option<CounterModel>> getCounter(String id) async =>
-      (await _storage.read(id)).map(
-        (raw) => CounterModel.fromJson(jsonDecode(raw) as Map<String, dynamic>),
-      );
+  Future<Either<StorageFailure, Option<CounterModel>>> getCounter(
+    String id,
+  ) async => (await _storage.read(id)).flatMap(
+    (stored) => switch (stored) {
+      None() => right(const None()),
+      Some(value: final raw) =>
+        decodeJsonModel(raw, CounterModel.fromJson).match(
+          () => left(const StorageFailure.corrupted()),
+          (model) => right(Some(model)),
+        ),
+    },
+  );
 
   @override
-  Future<void> saveCounter(CounterModel model) =>
+  Future<Either<StorageFailure, Unit>> saveCounter(CounterModel model) =>
       _storage.write(model.id, jsonEncode(model.toJson()));
 }

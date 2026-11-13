@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:app_core/app_core.dart';
+import 'package:app_core/testing.dart';
 import 'package:app_privacy/app_privacy.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:get_it/get_it.dart';
@@ -9,30 +10,6 @@ import 'package:mocktail/mocktail.dart';
 import 'package:test/test.dart';
 
 class _MockLogger extends Mock implements AppLogger;
-
-class _Storage implements KeyValueStorage {
-  final data = <String, String>{};
-  Exception? readError;
-  Exception? writeError;
-
-  @override
-  Future<Option<String>> read(String key) async {
-    if (readError != null) throw readError!;
-    return Option.fromNullable(data[key]);
-  }
-
-  @override
-  Future<void> write(String key, String value) async {
-    if (writeError != null) throw writeError!;
-    data[key] = value;
-  }
-
-  @override
-  Future<void> delete(String key) async => data.remove(key);
-
-  @override
-  Future<void> clear() async => data.clear();
-}
 
 class _Remote implements RemoteAccountDeleter {
   Either<DeletionFailure, Unit> result = right(unit);
@@ -58,7 +35,8 @@ class _Local implements LocalDataEraser {
 
 class _Factory implements KeyValueStorageFactory {
   @override
-  Future<KeyValueStorage> open(StorageNamespace namespace) async => _Storage();
+  Future<KeyValueStorage> open(StorageNamespace namespace) async =>
+      FakeStorage();
 }
 
 const String _t = '2025-01-01T00:00:00Z';
@@ -160,12 +138,12 @@ void main() {
   });
 
   group('StoredConsentService', () {
-    late _Storage storage;
+    late FakeStorage storage;
     late _MockLogger logger;
     late DateTime clock;
 
     setUp(() {
-      storage = _Storage();
+      storage = FakeStorage();
       logger = _MockLogger();
       clock = DateTime.utc(2025, 3);
     });
@@ -244,7 +222,7 @@ void main() {
 
     test('a failing save changes nothing', () async {
       final service = await start();
-      storage.writeError = Exception('disk');
+      storage.writeFailure = const Some(StorageFailure.unavailable());
       expect(
         await service.record({ConsentPurpose.analytics: true}),
         left<ConsentFailure, Unit>(const ConsentFailure.storage()),
@@ -276,7 +254,7 @@ void main() {
     });
 
     test('an unreadable store counts as not asked, and is logged', () async {
-      storage.readError = Exception('disk');
+      storage.readFailure = const Some(StorageFailure.unavailable());
       final service = await start();
       expect(service.snapshot.allows(ConsentPurpose.analytics), isFalse);
       verify(
@@ -343,7 +321,8 @@ void main() {
     late _Local local;
     late _MockLogger logger;
 
-    AccountDeletionFlow flow() => AccountDeletionFlow(remote, local, logger);
+    AccountDeletionFlow flow() =>
+        DefaultAccountDeletionFlow(remote, local, logger);
 
     setUp(() {
       remote = _Remote();
@@ -405,7 +384,7 @@ void main() {
       ..registerSingleton<ConsentPolicy>(policy());
     await AppPrivacyPackageModule().init(GetItHelper(getIt));
     expect(getIt<ConsentService>(), isA<StoredConsentService>());
-    expect(getIt<AccountDeletionFlow>(), isA<AccountDeletionFlow>());
+    expect(getIt<AccountDeletionFlow>(), isA<DefaultAccountDeletionFlow>());
     await getIt.reset();
   });
 }

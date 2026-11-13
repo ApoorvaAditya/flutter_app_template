@@ -60,16 +60,11 @@ final class StorePurchaseService implements PurchaseService {
     KeyValueStorage storage,
     AppLogger logger,
   ) async {
-    var owned = Entitlements.none;
-    try {
-      owned = (await storage.read(_key)).match(() => owned, _decode);
-    } on Object catch (error, stackTrace) {
-      logger.error(
-        'Could not read the saved purchases',
-        error: error,
-        stackTrace: stackTrace,
-      );
-    }
+    final read = await storage.read(_key);
+    if (read.isLeft()) logger.error('Could not read the saved purchases');
+    final owned = read
+        .getOrElse((_) => const None())
+        .match(() => Entitlements.none, _decode);
     final service = StorePurchaseService._(
       store,
       catalog,
@@ -114,26 +109,22 @@ final class StorePurchaseService implements PurchaseService {
   @override
   Stream<PurchaseEvent> get events => _events.stream;
 
-  static Entitlements _decode(String raw) {
-    try {
-      final json = jsonDecode(raw) as Map<String, dynamic>;
-      final purchases = <VerifiedPurchase>[];
-      for (final entry in json.entries) {
-        final id = ProductId.create(entry.key).toOption();
-        final value = entry.value;
-        if (id.isNone() || value is! Map<String, dynamic>) continue;
-        _expiryOf(value['expiresAt']).match(
-          () {},
-          (expiresAt) => purchases.add(
-            VerifiedPurchase(product: id.toNullable()!, expiresAt: expiresAt),
-          ),
-        );
-      }
-      return Entitlements.fromVerified(purchases);
-    } on Object {
-      return Entitlements.none;
-    }
-  }
+  static Entitlements _decode(String raw) =>
+      decodeJsonObject(raw).match(() => Entitlements.none, (json) {
+        final purchases = <VerifiedPurchase>[];
+        for (final entry in json.entries) {
+          final id = ProductId.create(entry.key).toOption();
+          final value = entry.value;
+          if (value is! Map<String, dynamic>) continue;
+          final expiry = _expiryOf(value['expiresAt']);
+          if (id is Some<ProductId> && expiry is Some<Option<DateTime>>) {
+            purchases.add(
+              VerifiedPurchase(product: id.value, expiresAt: expiry.value),
+            );
+          }
+        }
+        return Entitlements.fromVerified(purchases);
+      });
 
   /// `Some(None)` for "never expires", `Some(Some(date))` for a readable
   /// date, `None` for anything else (the entry is skipped).
@@ -267,8 +258,11 @@ final class StorePurchaseService implements PurchaseService {
     PurchaseDetails purchase,
     Option<ProductId> id,
   ) async {
-    final product = id.flatMap(_catalog.find);
-    if (product.isNone()) {
+    final catalogProduct = switch (id.flatMap(_catalog.find)) {
+      Some(:final value) => value,
+      None() => null,
+    };
+    if (catalogProduct == null) {
       // Not something this app sells: never grant, but do not loop on it.
       _events.add(
         const PurchaseEvent.failed(PurchaseFailure.productNotFound()),
@@ -276,7 +270,6 @@ final class StorePurchaseService implements PurchaseService {
       await _finish(purchase);
       return;
     }
-    final catalogProduct = product.toNullable()!;
     final proof = PurchaseProof.fromStore(
       product: catalogProduct.id,
       serverData: purchase.verificationData.serverVerificationData,
@@ -310,15 +303,9 @@ final class StorePurchaseService implements PurchaseService {
 
   Future<void> _grant(VerifiedPurchase verified) async {
     _entitlements = _entitlements.grant(verified);
-    try {
-      await _storage.write(_key, _encode(_entitlements));
-    } on Object catch (error, stackTrace) {
+    if ((await _storage.write(_key, _encode(_entitlements))).isLeft()) {
       // Owned for this session; the store restores it next time.
-      _logger.error(
-        'Could not save the purchase',
-        error: error,
-        stackTrace: stackTrace,
-      );
+      _logger.error('Could not save the purchase');
     }
     _changes.add(_entitlements);
   }

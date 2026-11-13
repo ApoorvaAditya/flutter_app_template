@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:app_core/app_core.dart';
+import 'package:app_core/testing.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
@@ -90,16 +91,17 @@ void main() {
 
   group('PostsRepositoryImpl', () {
     late _MockRemote remote;
-    late _MemoryStorage storage;
+    late FakeStorage storage;
     late PostsRepositoryImpl repository;
 
     setUp(() {
       remote = _MockRemote();
-      storage = _MemoryStorage();
+      storage = FakeStorage();
       repository = PostsRepositoryImpl(
         remote,
-        StorageOfflineCache(storage, _MockLogger()),
+        StorageOfflineCache(storage),
         OfflinePolicy.standard,
+        _MockLogger(),
       );
     });
 
@@ -227,21 +229,4 @@ void main() {
     final post = postOf(3, 'round trip');
     expect(PostDto.fromDomain(post).toDomain(), Some(post));
   });
-}
-
-class _MemoryStorage implements KeyValueStorage {
-  final data = <String, String>{};
-
-  @override
-  Future<Option<String>> read(String key) async =>
-      Option.fromNullable(data[key]);
-
-  @override
-  Future<void> write(String key, String value) async => data[key] = value;
-
-  @override
-  Future<void> delete(String key) async => data.remove(key);
-
-  @override
-  Future<void> clear() async => data.clear();
 }

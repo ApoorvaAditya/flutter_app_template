@@ -1,5 +1,6 @@
 import 'package:app_shortcuts/app_shortcuts.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fpdart/fpdart.dart';
 import 'package:get_it/get_it.dart';
 import 'package:injectable/injectable.dart' show GetItHelper;
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
@@ -110,8 +111,11 @@ void main() {
 
     test('publishes the shortcuts with their titles', () async {
       final service = await QuickActionsShortcutService.start();
-      await service.setShortcuts(
-        set([shortcut('a', 'Alpha'), shortcut('b', 'Beta')]),
+      expect(
+        await service.setShortcuts(
+          set([shortcut('a', 'Alpha'), shortcut('b', 'Beta')]),
+        ),
+        right<ShortcutFailure, Unit>(unit),
       );
       expect(platform.published!.map((i) => (i.type, i.localizedTitle)), [
         ('a', 'Alpha'),
@@ -124,19 +128,19 @@ void main() {
     test('is inert where the platform has no shortcuts', () async {
       platform.unsupported = true;
       final service = await QuickActionsShortcutService.start();
-      await expectLater(
-        service.setShortcuts(set([shortcut('a', 'Alpha')])),
-        completes,
+      expect(
+        await service.setShortcuts(set([shortcut('a', 'Alpha')])),
+        right<ShortcutFailure, Unit>(unit),
       );
       expect(platform.published, isNull);
     });
 
-    test('publishing failures never escape', () async {
+    test('publishing failures are returned, never thrown', () async {
       final service = await QuickActionsShortcutService.start();
       platform.publishFails = true;
-      await expectLater(
-        service.setShortcuts(set([shortcut('a', 'Alpha')])),
-        completes,
+      expect(
+        await service.setShortcuts(set([shortcut('a', 'Alpha')])),
+        left<ShortcutFailure, Unit>(const ShortcutFailure.unavailable()),
       );
     });
   });

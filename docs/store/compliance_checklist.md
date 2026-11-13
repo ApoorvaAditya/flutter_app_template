@@ -38,6 +38,22 @@ helps. Tick these per app; the template cannot know what your app collects.
 - [ ] **Families / children** programs have extra rules if the app targets
       children.
 
+## Ads (`app_ads`)
+- [ ] **Consent form** configured in AdMob (Privacy & messaging) for the EEA, UK
+      and Switzerland; a "Privacy settings" entry when
+      `AdsService.privacyOptionsRequired`.
+- [ ] **iOS tracking prompt** with `NSUserTrackingUsageDescription` only if you
+      request personalised ads; the App Privacy labels say whether you track.
+- [ ] **Children:** use `AdSettings.childDirected()` (or `underAgeOfConsent()`)
+      for any app or screen aimed at children, and meet the stores' children's
+      rules (Google Play Families policy, Apple Kids category, COPPA). Do not
+      mix personalised ads with children.
+- [ ] **Sensitive content:** pick a `maxRating` your audience can take.
+- [ ] **Ad SDK data** is declared in the privacy manifest and the Play Data
+      safety form.
+- [ ] **Never click your own live ads;** release builds must use
+      `AdEnvironment.production`, everything else test ads.
+
 ## Not covered by the template
 Legal text, age gating, regional rules (for example DMA, COPPA), ad
 consent frameworks (UMP/IAB TCF), and the content of your privacy policy.

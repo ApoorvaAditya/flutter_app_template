@@ -73,8 +73,7 @@ final class AppLinksDeepLinkService implements DeepLinkService {
           );
         })
         .map(accept)
-        .where((link) => link.isSome())
-        .map((link) => link.toNullable()!)
+        .expand((link) => [if (link case Some(:final value)) value])
         .asBroadcastStream();
 
     return AppLinksDeepLinkService._(initial, links);

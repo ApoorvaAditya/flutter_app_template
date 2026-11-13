@@ -20,13 +20,19 @@ final class SettingsLocalDataSourceImpl implements SettingsLocalDataSource {
   final KeyValueStorage _storage;
 
   @override
-  Future<Option<SettingsModel>> getSettings() async =>
-      (await _storage.read(key)).map(
-        (raw) =>
-            SettingsModel.fromJson(jsonDecode(raw) as Map<String, dynamic>),
+  Future<Either<StorageFailure, Option<SettingsModel>>> getSettings() async =>
+      (await _storage.read(key)).flatMap(
+        (stored) => switch (stored) {
+          None() => right(const None()),
+          Some(value: final raw) =>
+            decodeJsonModel(raw, SettingsModel.fromJson).match(
+              () => left(const StorageFailure.corrupted()),
+              (model) => right(Some(model)),
+            ),
+        },
       );
 
   @override
-  Future<void> saveSettings(SettingsModel model) =>
+  Future<Either<StorageFailure, Unit>> saveSettings(SettingsModel model) =>
       _storage.write(key, jsonEncode(model.toJson()));
 }

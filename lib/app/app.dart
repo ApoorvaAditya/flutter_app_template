@@ -1,6 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:flutter_native_splash/flutter_native_splash.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:template/app/app_router.dart';
 import 'package:template/di/injection.dart';
@@ -10,62 +10,54 @@ import 'package:template/l10n/l10n.dart';
 import 'package:template/theme/app_theme.dart';
 
 /// Root widget: app-wide settings, theme, localization and routing.
-class App extends StatefulWidget {
+class App extends HookWidget {
   /// Creates the app.
   const new({super.key});
 
   @override
-  State<App> createState() => _AppState();
-}
-
-class _AppState extends State<App> {
-  late final GoRouter _router = createAppRouter();
-
-  @override
-  void dispose() {
-    _router.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => BlocProvider(
-    create: (_) => getIt<SettingsBloc>()..add(const SettingsEvent.started()),
-    child: BlocListener<SettingsBloc, SettingsState>(
-      // The native splash stays up (see bootstrap) until settings are ready,
-      // so the first visible frame already has the user's theme and language.
-      listenWhen: (previous, current) => switch ((previous, current)) {
-        (SettingsInitial(), SettingsReady()) => true,
-        _ => false,
-      },
-      listener: (_, _) => FlutterNativeSplash.remove(),
-      child: BlocBuilder<SettingsBloc, SettingsState>(
-        // Failures are reported by the settings page; the app only rebuilds
-        // when the settings themselves change.
-        buildWhen: (previous, current) => switch ((previous, current)) {
-          (
-            SettingsReady(settings: final a),
-            SettingsReady(settings: final b),
-          ) =>
-            a != b,
-          _ => true,
+  Widget build(BuildContext context) {
+    // The router lives as long as the widget; hooks dispose it.
+    final router = useMemoized(createAppRouter);
+    useEffect(() => router.dispose, [router]);
+    return BlocProvider(
+      create: (_) => getIt<SettingsBloc>()..add(const SettingsEvent.started()),
+      child: BlocListener<SettingsBloc, SettingsState>(
+        // The native splash stays up (see bootstrap) until settings are ready,
+        // so the first visible frame already has the user's theme and language.
+        listenWhen: (previous, current) => switch ((previous, current)) {
+          (SettingsInitial(), SettingsReady()) => true,
+          _ => false,
         },
-        builder: (context, state) => switch (state) {
-          // Hidden behind the native splash; settings load in milliseconds.
-          SettingsInitial() => const SizedBox.shrink(),
-          SettingsReady(:final settings) => MaterialApp.router(
-            onGenerateTitle: (context) => context.l10n.appTitle,
-            theme: AppTheme.light(),
-            darkTheme: AppTheme.dark(),
-            highContrastTheme: AppTheme.highContrastLight(),
-            highContrastDarkTheme: AppTheme.highContrastDark(),
-            themeMode: settings.theme.themeMode,
-            locale: settings.locale.locale,
-            localizationsDelegates: appLocalizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
-            routerConfig: _router,
-          ),
-        },
+        listener: (_, _) => FlutterNativeSplash.remove(),
+        child: BlocBuilder<SettingsBloc, SettingsState>(
+          // Failures are reported by the settings page; the app only rebuilds
+          // when the settings themselves change.
+          buildWhen: (previous, current) => switch ((previous, current)) {
+            (
+              SettingsReady(settings: final a),
+              SettingsReady(settings: final b),
+            ) =>
+              a != b,
+            _ => true,
+          },
+          builder: (context, state) => switch (state) {
+            // Hidden behind the native splash; settings load in milliseconds.
+            SettingsInitial() => const SizedBox.shrink(),
+            SettingsReady(:final settings) => MaterialApp.router(
+              onGenerateTitle: (context) => context.l10n.appTitle,
+              theme: AppTheme.light(),
+              darkTheme: AppTheme.dark(),
+              highContrastTheme: AppTheme.highContrastLight(),
+              highContrastDarkTheme: AppTheme.highContrastDark(),
+              themeMode: settings.theme.themeMode,
+              locale: settings.locale.locale,
+              localizationsDelegates: appLocalizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              routerConfig: router,
+            ),
+          },
+        ),
       ),
-    ),
-  );
+    );
+  }
 }

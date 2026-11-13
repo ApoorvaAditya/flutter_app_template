@@ -1,4 +1,5 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_hooks/flutter_hooks.dart';
 // fpdart also exports a `State` class; import only what is needed.
 import 'package:fpdart/fpdart.dart' show None, Option;
 import 'package:material_ui/material_ui.dart';
@@ -79,47 +80,39 @@ class _Error extends StatelessWidget {
 }
 
 /// Saving is only possible with a valid [{{name.pascalCase()}}Title]: the button stays
-/// disabled until the input parses.
-class _TitleForm extends StatefulWidget {
+/// disabled until the input parses. The controller and the parsed value live
+/// in hooks, so nothing is disposed by hand.
+class _TitleForm extends HookWidget {
   const _TitleForm();
 
   @override
-  State<_TitleForm> createState() => _TitleFormState();
-}
+  Widget build(BuildContext context) {
+    final controller = useTextEditingController();
+    final title = useState<Option<{{name.pascalCase()}}Title>>(const None());
 
-class _TitleFormState extends State<_TitleForm> {
-  final TextEditingController _controller = TextEditingController();
-  Option<{{name.pascalCase()}}Title> _title = const None();
+    void save() => title.value.match(() {}, (value) {
+      context.read<{{name.pascalCase()}}Bloc>().add({{name.pascalCase()}}Event.saved(value));
+      controller.clear();
+      title.value = const None();
+    });
 
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TextField(
+          controller: controller,
+          maxLength: {{name.pascalCase()}}Title.maxLength,
+          decoration: InputDecoration(labelText: context.l10n.{{name.camelCase()}}InputLabel),
+          onChanged: (text) =>
+              title.value = {{name.pascalCase()}}Title.create(text).toOption(),
+          onSubmitted: (_) => save(),
+        ),
+        SizedBox(height: context.spacing.sm),
+        AdaptiveButton(
+          label: context.l10n.{{name.camelCase()}}SaveButton,
+          onPressed: title.value.isSome() ? save : null,
+        ),
+      ],
+    );
   }
-
-  void _save() => _title.match(() {}, (title) {
-    context.read<{{name.pascalCase()}}Bloc>().add({{name.pascalCase()}}Event.saved(title));
-    _controller.clear();
-    setState(() => _title = const None());
-  });
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      TextField(
-        controller: _controller,
-        maxLength: {{name.pascalCase()}}Title.maxLength,
-        decoration: InputDecoration(labelText: context.l10n.{{name.camelCase()}}InputLabel),
-        onChanged: (text) =>
-            setState(() => _title = {{name.pascalCase()}}Title.create(text).toOption()),
-        onSubmitted: (_) => _save(),
-      ),
-      SizedBox(height: context.spacing.sm),
-      AdaptiveButton(
-        label: context.l10n.{{name.camelCase()}}SaveButton,
-        onPressed: _title.isSome() ? _save : null,
-      ),
-    ],
-  );
 }

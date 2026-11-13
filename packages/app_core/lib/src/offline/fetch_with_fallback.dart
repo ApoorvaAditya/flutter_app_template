@@ -1,3 +1,4 @@
+import 'package:app_core/src/logging/app_logger.dart';
 import 'package:app_core/src/offline/cached.dart';
 import 'package:app_core/src/offline/offline_cache.dart';
 import 'package:app_core/src/offline/offline_policy.dart';
@@ -14,10 +15,14 @@ import 'package:fpdart/fpdart.dart';
 /// - Any other failure is returned as it is: old data must not hide a real
 ///   error such as an expired session.
 ///
+/// A copy that cannot be saved or read is logged through [logger] and treated
+/// as missing: the cache never breaks a fetch.
+///
 /// [encode] and [decode] turn the value into text and back; a copy that
 /// [decode] rejects is removed and counts as missing.
 Future<Either<F, Cached<T>>> fetchWithFallback<F, T>({
   required OfflineCache cache,
+  required AppLogger logger,
   required CacheKey key,
   required OfflinePolicy policy,
   required Future<Either<F, T>> Function() fetch,
@@ -30,31 +35,38 @@ Future<Either<F, Cached<T>>> fetchWithFallback<F, T>({
   final result = await fetch();
   switch (result) {
     case Right(:final value):
-      await cache.write(
+      final saved = await cache.write(
         key,
         CacheEntry(payload: encode(value), fetchedAt: clock()),
       );
+      if (saved.isLeft()) logger.warning('Could not save an offline copy');
       return right(Cached.fresh(value));
     case Left(value: final failure):
       if (!fallbackWhen(failure)) return left(failure);
-      final entry = await cache.read(key);
-      return switch (entry) {
-        None() => left(failure),
-        Some(:final value) => await _stale(
+      final read = await cache.read(key);
+      return switch (read) {
+        Right(value: Some(value: final entry)) => await _stale(
           cache,
+          logger,
           key,
           policy,
           clock(),
-          value,
+          entry,
           decode,
           failure,
         ),
+        Right(value: None()) => left(failure),
+        Left() => () {
+          logger.warning('Could not read the offline copy');
+          return left<F, Cached<T>>(failure);
+        }(),
       };
   }
 }
 
 Future<Either<F, Cached<T>>> _stale<F, T>(
   OfflineCache cache,
+  AppLogger logger,
   CacheKey key,
   OfflinePolicy policy,
   DateTime now,
@@ -63,10 +75,14 @@ Future<Either<F, Cached<T>>> _stale<F, T>(
   F failure,
 ) async {
   if (now.difference(entry.fetchedAt) > policy.maxAge) return left(failure);
-  final value = decode(entry.payload);
-  if (value.isNone()) {
-    await cache.remove(key);
-    return left(failure);
-  }
-  return right(Cached.stale(value.toNullable() as T, entry.fetchedAt));
+  return switch (decode(entry.payload)) {
+    Some(:final value) => right(Cached.stale(value, entry.fetchedAt)),
+    None() => await () async {
+      final removed = await cache.remove(key);
+      if (removed.isLeft()) {
+        logger.warning('Could not remove a bad offline copy');
+      }
+      return left<F, Cached<T>>(failure);
+    }(),
+  };
 }

@@ -1,4 +1,5 @@
 import 'package:app_core/app_core.dart';
+import 'package:fpdart/fpdart.dart';
 import 'package:hive_ce_flutter/hive_ce_flutter.dart';
 import 'package:injectable/injectable.dart';
 import 'package:template/infrastructure/storage/hive_key_value_storage.dart';
@@ -36,7 +37,14 @@ final class HiveKeyValueStorageFactory implements KeyValueStorageFactory {
     final storage = HiveKeyValueStorage(
       await _hive.openBox<String>(namespace.storageName),
     );
-    await migrateStorage(namespace, storage);
-    return storage;
+    return switch (await migrateStorage(namespace, storage)) {
+      Right() => storage,
+      // Typestate: a store that cannot be brought to the current schema is
+      // never handed out. Opening happens before `runApp`, and the throw is
+      // caught by bootstrap, which shows `StartupErrorApp`.
+      Left(:final value) => throw StateError(
+        'Cannot open the ${namespace.storageName} store: $value',
+      ),
+    };
   }
 }

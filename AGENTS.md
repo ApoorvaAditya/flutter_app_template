@@ -35,7 +35,8 @@ Optional capabilities live as opt-in packages in `packages/` (`app_analytics`,
 `app_network_images`, `app_shortcuts`, `app_skeleton`, `app_desktop_shell`,
 `app_store_prompts`, `app_update`, `app_url`, `app_share`,
 `app_biometrics`, `app_deep_links`, `app_privacy`, `app_responsive`,
-`app_purchases`, `app_notifications`); the app only depends on the ones it
+`app_purchases`, `app_ads`, `app_auth`, `app_supabase`, `app_push`, `app_push_fcm`,
+`app_notifications`); the app only depends on the ones it
 needs. Each is an injectable micro-package (`@InjectableInit.microPackage()`).
 To opt in: add the path dependency, list the generated
 `App<Name>PackageModule` in `@InjectableInit(externalPackageModulesBefore:
@@ -90,7 +91,7 @@ Reference features: `counter` (local data, value-object rules) and `settings`
 |-------|--------|------------|-------|
 | Domain | `features/<f>/domain/` | pure Dart, `app_core`, `fpdart`, `freezed_annotation`, `meta` | Entities, value objects, failures, repository interfaces. No Flutter. |
 | Application | `features/<f>/application/` | domain, `app_core`, `injectable` | Use cases. No Flutter, no storage/network packages. |
-| Data | `features/<f>/data/` | anything except presentation | Data sources, DTOs, repository implementations. **The exception boundary.** |
+| Data | `features/<f>/data/` | anything except presentation | Data sources, DTOs, repository implementations. **The adapter boundary:** third-party calls (that may throw) are wrapped here and returned as failures. |
 | Presentation | `features/<f>/presentation/` | application, domain, Flutter | Blocs, pages, widgets, routes, failure→text mapping. |
 
 Dependencies point inward: presentation → application → domain ← data.
@@ -181,13 +182,30 @@ freezed leaves a hand-written `toString` alone. Do not recreate `==`,
 ### 2. Errors are values: `Either` and `Option`
 
 - Use cases and repositories return `Future<Either<FeatureFailure, T>>`. Use
-  `Unit`/`unit` for "no value".
+  `Unit`/`unit` for "no value", never `void`: `Either<F, void>` cannot be
+  matched, compared or stored. Only things that cannot meaningfully fail or
+  that nobody acts on (logging, telemetry, `dispose`) return `void`.
+- Anything that can fail returns an `Either`, including storage
+  (`KeyValueStorage`, `SecureStorage`: `StorageFailure.unavailable` /
+  `corrupted`), notifications, shortcuts, opening the store page, and so on.
+  Each package has its own small failure union.
+- Every `Either`-returning interface method is `@useResult` (package:meta), so
+  a call that drops the result is an analyzer error. To ignore one on purpose
+  write `final _ = await call();` and say why (best-effort writes).
 - Absence is `Option<T>`, not `null`, across layer boundaries.
 - Chain with `TaskEither` (`flatMap`/`mapLeft`/`orElse`); handle with
   `match`/`fold` or pattern-match `Left(:value)` / `Right(:value)`.
-- Data sources may throw. Repository implementations catch everything
-  (`on SpecificException` first, then `on Object catch (error, stackTrace)`),
-  log through `AppLogger`, and map to a failure.
+- Data sources never throw either: they return `Either<StorageFailure, ...>`
+  (storage) or run the library call through a guard (`TaskEither.tryCatch`,
+  `guardNetwork`) and return a failure. Repositories map that failure to the
+  feature's failure, logging it through `AppLogger`. The only `catch` blocks
+  live in these adapters, around third-party calls.
+- JSON is decoded with `decodeJsonObject` / `decodeJsonList` /
+  `decodeJsonModel` (app_core), which return an `Option`: no `jsonDecode(...)
+  as Map`, because a failed cast throws.
+- No `!`, no `as`, no `throw`, no `late` (except the documented typestate
+  subscriptions). Pattern-match instead. `test/architecture/footguns_test.dart`
+  scans for these and lists the few justified exceptions.
 - Network calls go through `guardNetwork(() => api.call())`, which maps every
   Dio/parse error to a `NetworkFailure`; feature failures wrap it
   (`XFailure.network(NetworkFailure)`).
@@ -482,6 +500,39 @@ views cannot embed in a browser).
   exist), and the code to `CFBundleLocalizations` in the iOS and macOS
   `Info.plist`.
 
+### 14b. Widgets use hooks, not `State`
+
+- Widgets that need state or a controller extend `HookWidget`
+  (`flutter_hooks`): `useState`, `useEffect`, `useMemoized`,
+  `useAnimationController`, `useTextEditingController`, ... A hook is created
+  once and disposed with the widget, so there is no `dispose()` to forget, no
+  `initState` ordering and no `setState` after dispose.
+- No `StatefulWidget`/`State`, and no `AnimationController`,
+  `TextEditingController`, `ScrollController`, `FocusNode` or `ValueNotifier`
+  created by hand: the footgun test rejects them.
+- Subscriptions and listeners go in `useEffect`, returning the cleanup
+  (`() => subscription.cancel()`); list every input in the keys.
+- Hand-written disposal is only for objects owned by an app-lifetime service
+  (not a widget), and then it belongs to that service's `dispose`.
+
+### Footgun checklist (each is enforced by the analyzer or a test)
+
+| Footgun | Prevented by |
+|---------|--------------|
+| Forgotten `dispose` / leaked controller | hooks; no raw controllers (footgun test) |
+| Un-awaited future, lost error | `unawaited_futures`, `discarded_futures` as errors |
+| `BuildContext` after `await` | `use_build_context_synchronously` as error |
+| Ignored failure | `@useResult` on `Either` methods + `unused_result` as error |
+| Crash on bad input | no `!`/`as`/`throw`/`late`; `decodeJson*`; `Either` everywhere |
+| `void` hiding a result | `Either<F, Unit>` rule (footgun test) |
+| New variant silently ignored | `no_default_cases`, exhaustive `switch` |
+| Hard-coded colour, text, route | theme/l10n/typed-route scans (footgun test) |
+| Wall-clock in logic | injected `now` (footgun test) |
+| Concrete class injected | `as: Interface` registration scan (footgun test) |
+| Loose dependency (`any`) | pubspec scan (footgun test) |
+| Unjustified `ignore` / `coverage:ignore` | repository hygiene scan |
+| Untested code | 100% coverage gates |
+
 ### 15. Doc comments, imports, analysis
 
 - Lints: `very_good_analysis` plus strict analyzer modes. `dart analyze
@@ -490,6 +541,12 @@ views cannot embed in a browser).
   `` `Either<Failure, T>` `` (bare angle brackets are parsed as HTML).
 - `package:` imports only. Sort pubspec dependencies alphabetically.
 - Justify every `// ignore:` with a comment on the line above.
+- `analysis/strict.yaml` is the single analyzer configuration (the app and
+  every package include it). It turns the footguns the compiler cannot see
+  into errors: unawaited/discarded futures, `BuildContext` across `await`,
+  unclosed sinks and subscriptions, dynamic calls, `default` in a `switch`,
+  throwing non-errors, ignored `@useResult` values, `print`, relative imports.
+  Fix the code instead of weakening it.
 - After every change:
 
 ```bash
@@ -534,7 +591,7 @@ DTOs, and a `fallbackWhen`.
 |------|---------|----------|
 | Value objects (examples + properties) | `test`, `dartproptest` (`show Gen, forAll`) | `test/features/<f>/domain/` |
 | Use cases | `mocktail` mocks of repository interfaces | `test/features/<f>/application/` |
-| Repositories / data sources | `mocktail` mocks of data sources and `KeyValueStorage` | `test/features/<f>/data/` |
+| Repositories / data sources | `mocktail` mocks of data sources; `FakeStorage` (`package:app_core/testing.dart`, with a failure switch per operation) or a mock for `KeyValueStorage` | `test/features/<f>/data/` |
 | Shared implementations | `mocktail` mocks of the library (`Box`, `Hub`, `Connectivity`, ...); a recording `HttpClientAdapter` for Dio | `test/infrastructure/` |
 | Blocs | `bloc_test` + mocked use cases | `test/features/<f>/presentation/bloc/` |
 | Widgets + a11y + l10n | `MockBloc`, `tester.pumpApp`, guideline matchers | `test/features/<f>/presentation/pages/` |

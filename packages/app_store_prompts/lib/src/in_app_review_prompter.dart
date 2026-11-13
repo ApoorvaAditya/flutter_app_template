@@ -73,13 +73,19 @@ final class InAppReviewPrompter implements ReviewPrompter {
   Future<ReviewHistory> _load() async {
     final raw = await _storage.read(historyKey);
     return switch (raw) {
-      None() => const ReviewHistory.none(),
-      Some(:final value) => _decode(value),
+      Left() => () {
+        _logger.warning('Could not read the review history');
+        return const ReviewHistory.none();
+      }(),
+      Right(value: None()) => const ReviewHistory.none(),
+      Right(value: Some(:final value)) => _decode(value),
     };
   }
 
   Future<void> _save(ReviewHistory history) async {
-    await _storage.write(historyKey, _encode(history));
+    if ((await _storage.write(historyKey, _encode(history))).isLeft()) {
+      _logger.warning('Could not save the review history');
+    }
   }
 
   Future<void> _guard(Future<void> Function() action) async {
@@ -102,19 +108,20 @@ final class InAppReviewPrompter implements ReviewPrompter {
 
   /// Unreadable history is treated as none (the user just becomes eligible
   /// a little later) rather than blocking the app.
-  static ReviewHistory _decode(String raw) {
-    try {
-      final json = jsonDecode(raw) as Map<String, dynamic>;
-      Option<DateTime> date(Object? value) => value is String
-          ? Option.fromNullable(DateTime.tryParse(value))
-          : const None();
-      return ReviewHistory.create(
-        launches: json['launches'] as int,
-        firstLaunch: date(json['firstLaunch']),
-        lastRequest: date(json['lastRequest']),
-      ).getOrElse(() => const ReviewHistory.none());
-    } on Object {
-      return const ReviewHistory.none();
-    }
-  }
+  static ReviewHistory _decode(String raw) =>
+      decodeJsonObject(raw)
+          .flatMap((json) {
+            Option<DateTime> date(Object? value) => value is String
+                ? Option.fromNullable(DateTime.tryParse(value))
+                : const None();
+            return switch (json['launches']) {
+              final int launches => ReviewHistory.create(
+                launches: launches,
+                firstLaunch: date(json['firstLaunch']),
+                lastRequest: date(json['lastRequest']),
+              ),
+              _ => const None(),
+            };
+          })
+          .getOrElse(() => const ReviewHistory.none());
 }

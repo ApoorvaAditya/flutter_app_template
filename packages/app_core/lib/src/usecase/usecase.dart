@@ -1,4 +1,5 @@
 import 'package:fpdart/fpdart.dart';
+import 'package:meta/meta.dart';
 
 /// Contract for every application use case.
 ///
@@ -7,6 +8,7 @@ import 'package:fpdart/fpdart.dart';
 /// to handle both branches.
 abstract interface class UseCase<F, R, P> {
   /// Runs the use case with [params].
+  @useResult
   Future<Either<F, R>> call(P params);
 }
 

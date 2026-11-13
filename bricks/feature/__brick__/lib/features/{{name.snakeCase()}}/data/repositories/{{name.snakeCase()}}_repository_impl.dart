@@ -8,8 +8,9 @@ import 'package:{{package}}/features/{{name.snakeCase()}}/domain/failures/{{name
 import 'package:{{package}}/features/{{name.snakeCase()}}/domain/repositories/i_{{name.snakeCase()}}_repository.dart';
 import 'package:{{package}}/features/{{name.snakeCase()}}/domain/value_objects/{{name.snakeCase()}}_id.dart';
 
-/// [I{{name.pascalCase()}}Repository] backed by a [{{name.pascalCase()}}LocalDataSource]. Exception
-/// boundary: catches everything and maps it to [{{name.pascalCase()}}Failure].
+/// [I{{name.pascalCase()}}Repository] backed by a [{{name.pascalCase()}}LocalDataSource]. The data source never
+/// throws; this maps its `StorageFailure`s (and stored data that is not a
+/// valid {{name.sentenceCase()}}) to a [{{name.pascalCase()}}Failure], logging each.
 @LazySingleton(as: I{{name.pascalCase()}}Repository)
 final class {{name.pascalCase()}}RepositoryImpl implements I{{name.pascalCase()}}Repository {
   /// Creates the repository.
@@ -19,48 +20,36 @@ final class {{name.pascalCase()}}RepositoryImpl implements I{{name.pascalCase()}
   final AppLogger _logger;
 
   @override
-  Future<Either<{{name.pascalCase()}}Failure, Option<{{name.pascalCase()}}>>> get{{name.pascalCase()}}() async {
-    try {
-      final stored = await _localDataSource.get{{name.pascalCase()}}({{name.pascalCase()}}Id.primary.value);
-      return stored.match<Either<{{name.pascalCase()}}Failure, Option<{{name.pascalCase()}}>>>(
-        () => right(const None()),
-        (model) => model
-            .toDomain()
-            .toEither(() {
-              _logger.warning('Stored {{name.sentenceCase()}} is invalid: $model');
-              return const {{name.pascalCase()}}Failure.corruptedData();
-            })
-            .map(Some.new),
-      );
-    } on FormatException catch (error, stackTrace) {
-      _logger.error(
-        'Stored {{name.sentenceCase()}} is unreadable',
-        error: error,
-        stackTrace: stackTrace,
-      );
-      return left(const {{name.pascalCase()}}Failure.corruptedData());
-    } on Object catch (error, stackTrace) {
-      _logger.error(
-        'Failed to read {{name.sentenceCase()}}',
-        error: error,
-        stackTrace: stackTrace,
-      );
-      return left(const {{name.pascalCase()}}Failure.storage());
-    }
-  }
+  Future<Either<{{name.pascalCase()}}Failure, Option<{{name.pascalCase()}}>>> get{{name.pascalCase()}}() async =>
+      (await _localDataSource.get{{name.pascalCase()}}({{name.pascalCase()}}Id.primary.value))
+          .mapLeft((failure) {
+            _logger.error('Failed to read {{name.sentenceCase()}}: $failure');
+            return _failureOf(failure);
+          })
+          .flatMap(
+            (model) => model.match<Either<{{name.pascalCase()}}Failure, Option<{{name.pascalCase()}}>>>(
+              () => right(const None()),
+              (model) => model
+                  .toDomain()
+                  .toEither(() {
+                    _logger.warning('Stored {{name.sentenceCase()}} is invalid: $model');
+                    return const {{name.pascalCase()}}Failure.corruptedData();
+                  })
+                  .map(Some.new),
+            ),
+          );
 
   @override
-  Future<Either<{{name.pascalCase()}}Failure, Unit>> save{{name.pascalCase()}}({{name.pascalCase()}} value) async {
-    try {
-      await _localDataSource.save{{name.pascalCase()}}({{name.pascalCase()}}Model.fromDomain(value));
-      return right(unit);
-    } on Object catch (error, stackTrace) {
-      _logger.error(
-        'Failed to save {{name.sentenceCase()}}',
-        error: error,
-        stackTrace: stackTrace,
-      );
-      return left(const {{name.pascalCase()}}Failure.storage());
-    }
-  }
+  Future<Either<{{name.pascalCase()}}Failure, Unit>> save{{name.pascalCase()}}({{name.pascalCase()}} value) async =>
+      (await _localDataSource.save{{name.pascalCase()}}(
+        {{name.pascalCase()}}Model.fromDomain(value),
+      )).mapLeft((failure) {
+        _logger.error('Failed to save {{name.sentenceCase()}}: $failure');
+        return _failureOf(failure);
+      });
+
+  static {{name.pascalCase()}}Failure _failureOf(StorageFailure failure) => switch (failure) {
+    StorageUnavailable() => const {{name.pascalCase()}}Failure.storage(),
+    StorageCorrupted() => const {{name.pascalCase()}}Failure.corruptedData(),
+  };
 }

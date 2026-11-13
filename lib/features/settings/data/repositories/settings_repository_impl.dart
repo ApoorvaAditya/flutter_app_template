@@ -7,8 +7,9 @@ import 'package:template/features/settings/domain/entities/app_settings.dart';
 import 'package:template/features/settings/domain/failures/settings_failure.dart';
 import 'package:template/features/settings/domain/repositories/i_settings_repository.dart';
 
-/// [ISettingsRepository] backed by a [SettingsLocalDataSource].
-/// Exception boundary: catches everything and maps it to [SettingsFailure].
+/// [ISettingsRepository] backed by a [SettingsLocalDataSource]. The data
+/// source never throws; this maps its `StorageFailure`s (and stored data that
+/// is not valid settings) to a [SettingsFailure], logging each.
 @LazySingleton(as: ISettingsRepository)
 final class SettingsRepositoryImpl implements ISettingsRepository {
   /// Creates the repository.
@@ -18,47 +19,35 @@ final class SettingsRepositoryImpl implements ISettingsRepository {
   final AppLogger _logger;
 
   @override
-  Future<Either<SettingsFailure, AppSettings>> getSettings() async {
-    try {
-      final stored = await _localDataSource.getSettings();
-      return stored.match<Either<SettingsFailure, AppSettings>>(
-        () => right(AppSettings.defaults),
-        (model) => model.toDomain().toEither(() {
-          _logger.warning('Stored settings are invalid: $model');
-          return const SettingsFailure.corruptedData();
-        }),
-      );
-    } on FormatException catch (error, stackTrace) {
-      _logger.error(
-        'Stored settings are unreadable',
-        error: error,
-        stackTrace: stackTrace,
-      );
-      return left(const SettingsFailure.corruptedData());
-    } on Object catch (error, stackTrace) {
-      _logger.error(
-        'Failed to read settings',
-        error: error,
-        stackTrace: stackTrace,
-      );
-      return left(const SettingsFailure.storage());
-    }
-  }
+  Future<Either<SettingsFailure, AppSettings>> getSettings() async =>
+      (await _localDataSource.getSettings())
+          .mapLeft((failure) {
+            _logger.error('Failed to read settings: $failure');
+            return _failureOf(failure);
+          })
+          .flatMap(
+            (model) => model.match<Either<SettingsFailure, AppSettings>>(
+              () => right(AppSettings.defaults),
+              (model) => model.toDomain().toEither(() {
+                _logger.warning('Stored settings are invalid: $model');
+                return const SettingsFailure.corruptedData();
+              }),
+            ),
+          );
 
   @override
   Future<Either<SettingsFailure, Unit>> saveSettings(
     AppSettings settings,
-  ) async {
-    try {
-      await _localDataSource.saveSettings(SettingsModel.fromDomain(settings));
-      return right(unit);
-    } on Object catch (error, stackTrace) {
-      _logger.error(
-        'Failed to save settings',
-        error: error,
-        stackTrace: stackTrace,
-      );
-      return left(const SettingsFailure.storage());
-    }
-  }
+  ) async =>
+      (await _localDataSource.saveSettings(SettingsModel.fromDomain(settings)))
+          .mapLeft((failure) {
+            _logger.error('Failed to save settings: $failure');
+            return _failureOf(failure);
+          });
+
+  static SettingsFailure _failureOf(StorageFailure failure) =>
+      switch (failure) {
+        StorageUnavailable() => const SettingsFailure.storage(),
+        StorageCorrupted() => const SettingsFailure.corruptedData(),
+      };
 }

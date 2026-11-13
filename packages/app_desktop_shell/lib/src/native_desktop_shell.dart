@@ -39,6 +39,7 @@ final class NativeDesktopShell implements DesktopShell {
   @factoryMethod
   @preResolve
   static Future<NativeDesktopShell> start(DesktopShellSettings settings) async {
+    // ignore: close_sinks, tray actions live as long as the app (the shell is an app-lifetime singleton).
     final actions = StreamController<TrayItemId>.broadcast();
     if (isDesktop) {
       // coverage:ignore-start

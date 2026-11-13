@@ -19,7 +19,7 @@ dependencies:
   get_it: ^9.3.0
   injectable: ^3.0.0
   material_ui: ^1.11.0
-  meta: any
+  meta: ^1.19.0
 
 dev_dependencies:
   build_runner: ^2.16.1

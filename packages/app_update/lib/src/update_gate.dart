@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:app_update/src/update_checker.dart';
 import 'package:app_update/src/update_texts.dart';
+import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:upgrader/upgrader.dart';
 
@@ -18,7 +19,7 @@ import 'package:upgrader/upgrader.dart';
 ///
 /// Place it where a `Navigator` is available, e.g. in
 /// `MaterialApp.router(builder: ...)`, passing the router's navigator key.
-class AppUpdateGate extends StatefulWidget {
+class AppUpdateGate extends HookWidget {
   /// Creates the gate.
   const new({
     required this.checker,
@@ -41,60 +42,54 @@ class AppUpdateGate extends StatefulWidget {
   final GlobalKey<NavigatorState>? navigatorKey;
 
   @override
-  State<AppUpdateGate> createState() => _AppUpdateGateState();
-}
+  Widget build(BuildContext context) {
+    final upgrader = checker.upgrader;
+    // Whether the dialog is open: a ref, not state, so changing it never
+    // rebuilds the gate.
+    final showing = useRef(false);
 
-class _AppUpdateGateState extends State<AppUpdateGate> {
-  StreamSubscription<UpgraderState>? _subscription;
-  bool _showing = false;
+    useEffect(() {
+      Future<void> evaluate() async {
+        if (showing.value || !context.mounted) return;
+        if (upgrader.state.versionInfo == null) return;
+        if (!upgrader.shouldDisplayUpgrade()) return;
 
-  Upgrader get _upgrader => widget.checker.upgrader;
+        final dialogContext = navigatorKey?.currentContext ?? context;
+        showing.value = true;
+        final required = upgrader.blocked();
+        await showDialog<void>(
+          context: dialogContext,
+          barrierDismissible: false,
+          builder: (context) => _UpdateDialog(
+            texts: texts,
+            version: upgrader.currentAppStoreVersion ?? '',
+            required: required,
+            onUpdate: checker.openStore,
+            onLater: () async {
+              await upgrader.saveLastAlerted();
+              if (context.mounted) Navigator.of(context).pop();
+            },
+            onIgnore: () async {
+              await upgrader.saveIgnored();
+              if (context.mounted) Navigator.of(context).pop();
+            },
+          ),
+        );
+        showing.value = false;
+      }
 
-  @override
-  void initState() {
-    super.initState();
-    _subscription = _upgrader.stateStream.listen((_) => _evaluate());
-    // The checker is already started, so there may be no further event.
-    WidgetsBinding.instance.addPostFrameCallback((_) => _evaluate());
+      final subscription = upgrader.stateStream.listen(
+        (_) => unawaited(evaluate()),
+      );
+      // The checker is already started, so there may be no further event.
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => unawaited(evaluate()),
+      );
+      return () => unawaited(subscription.cancel());
+    }, [checker, texts, navigatorKey]);
+
+    return child;
   }
-
-  @override
-  void dispose() {
-    unawaited(_subscription?.cancel());
-    super.dispose();
-  }
-
-  Future<void> _evaluate() async {
-    if (_showing || !mounted) return;
-    if (_upgrader.state.versionInfo == null) return;
-    if (!_upgrader.shouldDisplayUpgrade()) return;
-
-    final dialogContext = widget.navigatorKey?.currentContext ?? context;
-    _showing = true;
-    final required = _upgrader.blocked();
-    await showDialog<void>(
-      context: dialogContext,
-      barrierDismissible: false,
-      builder: (context) => _UpdateDialog(
-        texts: widget.texts,
-        version: _upgrader.currentAppStoreVersion ?? '',
-        required: required,
-        onUpdate: widget.checker.openStore,
-        onLater: () async {
-          await _upgrader.saveLastAlerted();
-          if (context.mounted) Navigator.of(context).pop();
-        },
-        onIgnore: () async {
-          await _upgrader.saveIgnored();
-          if (context.mounted) Navigator.of(context).pop();
-        },
-      ),
-    );
-    _showing = false;
-  }
-
-  @override
-  Widget build(BuildContext context) => widget.child;
 }
 
 class _UpdateDialog extends StatelessWidget {

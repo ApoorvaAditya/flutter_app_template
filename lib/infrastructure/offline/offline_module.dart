@@ -21,8 +21,7 @@ abstract class OfflineModule {
   @lazySingleton
   OfflineCache offlineCache(
     @Named(offlineCacheStorage) KeyValueStorage storage,
-    AppLogger logger,
-  ) => StorageOfflineCache(storage, logger);
+  ) => StorageOfflineCache(storage);
 
   /// How old a saved copy may be and still be shown.
   @lazySingleton

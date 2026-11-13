@@ -1,9 +1,11 @@
 import 'dart:async';
 
+import 'package:app_notifications/src/notification_failure.dart';
 import 'package:app_notifications/src/notification_service.dart';
 import 'package:app_notifications/src/notification_settings.dart';
 import 'package:app_notifications/src/notification_types.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:fpdart/fpdart.dart';
 import 'package:injectable/injectable.dart';
 import 'package:meta/meta.dart';
 
@@ -31,6 +33,7 @@ final class LocalNotificationService implements NotificationService {
     FlutterLocalNotificationsPlugin plugin,
     NotificationSettings settings,
   ) async {
+    // ignore: close_sinks, taps live as long as the app (the service is an app-lifetime singleton).
     final taps = StreamController<NotificationId>();
     try {
       await plugin.initialize(
@@ -58,7 +61,7 @@ final class LocalNotificationService implements NotificationService {
         },
       );
     } on Object {
-      // The platform has no notification support; show() will report false.
+      // The platform has no notification support; show() will report a failure.
     }
     return LocalNotificationService._(
       plugin,
@@ -82,36 +85,31 @@ final class LocalNotificationService implements NotificationService {
   @override
   Stream<NotificationId> get taps => _taps.stream;
 
-  @override
-  Future<bool> show(NotificationId id, NotificationContent content) async {
-    try {
-      await _plugin.show(
-        id: id.value,
-        title: content.title.value,
-        body: content.body.value,
-        notificationDetails: _details,
-      );
-      return true;
-    } on Object {
-      return false;
-    }
-  }
+  Future<Either<NotificationFailure, Unit>> _guard(
+    Future<void> Function() run,
+  ) => TaskEither<NotificationFailure, Unit>.tryCatch(() async {
+    await run();
+    return unit;
+  }, (_, _) => const NotificationFailure.unavailable()).run();
 
   @override
-  Future<void> cancel(NotificationId id) async {
-    try {
-      await _plugin.cancel(id: id.value);
-    } on Object {
-      // Nothing to cancel on a platform without notifications.
-    }
-  }
+  Future<Either<NotificationFailure, Unit>> show(
+    NotificationId id,
+    NotificationContent content,
+  ) => _guard(
+    () => _plugin.show(
+      id: id.value,
+      title: content.title.value,
+      body: content.body.value,
+      notificationDetails: _details,
+    ),
+  );
 
   @override
-  Future<void> cancelAll() async {
-    try {
-      await _plugin.cancelAll();
-    } on Object {
-      // Nothing to cancel on a platform without notifications.
-    }
-  }
+  Future<Either<NotificationFailure, Unit>> cancel(NotificationId id) =>
+      _guard(() => _plugin.cancel(id: id.value));
+
+  @override
+  Future<Either<NotificationFailure, Unit>> cancelAll() =>
+      _guard(_plugin.cancelAll);
 }

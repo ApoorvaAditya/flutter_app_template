@@ -1,4 +1,6 @@
+import 'package:app_core/src/storage/storage_failure.dart';
 import 'package:fpdart/fpdart.dart';
+import 'package:meta/meta.dart';
 
 /// One isolated, local, unencrypted key-value store (e.g. one per feature).
 ///
@@ -8,18 +10,22 @@ import 'package:fpdart/fpdart.dart';
 ///
 /// Not for secrets: tokens and credentials belong in secure storage.
 ///
-/// Implementations may throw on I/O errors; repositories are the boundary
-/// that catches and maps them to failures.
+/// Never throws: an I/O error is a [StorageFailure], so every caller has to
+/// decide what a failed read or write means for it.
 abstract interface class KeyValueStorage {
   /// The value stored under [key], or `None` when absent.
-  Future<Option<String>> read(String key);
+  @useResult
+  Future<Either<StorageFailure, Option<String>>> read(String key);
 
   /// Stores [value] under [key], replacing any previous value.
-  Future<void> write(String key, String value);
+  @useResult
+  Future<Either<StorageFailure, Unit>> write(String key, String value);
 
-  /// Removes [key]. Does nothing when it is absent.
-  Future<void> delete(String key);
+  /// Removes [key]. Succeeds when it is absent.
+  @useResult
+  Future<Either<StorageFailure, Unit>> delete(String key);
 
   /// Removes every key in this store.
-  Future<void> clear();
+  @useResult
+  Future<Either<StorageFailure, Unit>> clear();
 }

@@ -1,4 +1,5 @@
 import 'package:app_core/app_core.dart';
+import 'package:app_core/testing.dart';
 import 'package:app_store_prompts/app_store_prompts.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
@@ -12,27 +13,6 @@ import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 class _MockLogger extends Mock implements AppLogger;
 
 class _MockFactory extends Mock implements KeyValueStorageFactory;
-
-final class _MemoryStorage implements KeyValueStorage {
-  final Map<String, String> data = {};
-  bool failWrites = false;
-
-  @override
-  Future<Option<String>> read(String key) async =>
-      Option.fromNullable(data[key]);
-
-  @override
-  Future<void> write(String key, String value) async {
-    if (failWrites) throw StateError('disk');
-    data[key] = value;
-  }
-
-  @override
-  Future<void> delete(String key) async => data.remove(key);
-
-  @override
-  Future<void> clear() async => data.clear();
-}
 
 final class _FakeReviewPlatform extends InAppReviewPlatform
     with MockPlatformInterfaceMixin {
@@ -172,7 +152,7 @@ void main() {
   });
 
   group('InAppReviewPrompter', () {
-    late _MemoryStorage storage;
+    late FakeStorage storage;
     late _FakeReviewPlatform platform;
     late _MockLogger logger;
     late DateTime clock;
@@ -187,7 +167,7 @@ void main() {
         );
 
     setUp(() {
-      storage = _MemoryStorage();
+      storage = FakeStorage();
       platform = _FakeReviewPlatform();
       logger = _MockLogger();
       clock = day0;
@@ -234,7 +214,7 @@ void main() {
     });
 
     test('storage failures never escape', () async {
-      storage.failWrites = true;
+      storage.writeFailure = const Some(StorageFailure.unavailable());
       await expectLater(prompter().recordLaunch(), completes);
       verify(
         () => logger.warning(
@@ -244,6 +224,17 @@ void main() {
         ),
       ).called(1);
     });
+
+    test(
+      'a history that cannot be read counts as none, and is logged',
+      () async {
+        storage.readFailure = const Some(StorageFailure.unavailable());
+        final p = prompter(p: policy(launches: 1, days: 0));
+        await p.recordLaunch();
+        verify(() => logger.warning('Could not read the review history'))
+            .called(1);
+      },
+    );
 
     test('unreadable history is treated as none', () async {
       for (final raw in ['not json', '{"launches": -1}', '{"launches": "x"}']) {
@@ -302,7 +293,7 @@ void main() {
   });
 
   test('opt-in registers the prompter, with its own storage', () async {
-    final storage = _MemoryStorage();
+    final storage = FakeStorage();
     final factory = _MockFactory();
     when(() => factory.open(StorePromptsNamespace.reviewHistory))
         .thenAnswer((_) async => storage);

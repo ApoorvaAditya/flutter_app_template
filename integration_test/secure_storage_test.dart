@@ -14,17 +14,37 @@ void main() {
   testWidgets('secrets round-trip through the real keystore', (_) async {
     final SecureStorage storage = FlutterSecureStorageImpl.create();
     const key = 'integration_test/secret';
-    addTearDown(() => storage.delete(key));
+    addTearDown(() async {
+      final _ = await storage.delete(key);
+    });
 
-    expect(await storage.read(key), const None());
+    expect(
+      await storage.read(key),
+      right<StorageFailure, Option<String>>(const None()),
+    );
 
-    await storage.write(key, 's3cret');
-    expect(await storage.read(key), const Some('s3cret'));
+    expect(
+      await storage.write(key, 's3cret'),
+      right<StorageFailure, Unit>(unit),
+    );
+    expect(
+      await storage.read(key),
+      right<StorageFailure, Option<String>>(const Some('s3cret')),
+    );
 
-    await storage.write(key, 'rotated');
-    expect(await storage.read(key), const Some('rotated'));
+    expect(
+      await storage.write(key, 'rotated'),
+      right<StorageFailure, Unit>(unit),
+    );
+    expect(
+      await storage.read(key),
+      right<StorageFailure, Option<String>>(const Some('rotated')),
+    );
 
-    await storage.delete(key);
-    expect(await storage.read(key), const None());
+    expect(await storage.delete(key), right<StorageFailure, Unit>(unit));
+    expect(
+      await storage.read(key),
+      right<StorageFailure, Option<String>>(const None()),
+    );
   });
 }

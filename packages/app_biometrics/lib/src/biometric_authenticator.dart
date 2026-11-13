@@ -2,6 +2,7 @@ import 'package:app_biometrics/src/biometric_types.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:injectable/injectable.dart';
 import 'package:local_auth/local_auth.dart';
+import 'package:meta/meta.dart';
 
 /// Asks the system to authenticate the user. Never throws.
 abstract interface class BiometricAuthenticator {
@@ -9,6 +10,7 @@ abstract interface class BiometricAuthenticator {
   Future<BiometricAvailability> availability();
 
   /// Shows the system prompt with [reason].
+  @useResult
   Future<Either<AuthFailure, Unit>> authenticate(AuthReason reason);
 }
 

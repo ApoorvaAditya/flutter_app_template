@@ -1,43 +1,12 @@
 import 'dart:convert';
 
 import 'package:app_core/app_core.dart';
+import 'package:app_core/testing.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:test/test.dart';
 
 class _MockLogger extends Mock implements AppLogger;
-
-class _FlakyStorage implements KeyValueStorage {
-  final data = <String, String>{};
-  Exception? readError;
-  Exception? writeError;
-  Exception? deleteError;
-  Exception? clearError;
-
-  @override
-  Future<Option<String>> read(String key) async {
-    if (readError != null) throw readError!;
-    return Option.fromNullable(data[key]);
-  }
-
-  @override
-  Future<void> write(String key, String value) async {
-    if (writeError != null) throw writeError!;
-    data[key] = value;
-  }
-
-  @override
-  Future<void> delete(String key) async {
-    if (deleteError != null) throw deleteError!;
-    data.remove(key);
-  }
-
-  @override
-  Future<void> clear() async {
-    if (clearError != null) throw clearError!;
-    data.clear();
-  }
-}
 
 CacheKey key([String k = 'posts.latest']) =>
     CacheKey.create(k).getOrElse((f) => fail('$f'));
@@ -72,35 +41,31 @@ void main() {
   });
 
   group('StorageOfflineCache', () {
-    late _FlakyStorage storage;
-    late _MockLogger logger;
+    late FakeStorage storage;
     late StorageOfflineCache cache;
     final at = DateTime.utc(2025, 5, 5, 10);
+    const down = StorageFailure.unavailable();
 
     setUp(() {
-      storage = _FlakyStorage();
-      logger = _MockLogger();
-      cache = StorageOfflineCache(storage, logger);
+      storage = FakeStorage();
+      cache = StorageOfflineCache(storage);
     });
-
-    void expectLogged([int times = 1]) => verify(
-      () => logger.error(
-        any(),
-        error: any(named: 'error'),
-        stackTrace: any(named: 'stackTrace'),
-      ),
-    ).called(times);
 
     test('saves and reads a copy', () async {
       await cache.write(key(), CacheEntry(payload: 'data', fetchedAt: at));
       expect(
         await cache.read(key()),
-        Some(CacheEntry(payload: 'data', fetchedAt: at)),
+        right<StorageFailure, Option<CacheEntry>>(
+          Some(CacheEntry(payload: 'data', fetchedAt: at)),
+        ),
       );
-      expect(await cache.read(key('other')), const None());
+      expect(
+        await cache.read(key('other')),
+        right<StorageFailure, Option<CacheEntry>>(const None()),
+      );
     });
 
-    test('a corrupt copy is missing, and removed', () async {
+    test('a corrupt copy is reported, and removed', () async {
       for (final raw in [
         'nope',
         '[]',
@@ -109,27 +74,52 @@ void main() {
         '{"payload": "x"}',
       ]) {
         storage.data['posts.latest'] = raw;
-        expect(await cache.read(key()), const None(), reason: raw);
+        expect(
+          await cache.read(key()),
+          left<StorageFailure, Option<CacheEntry>>(
+            const StorageFailure.corrupted(),
+          ),
+          reason: raw,
+        );
         expect(storage.data, isEmpty, reason: raw);
       }
     });
 
-    test('storage errors never escape', () async {
-      storage.readError = Exception('disk');
-      expect(await cache.read(key()), const None());
-      storage.writeError = Exception('disk');
-      await cache.write(key(), CacheEntry(payload: 'x', fetchedAt: at));
-      storage.deleteError = Exception('disk');
-      await cache.remove(key());
-      expectLogged(3);
+    test('a corrupt copy that cannot be removed reports that', () async {
+      storage
+        ..data['posts.latest'] = 'nope'
+        ..deleteFailure = const Some(down);
+      expect(
+        await cache.read(key()),
+        left<StorageFailure, Option<CacheEntry>>(down),
+      );
+    });
+
+    test('storage errors are returned, never thrown', () async {
+      storage.failAll(const Some(down));
+      expect(
+        await cache.read(key()),
+        left<StorageFailure, Option<CacheEntry>>(down),
+      );
+      expect(
+        await cache.write(key(), CacheEntry(payload: 'x', fetchedAt: at)),
+        left<StorageFailure, Unit>(down),
+      );
+      expect(await cache.remove(key()), left<StorageFailure, Unit>(down));
     });
 
     test('remove forgets one copy', () async {
       await cache.write(key('a'), CacheEntry(payload: 'x', fetchedAt: at));
       await cache.write(key('b'), CacheEntry(payload: 'y', fetchedAt: at));
-      await cache.remove(key('a'));
-      expect(await cache.read(key('a')), const None());
-      expect((await cache.read(key('b'))).isSome(), isTrue);
+      expect(await cache.remove(key('a')), right<StorageFailure, Unit>(unit));
+      expect(
+        await cache.read(key('a')),
+        right<StorageFailure, Option<CacheEntry>>(const None()),
+      );
+      expect(
+        (await cache.read(key('b'))).getOrElse((_) => const None()).isSome(),
+        isTrue,
+      );
     });
 
     test('clear (and erase) forget every copy', () async {
@@ -143,24 +133,25 @@ void main() {
     });
 
     test('a failing clear is reported', () async {
-      storage.clearError = Exception('disk');
+      storage.clearFailure = const Some(down);
       expect(
         await cache.clear(),
         left<ErasureFailure, Unit>(const ErasureFailure.incomplete()),
       );
-      expectLogged();
     });
   });
 
   group('fetchWithFallback', () {
-    late _FlakyStorage storage;
+    late FakeStorage storage;
     late StorageOfflineCache cache;
+    late _MockLogger logger;
     var clock = DateTime.utc(2025, 5, 5, 10);
     const failure = 'offline';
 
     setUp(() {
-      storage = _FlakyStorage();
-      cache = StorageOfflineCache(storage, _MockLogger());
+      storage = FakeStorage();
+      cache = StorageOfflineCache(storage);
+      logger = _MockLogger();
       clock = DateTime.utc(2025, 5, 5, 10);
     });
 
@@ -171,6 +162,7 @@ void main() {
       Option<List<int>> Function(String)? decode,
     }) => fetchWithFallback<String, List<int>>(
       cache: cache,
+      logger: logger,
       key: key(),
       policy: policy,
       fetch: () async => network,
@@ -188,7 +180,9 @@ void main() {
         right<String, Cached<List<int>>>(const Cached.fresh([1, 2])),
       );
       expect(
-        (await cache.read(key())).map((e) => e.payload),
+        (await cache.read(key()))
+            .getOrElse((_) => const None())
+            .map((e) => e.payload),
         const Some('[1,2]'),
       );
     });
@@ -239,20 +233,42 @@ void main() {
         await run(left(failure), decode: (_) => const None()),
         left<String, Cached<List<int>>>(failure),
       );
-      expect(await cache.read(key()), const None());
+      expect(storage.data, isEmpty);
     });
 
     test('a failing save does not break a successful fetch', () async {
-      storage.writeError = Exception('disk');
+      storage.writeFailure = const Some(StorageFailure.unavailable());
       expect(
         await run(right([3])),
         right<String, Cached<List<int>>>(const Cached.fresh([3])),
       );
+      verify(() => logger.warning(any())).called(1);
+    });
+
+    test('an unreadable cache means the original failure', () async {
+      await run(right([1]));
+      storage.readFailure = const Some(StorageFailure.unavailable());
+      expect(
+        await run(left(failure)),
+        left<String, Cached<List<int>>>(failure),
+      );
+      verify(() => logger.warning(any())).called(1);
+    });
+
+    test('a bad copy that cannot be removed is only logged', () async {
+      await run(right([1]));
+      storage.deleteFailure = const Some(StorageFailure.unavailable());
+      expect(
+        await run(left(failure), decode: (_) => const None()),
+        left<String, Cached<List<int>>>(failure),
+      );
+      verify(() => logger.warning(any())).called(1);
     });
 
     test('uses the real clock by default', () async {
       final result = await fetchWithFallback<String, int>(
         cache: cache,
+        logger: logger,
         key: key('n'),
         policy: OfflinePolicy.standard,
         fetch: () async => right(7),
@@ -261,7 +277,9 @@ void main() {
         fallbackWhen: (_) => true,
       );
       expect(result, right<String, Cached<int>>(const Cached.fresh(7)));
-      final saved = (await cache.read(key('n'))).toNullable()!;
+      final saved = (await cache.read(key('n')))
+          .getOrElse((_) => const None())
+          .getOrElse(() => fail('nothing saved'));
       expect(
         DateTime.now().difference(saved.fetchedAt).inSeconds.abs(),
         lessThan(5),

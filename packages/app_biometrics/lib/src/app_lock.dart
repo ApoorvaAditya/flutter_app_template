@@ -24,12 +24,15 @@ abstract interface class AppLock {
   /// Turns the lock on. The user must authenticate first, so enabling it can
   /// never lock out someone who cannot pass; fails with `notAvailable` on a
   /// device without secure authentication.
+  @useResult
   Future<Either<AuthFailure, Unit>> enable(AuthReason reason);
 
   /// Turns the lock off. The user must authenticate first.
+  @useResult
   Future<Either<AuthFailure, Unit>> disable(AuthReason reason);
 
   /// Unlocks a locked app after the user authenticates.
+  @useResult
   Future<Either<AuthFailure, Unit>> unlock(AuthReason reason);
 }
 
@@ -79,16 +82,9 @@ final class BiometricAppLock implements AppLock {
   }) async {
     // If the saved choice cannot be read, the lock is treated as off: being
     // unable to open the app is worse than missing an optional lock.
-    var enabled = false;
-    try {
-      enabled = (await storage.read(_enabledKey)).isSome();
-    } on Object catch (error, stackTrace) {
-      logger.error(
-        'Could not read the app lock setting',
-        error: error,
-        stackTrace: stackTrace,
-      );
-    }
+    final read = await storage.read(_enabledKey);
+    if (read.isLeft()) logger.error('Could not read the app lock setting');
+    final enabled = read.getOrElse((_) => const None()).isSome();
     final lock = BiometricAppLock._(
       storage,
       authenticator,
@@ -165,14 +161,8 @@ final class BiometricAppLock implements AppLock {
     }
     final result = await _authenticate(reason);
     if (result.isLeft()) return result;
-    try {
-      await _storage.write(_enabledKey, 'true');
-    } on Object catch (error, stackTrace) {
-      _logger.error(
-        'Could not save the app lock setting',
-        error: error,
-        stackTrace: stackTrace,
-      );
+    if ((await _storage.write(_enabledKey, 'true')).isLeft()) {
+      _logger.error('Could not save the app lock setting');
       return left(const AuthFailure.failed());
     }
     _set(const AppLockState.unlocked());
@@ -184,14 +174,8 @@ final class BiometricAppLock implements AppLock {
     if (_state is AppLockDisabled) return right(unit);
     final result = await _authenticate(reason);
     if (result.isLeft()) return result;
-    try {
-      await _storage.delete(_enabledKey);
-    } on Object catch (error, stackTrace) {
-      _logger.error(
-        'Could not save the app lock setting',
-        error: error,
-        stackTrace: stackTrace,
-      );
+    if ((await _storage.delete(_enabledKey)).isLeft()) {
+      _logger.error('Could not save the app lock setting');
       return left(const AuthFailure.failed());
     }
     _set(const AppLockState.disabled());

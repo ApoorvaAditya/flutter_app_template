@@ -53,6 +53,7 @@ sealed class VerificationFailure with _$VerificationFailure {
 /// Never throws.
 abstract interface class PurchaseVerifier {
   /// Confirms or rejects [proof].
+  @useResult
   Future<Either<VerificationFailure, VerifiedPurchase>> verify(
     PurchaseProof proof,
   );

@@ -55,8 +55,14 @@ void main() {
     final storeA = await factory.open(_TestNamespace.a);
     final storeB = await factory.open(_TestNamespace.b);
 
-    expect(await storeA.read('k'), const Some('from a'));
-    expect(await storeB.read('k'), const Some('from b'));
+    expect(
+      await storeA.read('k'),
+      right<StorageFailure, Option<String>>(const Some('from a')),
+    );
+    expect(
+      await storeB.read('k'),
+      right<StorageFailure, Option<String>>(const Some('from b')),
+    );
   });
 
   test('app namespaces have distinct, non-empty store names', () {
@@ -78,5 +84,19 @@ void main() {
     await factory.open(_TestNamespace.a);
 
     verify(() => box.put(storageSchemaVersionKey, '1')).called(1);
+  });
+
+  test('a store written by a newer app is never handed out', () async {
+    final box = _MockBox();
+    when(() => hive.openBox<String>('a')).thenAnswer((_) async => box);
+    when(() => box.get(storageSchemaVersionKey)).thenReturn('99');
+
+    final factory = await HiveKeyValueStorageFactory.initialize(
+      hive,
+      initHive: () async {},
+    );
+
+    await expectLater(factory.open(_TestNamespace.a), throwsStateError);
+    verifyNever(() => box.put(any<dynamic>(), any()));
   });
 }

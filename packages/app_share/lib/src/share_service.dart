@@ -28,12 +28,14 @@ sealed class ShareFailure with _$ShareFailure {
 /// Opens the system share sheet. Never throws.
 abstract interface class ShareService {
   /// Shares [content], pointing the sheet at [anchor].
+  @useResult
   Future<Either<ShareFailure, ShareOutcome>> shareText(
     ShareText content,
     ShareAnchor anchor,
   );
 
   /// Shares [link], pointing the sheet at [anchor].
+  @useResult
   Future<Either<ShareFailure, ShareOutcome>> shareLink(
     ShareLink link,
     ShareAnchor anchor,

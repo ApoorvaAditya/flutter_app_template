@@ -4,7 +4,9 @@ publish_to: 'none'
 version: 1.0.0+1
 
 workspace:
+  - packages/app_ads
   - packages/app_analytics
+  - packages/app_auth
   - packages/app_biometrics
   - packages/app_core
   - packages/app_deep_links
@@ -16,11 +18,14 @@ workspace:
   - packages/app_permissions
   - packages/app_privacy
   - packages/app_purchases
+  - packages/app_push
+  - packages/app_push_fcm
   - packages/app_responsive
   - packages/app_share
   - packages/app_shortcuts
   - packages/app_skeleton
   - packages/app_store_prompts
+  - packages/app_supabase
   - packages/app_update
   - packages/app_url
 
@@ -41,6 +46,7 @@ dependencies:
   flutter:
     sdk: flutter
   flutter_bloc: ^9.1.1
+  flutter_hooks: ^0.21.4
   flutter_localizations:
     sdk: flutter
   flutter_native_splash: ^2.4.8

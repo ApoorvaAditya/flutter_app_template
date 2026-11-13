@@ -9,6 +9,7 @@ export 'src/app_version.dart';
 export 'src/di/update_module.dart';
 export 'src/di/update_module.module.dart';
 export 'src/update_checker.dart';
+export 'src/update_failure.dart';
 export 'src/update_gate.dart';
 export 'src/update_policy.dart';
 export 'src/update_status.dart';

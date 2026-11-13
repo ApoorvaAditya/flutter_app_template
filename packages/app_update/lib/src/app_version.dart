@@ -18,16 +18,16 @@ abstract class AppVersion with _$AppVersion implements Comparable<AppVersion> {
 
   /// Parses `1.2.3`; anything else is a failure.
   static Either<ValueFailure<String>, AppVersion> create(String input) {
-    final match = _pattern.firstMatch(input.trim());
-    return match == null
-        ? left(ValueFailure.invalidFormat(failedValue: input))
-        : right(
-            AppVersion._internal(
-              int.parse(match[1]!),
-              int.parse(match[2]!),
-              int.parse(match[3]!),
-            ),
-          );
+    final parts = input.trim().split('.');
+    final numbers = _pattern.hasMatch(input.trim())
+        ? parts.map(int.tryParse).toList()
+        : const <int?>[];
+    return switch (numbers) {
+      [final int major, final int minor, final int patch] => right(
+        AppVersion._internal(major, minor, patch),
+      ),
+      _ => left(ValueFailure.invalidFormat(failedValue: input)),
+    };
   }
 
   /// Orders by major, then minor, then patch.

@@ -28,8 +28,8 @@ void main() {
   test('erases every app store and the secure storage', () async {
     final factory = _Factory();
     final secure = _MockSecure();
-    when(factory.storage.clear).thenAnswer((_) async {});
-    when(secure.clear).thenAnswer((_) async {});
+    when(factory.storage.clear).thenAnswer((_) async => right(unit));
+    when(secure.clear).thenAnswer((_) async => right(unit));
 
     final eraser = _Module().localDataEraser(factory, secure, _MockLogger());
     expect(await eraser.erase(), right<ErasureFailure, Unit>(unit));

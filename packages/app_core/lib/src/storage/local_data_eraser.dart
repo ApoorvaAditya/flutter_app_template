@@ -18,6 +18,7 @@ sealed class ErasureFailure with _$ErasureFailure {
 /// data", sign-out on a shared device). Never throws.
 abstract interface class LocalDataEraser {
   /// Erases everything this eraser is responsible for.
+  @useResult
   Future<Either<ErasureFailure, Unit>> erase();
 }
 
@@ -69,26 +70,27 @@ final class StorageDataEraser implements LocalDataEraser {
   @override
   Future<Either<ErasureFailure, Unit>> erase() async {
     var allErased = true;
-    Future<void> attempt(String what, Future<void> Function() clear) async {
-      try {
-        await clear();
-      } on Object catch (error, stackTrace) {
-        allErased = false;
-        logger.error(
-          'Could not erase $what',
-          error: error,
-          stackTrace: stackTrace,
-        );
-      }
+
+    void failed(String what, [Object? error, StackTrace? stackTrace]) {
+      allErased = false;
+      logger.error(
+        'Could not erase $what',
+        error: error,
+        stackTrace: stackTrace,
+      );
     }
 
     for (final namespace in namespaces) {
-      await attempt('the ${namespace.storageName} store', () async {
+      final what = 'the ${namespace.storageName} store';
+      try {
+        // Opening can fail (it is the typestate constructor of the store).
         final store = await factory.open(namespace);
-        await store.clear();
-      });
+        if ((await store.clear()).isLeft()) failed(what);
+      } on Object catch (error, stackTrace) {
+        failed(what, error, stackTrace);
+      }
     }
-    await attempt('secure storage', secure.clear);
+    if ((await secure.clear()).isLeft()) failed('secure storage');
     return allErased ? right(unit) : left(const ErasureFailure.incomplete());
   }
 }

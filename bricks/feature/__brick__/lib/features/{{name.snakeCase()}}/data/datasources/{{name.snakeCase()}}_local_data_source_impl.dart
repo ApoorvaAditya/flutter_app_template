@@ -16,12 +16,19 @@ final class {{name.pascalCase()}}LocalDataSourceImpl implements {{name.pascalCas
   final KeyValueStorage _storage;
 
   @override
-  Future<Option<{{name.pascalCase()}}Model>> get{{name.pascalCase()}}(String id) async =>
-      (await _storage.read(id)).map(
-        (raw) => {{name.pascalCase()}}Model.fromJson(jsonDecode(raw) as Map<String, dynamic>),
+  Future<Either<StorageFailure, Option<{{name.pascalCase()}}Model>>> get{{name.pascalCase()}}(String id) async =>
+      (await _storage.read(id)).flatMap(
+        (stored) => switch (stored) {
+          None() => right(const None()),
+          Some(value: final raw) =>
+            decodeJsonModel(raw, {{name.pascalCase()}}Model.fromJson).match(
+              () => left(const StorageFailure.corrupted()),
+              (model) => right(Some(model)),
+            ),
+        },
       );
 
   @override
-  Future<void> save{{name.pascalCase()}}({{name.pascalCase()}}Model model) =>
+  Future<Either<StorageFailure, Unit>> save{{name.pascalCase()}}({{name.pascalCase()}}Model model) =>
       _storage.write(model.id, jsonEncode(model.toJson()));
 }

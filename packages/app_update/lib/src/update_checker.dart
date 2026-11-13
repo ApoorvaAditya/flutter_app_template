@@ -1,4 +1,5 @@
 import 'package:app_update/src/app_version.dart';
+import 'package:app_update/src/update_failure.dart';
 import 'package:app_update/src/update_policy.dart';
 import 'package:app_update/src/update_status.dart';
 import 'package:fpdart/fpdart.dart';
@@ -11,8 +12,10 @@ abstract interface class UpdateChecker {
   /// Asks the store again and reports the result.
   Future<UpdateStatus> check();
 
-  /// Opens the app's store page. Does nothing when there is none.
-  Future<void> openStore();
+  /// Opens the app's store page; a failure when there is none or it cannot
+  /// be opened.
+  @useResult
+  Future<Either<UpdateFailure, Unit>> openStore();
 }
 
 /// [UpdateChecker] backed by `upgrader` (App Store lookup on iOS and macOS,
@@ -64,13 +67,11 @@ final class UpgraderUpdateChecker implements UpdateChecker {
   }
 
   @override
-  Future<void> openStore() async {
-    try {
-      await upgrader.sendUserToAppStore();
-    } on Object {
-      // No store page or no way to open it: nothing useful to do.
-    }
-  }
+  Future<Either<UpdateFailure, Unit>> openStore() =>
+      TaskEither<UpdateFailure, Unit>.tryCatch(() async {
+        await upgrader.sendUserToAppStore();
+        return unit;
+      }, (_, _) => const UpdateFailure.unavailable()).run();
 
   /// The status `upgrader` currently holds.
   static UpdateStatus statusOf(Upgrader upgrader) {

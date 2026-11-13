@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:app_biometrics/src/app_lock.dart';
 import 'package:app_biometrics/src/app_lock_state.dart';
 import 'package:app_biometrics/src/app_lock_texts.dart';
+import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Shows [child] while the app is unlocked (or the lock is off), and a lock
@@ -52,44 +53,34 @@ class AppLockGate extends StatelessWidget {
   );
 }
 
-class _LockScreen extends StatefulWidget {
+class _LockScreen extends HookWidget {
   const new({required this.lock, required this.texts});
 
   final AppLock lock;
   final AppLockTexts texts;
 
   @override
-  State<_LockScreen> createState() => _LockScreenState();
-}
-
-class _LockScreenState extends State<_LockScreen> {
-  bool _failed = false;
-  bool _busy = false;
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_unlock()));
-  }
-
-  Future<void> _unlock() async {
-    if (_busy) return;
-    setState(() {
-      _busy = true;
-      _failed = false;
-    });
-    final result = await widget.lock.unlock(widget.texts.reason);
-    if (!mounted) return;
-    setState(() {
-      _busy = false;
-      _failed = result.isLeft();
-    });
-  }
-
-  @override
   Widget build(BuildContext context) {
+    final busy = useState(false);
+    final failed = useState(false);
+
+    Future<void> unlock() async {
+      if (busy.value) return;
+      busy.value = true;
+      failed.value = false;
+      final result = await lock.unlock(texts.reason);
+      if (!context.mounted) return;
+      busy.value = false;
+      failed.value = result.isLeft();
+    }
+
+    // Prompt by itself when the lock screen appears; the button asks again.
+    useEffect(() {
+      WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(unlock()));
+      return null;
+    }, const []);
+
     final theme = Theme.of(context);
-    final texts = widget.texts;
     return ColoredBox(
       color: theme.colorScheme.surface,
       child: SafeArea(
@@ -121,7 +112,7 @@ class _LockScreenState extends State<_LockScreen> {
                   style: theme.textTheme.bodyLarge,
                   textAlign: TextAlign.center,
                 ),
-                if (_failed) ...[
+                if (failed.value) ...[
                   const SizedBox(height: 16),
                   Semantics(
                     liveRegion: true,
@@ -136,7 +127,7 @@ class _LockScreenState extends State<_LockScreen> {
                 ],
                 const SizedBox(height: 24),
                 FilledButton(
-                  onPressed: _busy ? null : _unlock,
+                  onPressed: busy.value ? null : unlock,
                   child: Text(texts.unlockLabel),
                 ),
               ],

@@ -22,7 +22,7 @@ import 'package:template/infrastructure/network/guard_network.dart';
 @LazySingleton(as: IPostsRepository)
 final class PostsRepositoryImpl implements IPostsRepository {
   /// Creates the repository.
-  const new(this._remote, this._cache, this._policy);
+  const new(this._remote, this._cache, this._policy, this._logger);
 
   /// Where the saved copy lives.
   static final CacheKey cacheKey = CacheKey.create('posts.latest')
@@ -31,11 +31,13 @@ final class PostsRepositoryImpl implements IPostsRepository {
   final PostsRemoteDataSource _remote;
   final OfflineCache _cache;
   final OfflinePolicy _policy;
+  final AppLogger _logger;
 
   @override
   Future<Either<PostsFailure, Cached<List<Post>>>> getPosts() =>
       fetchWithFallback<PostsFailure, List<Post>>(
         cache: _cache,
+        logger: _logger,
         key: cacheKey,
         policy: _policy,
         fetch: _fetch,
@@ -61,16 +63,16 @@ final class PostsRepositoryImpl implements IPostsRepository {
           );
 
   /// `None` when the saved text is not a valid list of posts.
-  static Option<List<Post>> _decode(String payload) {
-    try {
-      final json = jsonDecode(payload) as List<dynamic>;
-      return Option.sequenceList(
-        json
-            .map((e) => PostDto.fromJson(e as Map<String, dynamic>).toDomain())
-            .toList(),
+  static Option<List<Post>> _decode(String payload) =>
+      decodeJsonList(payload).flatMap(
+        (items) => Option.sequenceList([
+          for (final item in items)
+            switch (item) {
+              final Map<String, dynamic> json => Option.tryCatch(
+                () => PostDto.fromJson(json),
+              ).flatMap((dto) => dto.toDomain()),
+              _ => const None(),
+            },
+        ]),
       );
-    } on Object {
-      return const None();
-    }
-  }
 }

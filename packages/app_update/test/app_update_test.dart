@@ -183,10 +183,32 @@ void main() {
       expect(await checker.check(), const UpdateStatus.unknown());
     });
 
-    test('opening the store never throws', () async {
-      final checker = await checkerWith(_FakeStore(listing('1.2.0')));
-      await expectLater(checker.openStore(), completes);
-    });
+    test(
+      'a store page that cannot be opened is a failure, not a throw',
+      () async {
+        final checker = await checkerWith(_FakeStore(listing('1.2.0')));
+        // No url_launcher platform in a unit test.
+        expect(
+          await checker.openStore(),
+          left<UpdateFailure, Unit>(const UpdateFailure.unavailable()),
+        );
+      },
+    );
+
+    test(
+      'a listing without a store page has nothing to open: success',
+      () async {
+        final checker = await checkerWith(
+          _FakeStore(
+            UpgraderVersionInfo(
+              appStoreVersion: v.Version.parse('1.2.0'),
+              appStoreListingURL: '',
+            ),
+          ),
+        );
+        expect(await checker.openStore(), right<UpdateFailure, Unit>(unit));
+      },
+    );
 
     test('a store that fails during start still yields a checker', () async {
       final checker = await checkerWith(_FakeStore(null));
@@ -342,6 +364,21 @@ void main() {
       await tester.pump(const Duration(milliseconds: 500));
       expect(find.text('Update available'), findsNothing);
       expect(checker.upgrader.shouldDisplayUpgrade(), isFalse);
+    });
+
+    testWidgets('a new upgrader state re-evaluates and respects the snooze', (
+      tester,
+    ) async {
+      final checker = await started(tester, _FakeStore(listing('1.2.0')));
+      await show(tester, checker);
+      await tester.tap(find.text('Later'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      checker.upgrader.updateStream();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text('Update available'), findsNothing);
     });
 
     testWidgets('Ignore closes the prompt for this version', (tester) async {

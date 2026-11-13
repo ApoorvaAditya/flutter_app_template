@@ -25,7 +25,7 @@ class AppPrivacyPackageModule extends _i526.MicroPackageModule {
       preResolve: true,
     );
     gh.lazySingleton<_i145.AccountDeletionFlow>(
-      () => _i145.AccountDeletionFlow(
+      () => _i145.DefaultAccountDeletionFlow(
         gh<_i145.RemoteAccountDeleter>(),
         gh<_i130.LocalDataEraser>(),
         gh<_i130.AppLogger>(),

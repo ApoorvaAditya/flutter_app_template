@@ -33,12 +33,14 @@ abstract interface class ConsentService {
 
   /// Records the user's [decisions] (`true` = agreed) for the purposes
   /// given, leaving the others as they are.
+  @useResult
   Future<Either<ConsentFailure, Unit>> record(
     Map<ConsentPurpose, bool> decisions,
   );
 
   /// Withdraws consent for every purpose in the policy (recorded as a
   /// refusal, so the user is not asked again until the policy changes).
+  @useResult
   Future<Either<ConsentFailure, Unit>> withdrawAll();
 }
 
@@ -69,16 +71,11 @@ final class StoredConsentService implements ConsentService {
     AppLogger logger, {
     required DateTime Function() now,
   }) async {
-    var stored = <ConsentPurpose, StoredDecision>{};
-    try {
-      stored = (await storage.read(_key)).match(() => stored, _decode);
-    } on Object catch (error, stackTrace) {
-      logger.error(
-        'Could not read the consent decisions',
-        error: error,
-        stackTrace: stackTrace,
-      );
-    }
+    final read = await storage.read(_key);
+    if (read.isLeft()) logger.error('Could not read the consent decisions');
+    final stored = read
+        .getOrElse((_) => const None())
+        .match(() => <ConsentPurpose, StoredDecision>{}, _decode);
     return StoredConsentService._(storage, policy, logger, now, stored);
   }
 
@@ -110,25 +107,21 @@ final class StoredConsentService implements ConsentService {
   Stream<ConsentSnapshot> get changes => _controller.stream;
 
   /// Malformed entries are ignored one by one (that purpose is asked again).
-  static Map<ConsentPurpose, StoredDecision> _decode(String raw) {
-    try {
-      final json = jsonDecode(raw) as Map<String, dynamic>;
-      final out = <ConsentPurpose, StoredDecision>{};
-      for (final purpose in ConsentPurpose.values) {
-        final entry = json[_wire(purpose)];
-        if (entry is! Map<String, dynamic>) continue;
-        final granted = entry['granted'];
-        final at = DateTime.tryParse('${entry['at']}');
-        final version = entry['version'];
-        if (granted is bool && at != null && version is int && version >= 1) {
-          out[purpose] = (granted: granted, at: at, version: version);
+  static Map<ConsentPurpose, StoredDecision> _decode(String raw) =>
+      decodeJsonObject(raw).match(() => {}, (json) {
+        final out = <ConsentPurpose, StoredDecision>{};
+        for (final purpose in ConsentPurpose.values) {
+          final entry = json[_wire(purpose)];
+          if (entry is! Map<String, dynamic>) continue;
+          final granted = entry['granted'];
+          final at = DateTime.tryParse('${entry['at']}');
+          final version = entry['version'];
+          if (granted is bool && at != null && version is int && version >= 1) {
+            out[purpose] = (granted: granted, at: at, version: version);
+          }
         }
-      }
-      return out;
-    } on Object {
-      return {};
-    }
-  }
+        return out;
+      });
 
   String _encode(Map<ConsentPurpose, StoredDecision> stored) => jsonEncode({
     for (final entry in stored.entries)
@@ -154,14 +147,8 @@ final class StoredConsentService implements ConsentService {
       for (final entry in decisions.entries)
         entry.key: (granted: entry.value, at: at, version: _policy.version),
     };
-    try {
-      await _storage.write(_key, _encode(next));
-    } on Object catch (error, stackTrace) {
-      _logger.error(
-        'Could not save the consent decisions',
-        error: error,
-        stackTrace: stackTrace,
-      );
+    if ((await _storage.write(_key, _encode(next))).isLeft()) {
+      _logger.error('Could not save the consent decisions');
       return left(const ConsentFailure.storage());
     }
     _stored = next;

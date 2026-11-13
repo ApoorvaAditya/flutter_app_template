@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:app_core/app_core.dart';
+import 'package:app_core/testing.dart';
 import 'package:app_purchases/app_purchases.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,30 +15,6 @@ import 'package:mocktail/mocktail.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 
 class _MockLogger extends Mock implements AppLogger;
-
-class _Storage implements KeyValueStorage {
-  final data = <String, String>{};
-  Exception? readError;
-  Exception? writeError;
-
-  @override
-  Future<Option<String>> read(String key) async {
-    if (readError != null) throw readError!;
-    return Option.fromNullable(data[key]);
-  }
-
-  @override
-  Future<void> write(String key, String value) async {
-    if (writeError != null) throw writeError!;
-    data[key] = value;
-  }
-
-  @override
-  Future<void> delete(String key) async => data.remove(key);
-
-  @override
-  Future<void> clear() async => data.clear();
-}
 
 class _FakeStore extends InAppPurchasePlatform with MockPlatformInterfaceMixin {
   final controller = StreamController<List<PurchaseDetails>>.broadcast();
@@ -242,14 +219,14 @@ void main() {
 
   group('StorePurchaseService', () {
     late _FakeStore platform;
-    late _Storage storage;
+    late FakeStorage storage;
     late _Verifier verifier;
     late _MockLogger logger;
 
     setUp(() {
       platform = _FakeStore();
       InAppPurchasePlatform.instance = platform;
-      storage = _Storage();
+      storage = FakeStorage();
       verifier = _Verifier();
       logger = _MockLogger();
     });
@@ -587,7 +564,7 @@ void main() {
       });
 
       test('a failing save keeps the purchase for this session', () async {
-        storage.writeError = Exception('disk');
+        storage.writeFailure = const Some(StorageFailure.unavailable());
         final (service, _) = await listening();
         platform.controller.add([purchase('pro', PurchaseStatus.purchased)]);
         await settle();
@@ -639,7 +616,7 @@ void main() {
       });
 
       test('an unreadable store starts with nothing, and is logged', () async {
-        storage.readError = Exception('disk');
+        storage.readFailure = const Some(StorageFailure.unavailable());
         final service = await start();
         expect(service.entitlements, Entitlements.none);
         expectLogged();
@@ -710,5 +687,6 @@ class _ThrowingVerifier implements PurchaseVerifier {
 
 class _Factory implements KeyValueStorageFactory {
   @override
-  Future<KeyValueStorage> open(StorageNamespace namespace) async => _Storage();
+  Future<KeyValueStorage> open(StorageNamespace namespace) async =>
+      FakeStorage();
 }

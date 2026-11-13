@@ -156,10 +156,21 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i130.KeyValueStorage>(instanceName: 'settings'),
       ),
     );
+    gh.lazySingleton<_i130.OfflineCache>(
+      () => offlineModule.offlineCache(
+        gh<_i130.KeyValueStorage>(instanceName: 'offline_cache'),
+      ),
+    );
     gh.lazySingleton<_i318.CounterLocalDataSource>(
       () => _i628.CounterLocalDataSourceImpl(
         gh<_i130.KeyValueStorage>(instanceName: 'counter'),
       ),
+    );
+    gh.factory<_i57.ClearOfflineData>(
+      () => _i57.ClearOfflineData(gh<_i130.OfflineCache>()),
+    );
+    gh.factory<_i489.OfflineDataBloc>(
+      () => _i489.OfflineDataBloc(gh<_i57.ClearOfflineData>()),
     );
     gh.lazySingleton<_i130.AppLogger>(
       () => loggingModule.appLogger(gh<_i130.CrashReporter>()),
@@ -177,12 +188,6 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i130.AppLogger>(),
       ),
     );
-    gh.lazySingleton<_i130.OfflineCache>(
-      () => offlineModule.offlineCache(
-        gh<_i130.KeyValueStorage>(instanceName: 'offline_cache'),
-        gh<_i130.AppLogger>(),
-      ),
-    );
     gh.lazySingleton<_i446.ICounterRepository>(
       () => _i922.CounterRepositoryImpl(
         gh<_i318.CounterLocalDataSource>(),
@@ -195,12 +200,6 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i130.AccessTokenProvider>(),
         gh<_i130.AppLogger>(),
       ),
-    );
-    gh.factory<_i57.ClearOfflineData>(
-      () => _i57.ClearOfflineData(gh<_i130.OfflineCache>()),
-    );
-    gh.factory<_i489.OfflineDataBloc>(
-      () => _i489.OfflineDataBloc(gh<_i57.ClearOfflineData>()),
     );
     gh.factory<_i436.DecrementCounter>(
       () => _i436.DecrementCounter(gh<_i446.ICounterRepository>()),
@@ -245,6 +244,7 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i196.PostsRemoteDataSource>(),
         gh<_i130.OfflineCache>(),
         gh<_i130.OfflinePolicy>(),
+        gh<_i130.AppLogger>(),
       ),
     );
     gh.factory<_i856.GetPosts>(

@@ -32,7 +32,12 @@ void main() {
   });
 
   void givenStored(Option<CounterModel> stored) =>
-      when(() => dataSource.getCounter(_id)).thenAnswer((_) async => stored);
+      when(() => dataSource.getCounter(_id))
+          .thenAnswer((_) async => right(stored));
+
+  void givenFailure(StorageFailure failure) =>
+      when(() => dataSource.getCounter(any()))
+          .thenAnswer((_) async => left(failure));
 
   group('getCounter', () {
     test('returns the initial counter when nothing is stored', () async {
@@ -59,34 +64,28 @@ void main() {
       );
     });
 
-    test('maps a FormatException to corruptedData', () async {
-      when(() => dataSource.getCounter(any()))
-          .thenThrow(const FormatException('bad json'));
+    test('maps corrupted storage to corruptedData', () async {
+      givenFailure(const StorageFailure.corrupted());
       expect(
         await repository.getCounter(),
         left<CounterFailure, Counter>(const CounterFailure.corruptedData()),
       );
     });
 
-    test('maps any other error to storage and logs it', () async {
-      when(() => dataSource.getCounter(any())).thenThrow(StateError('boom'));
+    test('maps an unavailable storage to storage and logs it', () async {
+      givenFailure(const StorageFailure.unavailable());
       expect(
         await repository.getCounter(),
         left<CounterFailure, Counter>(const CounterFailure.storage()),
       );
-      verify(
-        () => logger.error(
-          any(),
-          error: any(named: 'error'),
-          stackTrace: any(named: 'stackTrace'),
-        ),
-      ).called(1);
+      verify(() => logger.error(any())).called(1);
     });
   });
 
   group('saveCounter', () {
     test('stores the counter as a model', () async {
-      when(() => dataSource.saveCounter(any())).thenAnswer((_) async {});
+      when(() => dataSource.saveCounter(any()))
+          .thenAnswer((_) async => right(unit));
       expect(
         await repository.saveCounter(counterOf(8)),
         right<CounterFailure, Unit>(unit),
@@ -96,7 +95,8 @@ void main() {
     });
 
     test('maps errors to storage', () async {
-      when(() => dataSource.saveCounter(any())).thenThrow(Exception('disk'));
+      when(() => dataSource.saveCounter(any()))
+          .thenAnswer((_) async => left(const StorageFailure.unavailable()));
       expect(
         await repository.saveCounter(counterOf(8)),
         left<CounterFailure, Unit>(const CounterFailure.storage()),
