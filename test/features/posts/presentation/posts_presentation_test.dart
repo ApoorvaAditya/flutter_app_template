@@ -26,6 +26,8 @@ PostsState _loaded(List<Post> posts) => PostsState.loaded(
   NonEmptyList.fromList(posts).getOrElse(() => fail('expected posts')),
 );
 
+final saved = DateTime(2025, 3, 14);
+
 void main() {
   group('PostsBloc', () {
     late _MockGetPosts getPosts;
@@ -36,7 +38,7 @@ void main() {
       'started with posts emits [loading, loaded]',
       setUp: () =>
           when(() => getPosts(const NoParams()))
-              .thenAnswer((_) async => right([postOf(1, 'a')])),
+              .thenAnswer((_) async => right(Cached.fresh([postOf(1, 'a')]))),
       build: () => PostsBloc(getPosts),
       act: (bloc) => bloc.add(const PostsEvent.started()),
       expect: () => [
@@ -46,10 +48,35 @@ void main() {
     );
 
     blocTest<PostsBloc, PostsState>(
+      'a saved copy emits [loading, offline] with when it was saved',
+      setUp: () => when(
+        () => getPosts(const NoParams()),
+      ).thenAnswer((_) async => right(Cached.stale([postOf(1, 'a')], saved))),
+      build: () => PostsBloc(getPosts),
+      act: (bloc) => bloc.add(const PostsEvent.started()),
+      expect: () => [
+        const PostsState.loading(),
+        PostsState.offline(
+          NonEmptyList.fromList([postOf(1, 'a')]).getOrElse(() => fail('')),
+          saved,
+        ),
+      ],
+    );
+
+    blocTest<PostsBloc, PostsState>(
+      'an empty saved copy is just empty',
+      setUp: () => when(() => getPosts(const NoParams()))
+          .thenAnswer((_) async => right(Cached.stale(const <Post>[], saved))),
+      build: () => PostsBloc(getPosts),
+      act: (bloc) => bloc.add(const PostsEvent.started()),
+      expect: () => const [PostsState.loading(), PostsState.empty()],
+    );
+
+    blocTest<PostsBloc, PostsState>(
       'started with no posts emits [loading, empty]',
       setUp: () =>
           when(() => getPosts(const NoParams()))
-              .thenAnswer((_) async => right(const [])),
+              .thenAnswer((_) async => right(const Cached.fresh(<Post>[]))),
       build: () => PostsBloc(getPosts),
       act: (bloc) => bloc.add(const PostsEvent.started()),
       expect: () => const [PostsState.loading(), PostsState.empty()],
@@ -92,6 +119,30 @@ void main() {
       expect(find.text('Second'), findsOneWidget);
     });
 
+    testWidgets('a saved copy is labelled as such, and can be retried', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        PostsState.offline(
+          NonEmptyList.fromList([postOf(1, 'Saved')]).getOrElse(() => fail('')),
+          saved,
+        ),
+      );
+      expect(find.text('Saved'), findsOneWidget);
+      expect(
+        find.text("You're offline. Showing posts saved on Mar 14, 2025."),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Try again'));
+      verify(() => bloc.add(const PostsEvent.started())).called(1);
+    });
+
+    testWidgets('live posts show no offline banner', (tester) async {
+      await pump(tester, _loaded([postOf(1, 'Live')]));
+      expect(find.textContaining('Showing posts saved'), findsNothing);
+    });
+
     testWidgets('shows a labelled spinner while loading', (tester) async {
       final semantics = tester.ensureSemantics();
       await pump(tester, const PostsState.loading());
@@ -122,7 +173,15 @@ void main() {
     ]) {
       testWidgets('meets accessibility guidelines ($name)', (tester) async {
         final semantics = tester.ensureSemantics();
-        await pump(tester, _loaded([postOf(1, 'First')]), theme: theme);
+        await pump(
+          tester,
+          PostsState.offline(
+            NonEmptyList.fromList([postOf(1, 'First')])
+                .getOrElse(() => fail('')),
+            saved,
+          ),
+          theme: theme,
+        );
         await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
         await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
         await expectLater(tester, meetsGuideline(textContrastGuideline));
@@ -134,7 +193,7 @@ void main() {
   testWidgets('PostsPage creates its bloc from DI and loads', (tester) async {
     final getPosts = _MockGetPosts();
     when(() => getPosts(const NoParams()))
-        .thenAnswer((_) async => right(const []));
+        .thenAnswer((_) async => right(const Cached.fresh(<Post>[])));
     getIt.registerFactory<PostsBloc>(() => PostsBloc(getPosts));
     addTearDown(getIt.reset);
 

@@ -1,7 +1,9 @@
+import 'package:app_responsive/app_responsive.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:template/design_system/adaptive_segmented_control.dart';
+import 'package:template/features/offline_data/presentation/widgets/offline_data_section.dart';
 import 'package:template/features/settings/domain/entities/app_settings.dart';
 import 'package:template/features/settings/domain/failures/settings_failure.dart';
 import 'package:template/features/settings/domain/value_objects/app_language.dart';
@@ -21,22 +23,24 @@ class SettingsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text(context.l10n.settingsTitle)),
-    body: BlocConsumer<SettingsBloc, SettingsState>(
-      listenWhen: (previous, current) =>
-          previous != current && _failureOf(current).isSome(),
-      listener: (context, state) {
-        final failure = _failureOf(state).toNullable();
-        if (failure == null) return;
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(
-            SnackBar(content: Text(failure.message(context.l10n))),
-          );
-      },
-      builder: (context, state) => switch (state) {
-        SettingsInitial() => const SizedBox.shrink(),
-        SettingsReady(:final settings) => _SettingsList(settings: settings),
-      },
+    body: ConstrainedContent(
+      child: BlocConsumer<SettingsBloc, SettingsState>(
+        listenWhen: (previous, current) =>
+            previous != current && _failureOf(current).isSome(),
+        listener: (context, state) {
+          final failure = _failureOf(state).toNullable();
+          if (failure == null) return;
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(
+              SnackBar(content: Text(failure.message(context.l10n))),
+            );
+        },
+        builder: (context, state) => switch (state) {
+          SettingsInitial() => const SizedBox.shrink(),
+          SettingsReady(:final settings) => _SettingsList(settings: settings),
+        },
+      ),
     ),
   );
 }
@@ -96,6 +100,9 @@ class _SettingsList extends StatelessWidget {
               ],
             ),
           ),
+          const Divider(),
+          _SectionHeader(l10n.offlineDataSection),
+          const OfflineDataSection(),
         ],
       ),
     );

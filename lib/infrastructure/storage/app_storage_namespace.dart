@@ -15,12 +15,16 @@ enum AppStorageNamespace implements StorageNamespace {
   counter,
 
   /// App-wide settings.
-  settings;
+  settings,
+
+  /// Saved copies of fetched data, shown when the network is not available.
+  offlineCache;
 
   @override
   String get storageName => switch (this) {
     counter => 'counter',
     settings => 'settings',
+    offlineCache => 'offline_cache',
   };
 
   /// Still at schema version 1 everywhere. When a feature's stored data
@@ -30,5 +34,6 @@ enum AppStorageNamespace implements StorageNamespace {
   List<StorageMigration> get migrations => switch (this) {
     counter => const [],
     settings => const [],
+    offlineCache => const [],
   };
 }

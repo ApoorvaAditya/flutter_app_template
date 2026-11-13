@@ -9,6 +9,7 @@ import 'package:template/di/injection.dart';
 import 'package:template/features/counter/presentation/bloc/counter_bloc.dart';
 import 'package:template/features/counter/presentation/pages/counter_view.dart';
 import 'package:template/features/counter/presentation/routes/counter_route.dart';
+import 'package:template/features/offline_data/presentation/bloc/offline_data_bloc.dart';
 import 'package:template/features/posts/presentation/bloc/posts_bloc.dart';
 import 'package:template/features/posts/presentation/pages/posts_page.dart';
 import 'package:template/features/settings/domain/entities/app_settings.dart';
@@ -23,6 +24,9 @@ class _MockCounterBloc extends MockBloc<CounterEvent, CounterState>
 class _MockPostsBloc extends MockBloc<PostsEvent, PostsState>
     implements PostsBloc;
 
+class _MockOfflineBloc extends MockBloc<OfflineDataEvent, OfflineDataState>
+    implements OfflineDataBloc;
+
 class _MockSettingsBloc extends MockBloc<SettingsEvent, SettingsState>
     implements SettingsBloc;
 
@@ -35,7 +39,13 @@ void main() {
         .thenReturn(const SettingsState.ready(AppSettings.defaults));
     final bloc = _MockCounterBloc();
     when(() => bloc.state).thenReturn(const CounterState.loading());
-    getIt.registerFactory<CounterBloc>(() => bloc);
+    getIt
+      ..registerFactory<CounterBloc>(() => bloc)
+      ..registerFactory<OfflineDataBloc>(() {
+        final offline = _MockOfflineBloc();
+        when(() => offline.state).thenReturn(const OfflineDataState.idle());
+        return offline;
+      });
   });
 
   tearDown(getIt.reset);

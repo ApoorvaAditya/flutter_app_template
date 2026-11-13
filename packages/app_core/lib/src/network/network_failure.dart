@@ -42,3 +42,24 @@ sealed class NetworkFailure with _$NetworkFailure {
   /// Anything else.
   const factory unexpected() = NetworkUnexpected;
 }
+
+/// When showing a saved copy instead of an error is acceptable.
+extension NetworkFailureOffline on NetworkFailure {
+  /// True for trouble that is likely temporary (no connection, timeouts,
+  /// server errors, unreadable responses). False for failures that old data
+  /// must not hide: an expired session, missing permission, a request the
+  /// server rejected, a cancelled call, a certificate problem.
+  bool get allowsOfflineFallback => switch (this) {
+    NetworkNoConnection() ||
+    NetworkTimeout() ||
+    NetworkServerError() ||
+    NetworkBadResponse() ||
+    NetworkUnexpected() => true,
+    NetworkUnauthorized() ||
+    NetworkForbidden() ||
+    NetworkNotFound() ||
+    NetworkClientError() ||
+    NetworkCancelled() ||
+    NetworkBadCertificate() => false,
+  };
+}

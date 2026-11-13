@@ -4,7 +4,7 @@
 // Usage:
 //   fvm dart run tool/build_release.dart --target macos --env production
 //
-// Targets: apk, appbundle, ios, macos, web, linux, windows.
+// Targets: apk, appbundle, ios, ipa, macos, web, linux, windows.
 //
 // Obfuscated stack traces are unreadable without the symbols this build
 // writes to build/symbols/<env>/<target>. With SENTRY_AUTH_TOKEN (plus
@@ -13,7 +13,8 @@
 // the app reports (`<bundle id>@<version>+<build>`).
 //
 // Android release builds additionally need android/key.properties; iOS builds
-// are produced with --no-codesign (sign in Xcode/CI).
+// are produced with --no-codesign (sign in Xcode/CI), or signed with the
+// `ipa` target.
 import 'dart:io';
 
 import 'package:fpdart/fpdart.dart';
@@ -23,6 +24,14 @@ enum _Target {
   apk('apk', hasFlavor: true, obfuscates: true),
   appbundle('appbundle', hasFlavor: true, obfuscates: true),
   ios('ios', hasFlavor: true, obfuscates: true, extra: ['--no-codesign']),
+  // A signed .ipa for the stores; needs ios/ExportOptions.plist and the
+  // signing certificate and profile installed (see docs/releasing.md).
+  ipa(
+    'ipa',
+    hasFlavor: true,
+    obfuscates: true,
+    extra: ['--export-options-plist=ios/ExportOptions.plist'],
+  ),
   macos('macos', hasFlavor: true, obfuscates: true),
   web('web', hasFlavor: false, obfuscates: false),
   linux('linux', hasFlavor: false, obfuscates: true),
@@ -64,7 +73,7 @@ Future<void> main(List<String> args) async {
 
 const String _usage = '''
 Usage: fvm dart run tool/build_release.dart --target <t> --env <e>
-  --target  apk | appbundle | ios | macos | web | linux | windows
+  --target  apk | appbundle | ios | ipa | macos | web | linux | windows
   --env     development | staging | production''';
 
 Either<String, ({_Target target, _Env env})> _parse(List<String> args) {

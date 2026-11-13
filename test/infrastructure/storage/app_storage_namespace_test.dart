@@ -11,6 +11,7 @@ void main() {
       {
         AppStorageNamespace.counter: 'counter',
         AppStorageNamespace.settings: 'settings',
+        AppStorageNamespace.offlineCache: 'offline_cache',
       },
     );
   });

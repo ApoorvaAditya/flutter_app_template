@@ -178,4 +178,29 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get postsOpenTooltip => 'Open posts';
+
+  @override
+  String postsOfflineNotice(DateTime date) {
+    final intl.DateFormat dateDateFormat = intl.DateFormat.yMMMd(localeName);
+    final String dateString = dateDateFormat.format(date);
+
+    return 'You\'re offline. Showing posts saved on $dateString.';
+  }
+
+  @override
+  String get offlineDataSection => 'Offline data';
+
+  @override
+  String get offlineDataDescription =>
+      'Saved copies let the app show your last data when you have no connection. Clearing them frees space; the next time you\'re offline, that data won\'t be available.';
+
+  @override
+  String get offlineDataClearButton => 'Clear offline data';
+
+  @override
+  String get offlineDataCleared => 'Offline data cleared.';
+
+  @override
+  String get offlineDataClearFailed =>
+      'Couldn\'t clear all offline data. Please try again.';
 }

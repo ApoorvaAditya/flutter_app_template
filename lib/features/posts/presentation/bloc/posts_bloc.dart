@@ -32,9 +32,16 @@ class PostsBloc extends Bloc<PostsEvent, PostsState> {
     emit(
       result.match(
         PostsState.error,
-        (posts) =>
-            NonEmptyList.fromList(posts)
-                .match(() => const PostsState.empty(), PostsState.loaded),
+        (cached) => switch (cached) {
+          CachedFresh(:final value) => NonEmptyList.fromList(
+            value,
+          ).match(() => const PostsState.empty(), PostsState.loaded),
+          CachedStale(:final value, :final cachedAt) =>
+            NonEmptyList.fromList(value).match(
+              () => const PostsState.empty(),
+              (posts) => PostsState.offline(posts, cachedAt),
+            ),
+        },
       ),
     );
   }

@@ -21,6 +21,8 @@ class _MockRemote extends Mock implements PostsRemoteDataSource;
 
 class _MockApi extends Mock implements PostsApi;
 
+class _MockLogger extends Mock implements AppLogger;
+
 class _Module extends PostsDataModule;
 
 /// Answers every request with [body] and remembers it.
@@ -88,14 +90,24 @@ void main() {
 
   group('PostsRepositoryImpl', () {
     late _MockRemote remote;
+    late _MemoryStorage storage;
     late PostsRepositoryImpl repository;
 
     setUp(() {
       remote = _MockRemote();
-      repository = PostsRepositoryImpl(remote);
+      storage = _MemoryStorage();
+      repository = PostsRepositoryImpl(
+        remote,
+        StorageOfflineCache(storage, _MockLogger()),
+        OfflinePolicy.standard,
+      );
     });
 
-    test('maps valid DTOs to posts, in order', () async {
+    /// The posts of a successful result, whether fresh or saved.
+    List<Post>? valueOf(Either<PostsFailure, Cached<List<Post>>> result) =>
+        result.toNullable()?.map(fresh: (c) => c.value, stale: (c) => c.value);
+
+    test('maps valid DTOs to fresh posts, in order', () async {
       when(() => remote.getPosts()).thenAnswer(
         (_) async => const [
           PostDto(id: 2, title: 'b'),
@@ -104,14 +116,15 @@ void main() {
       );
       final result = await repository.getPosts();
       // Lists compare by identity inside Either, so compare the contents.
-      expect(result.getRight().toNullable(), [postOf(2, 'b'), postOf(1, 'a')]);
+      expect(result.getRight().toNullable(), isA<CachedFresh<List<Post>>>());
+      expect(valueOf(result), [postOf(2, 'b'), postOf(1, 'a')]);
     });
 
     test('an empty response is an empty list', () async {
       when(() => remote.getPosts()).thenAnswer((_) async => const []);
       final result = await repository.getPosts();
       expect(result.isRight(), isTrue);
-      expect(result.getRight().toNullable(), isEmpty);
+      expect(valueOf(result), isEmpty);
     });
 
     test('one invalid post makes the whole response a bad response', () async {
@@ -123,25 +136,112 @@ void main() {
       );
       expect(
         await repository.getPosts(),
-        left<PostsFailure, List<Post>>(
+        left<PostsFailure, Cached<List<Post>>>(
           const PostsFailure.network(NetworkFailure.badResponse()),
         ),
       );
     });
 
-    test('transport errors become typed network failures', () async {
-      when(() => remote.getPosts()).thenThrow(
-        DioException(
-          requestOptions: RequestOptions(path: '/posts'),
-          type: DioExceptionType.connectionError,
-        ),
-      );
-      expect(
-        await repository.getPosts(),
-        left<PostsFailure, List<Post>>(
-          const PostsFailure.network(NetworkFailure.noConnection()),
-        ),
-      );
+    group('when the network fails', () {
+      void failWith(DioExceptionType type, {int? status}) {
+        when(() => remote.getPosts()).thenThrow(
+          DioException(
+            requestOptions: RequestOptions(path: '/posts'),
+            type: type,
+            response: status == null
+                ? null
+                : Response<dynamic>(
+                    requestOptions: RequestOptions(path: '/posts'),
+                    statusCode: status,
+                  ),
+          ),
+        );
+      }
+
+      Future<void> saveACopy() async {
+        when(() => remote.getPosts())
+            .thenAnswer((_) async => const [PostDto(id: 7, title: 'saved')]);
+        await repository.getPosts();
+      }
+
+      test('with nothing saved it is a typed network failure', () async {
+        failWith(DioExceptionType.connectionError);
+        expect(
+          await repository.getPosts(),
+          left<PostsFailure, Cached<List<Post>>>(
+            const PostsFailure.network(NetworkFailure.noConnection()),
+          ),
+        );
+      });
+
+      test('the last good copy is returned, marked as saved', () async {
+        await saveACopy();
+        failWith(DioExceptionType.connectionError);
+        final result = (await repository.getPosts()).toNullable();
+        expect(result, isA<CachedStale<List<Post>>>());
+        expect((result! as CachedStale<List<Post>>).value, [
+          postOf(7, 'saved'),
+        ]);
+      });
+
+      test('timeouts and server errors also fall back', () async {
+        await saveACopy();
+        failWith(DioExceptionType.receiveTimeout);
+        expect((await repository.getPosts()).isRight(), isTrue);
+        failWith(DioExceptionType.badResponse, status: 503);
+        expect((await repository.getPosts()).isRight(), isTrue);
+      });
+
+      test('an expired session is never hidden by old data', () async {
+        await saveACopy();
+        failWith(DioExceptionType.badResponse, status: 401);
+        expect(
+          await repository.getPosts(),
+          left<PostsFailure, Cached<List<Post>>>(
+            const PostsFailure.network(NetworkFailure.unauthorized()),
+          ),
+        );
+      });
+
+      test('a corrupt saved copy is ignored', () async {
+        storage.data[PostsRepositoryImpl.cacheKey.value] =
+            '{"payload": "not a list", "at": "2025-01-01T00:00:00Z"}';
+        failWith(DioExceptionType.connectionError);
+        expect((await repository.getPosts()).isLeft(), isTrue);
+      });
+
+      test('a saved copy holding an invalid post is ignored', () async {
+        storage.data[PostsRepositoryImpl.cacheKey.value] = jsonEncode({
+          'payload': jsonEncode([
+            {'id': 0, 'title': 'bad'},
+          ]),
+          'at': DateTime.now().toIso8601String(),
+        });
+        failWith(DioExceptionType.connectionError);
+        expect((await repository.getPosts()).isLeft(), isTrue);
+      });
     });
   });
+
+  test('a DTO can be made from a valid post and back', () {
+    final post = postOf(3, 'round trip');
+    expect(PostDto.fromDomain(post).toDomain(), Some(post));
+  });
+}
+
+class _MemoryStorage implements KeyValueStorage {
+  final data = <String, String>{};
+
+  @override
+  Future<Option<String>> read(String key) async =>
+      Option.fromNullable(data[key]);
+
+  @override
+  Future<void> write(String key, String value) async => data[key] = value;
+
+  @override
+  Future<void> delete(String key) async => data.remove(key);
+
+  @override
+  Future<void> clear() async => data.clear();
 }

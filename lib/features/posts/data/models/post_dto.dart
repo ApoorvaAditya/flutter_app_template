@@ -20,6 +20,10 @@ abstract class PostDto with _$PostDto {
   /// the wrong type; callers run inside `guardNetwork`.
   factory fromJson(Map<String, dynamic> json) => _$PostDtoFromJson(json);
 
+  /// The DTO for a valid post (used to save it for offline use).
+  factory fromDomain(Post post) =>
+      PostDto(id: post.id.value, title: post.title.value);
+
   /// Validates the raw data. `None` when the id or title is invalid.
   Option<Post> toDomain() => PostId.create(id).toOption().flatMap(
     (id) =>

@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Lets the release workflow run exactly these checks first.
+  workflow_call:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -16,6 +18,20 @@ env:
   MIN_COVERAGE: 100
 
 jobs:
+  # Fails the build if a secret (key, token, password) is committed. Scans the
+  # whole history with a pinned gitleaks image; findings are redacted in the log.
+  secrets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Scan for committed secrets
+        run: |
+          docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.30.1 \
+            detect --source /repo --redact --verbose --no-banner
+
   # Formatting, analysis, codegen freshness, unit/widget/golden tests and the
   # coverage gate. Runs on every push and pull request.
   verify:

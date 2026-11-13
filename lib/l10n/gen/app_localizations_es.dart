@@ -176,4 +176,29 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get postsOpenTooltip => 'Abrir publicaciones';
+
+  @override
+  String postsOfflineNotice(DateTime date) {
+    final intl.DateFormat dateDateFormat = intl.DateFormat.yMMMd(localeName);
+    final String dateString = dateDateFormat.format(date);
+
+    return 'Sin conexión. Se muestran las publicaciones guardadas el $dateString.';
+  }
+
+  @override
+  String get offlineDataSection => 'Datos sin conexión';
+
+  @override
+  String get offlineDataDescription =>
+      'Las copias guardadas permiten mostrar tus últimos datos cuando no tienes conexión. Borrarlas libera espacio; la próxima vez que estés sin conexión esos datos no estarán disponibles.';
+
+  @override
+  String get offlineDataClearButton => 'Borrar datos sin conexión';
+
+  @override
+  String get offlineDataCleared => 'Datos sin conexión borrados.';
+
+  @override
+  String get offlineDataClearFailed =>
+      'No se pudieron borrar todos los datos sin conexión. Inténtalo de nuevo.';
 }

@@ -242,14 +242,15 @@ extension PostsStatePatterns on PostsState {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( PostsInitial value)?  initial,TResult Function( PostsLoading value)?  loading,TResult Function( PostsEmpty value)?  empty,TResult Function( PostsLoaded value)?  loaded,TResult Function( PostsError value)?  error,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( PostsInitial value)?  initial,TResult Function( PostsLoading value)?  loading,TResult Function( PostsEmpty value)?  empty,TResult Function( PostsLoaded value)?  loaded,TResult Function( PostsOffline value)?  offline,TResult Function( PostsError value)?  error,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
 case PostsInitial() when initial != null:
 return initial(_that);case PostsLoading() when loading != null:
 return loading(_that);case PostsEmpty() when empty != null:
 return empty(_that);case PostsLoaded() when loaded != null:
-return loaded(_that);case PostsError() when error != null:
+return loaded(_that);case PostsOffline() when offline != null:
+return offline(_that);case PostsError() when error != null:
 return error(_that);case _:
   return orElse();
 
@@ -268,14 +269,15 @@ return error(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( PostsInitial value)  initial,required TResult Function( PostsLoading value)  loading,required TResult Function( PostsEmpty value)  empty,required TResult Function( PostsLoaded value)  loaded,required TResult Function( PostsError value)  error,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( PostsInitial value)  initial,required TResult Function( PostsLoading value)  loading,required TResult Function( PostsEmpty value)  empty,required TResult Function( PostsLoaded value)  loaded,required TResult Function( PostsOffline value)  offline,required TResult Function( PostsError value)  error,}){
 final _that = this;
 switch (_that) {
 case PostsInitial():
 return initial(_that);case PostsLoading():
 return loading(_that);case PostsEmpty():
 return empty(_that);case PostsLoaded():
-return loaded(_that);case PostsError():
+return loaded(_that);case PostsOffline():
+return offline(_that);case PostsError():
 return error(_that);}
 }
 /// A variant of `map` that fallback to returning `null`.
@@ -290,14 +292,15 @@ return error(_that);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( PostsInitial value)?  initial,TResult? Function( PostsLoading value)?  loading,TResult? Function( PostsEmpty value)?  empty,TResult? Function( PostsLoaded value)?  loaded,TResult? Function( PostsError value)?  error,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( PostsInitial value)?  initial,TResult? Function( PostsLoading value)?  loading,TResult? Function( PostsEmpty value)?  empty,TResult? Function( PostsLoaded value)?  loaded,TResult? Function( PostsOffline value)?  offline,TResult? Function( PostsError value)?  error,}){
 final _that = this;
 switch (_that) {
 case PostsInitial() when initial != null:
 return initial(_that);case PostsLoading() when loading != null:
 return loading(_that);case PostsEmpty() when empty != null:
 return empty(_that);case PostsLoaded() when loaded != null:
-return loaded(_that);case PostsError() when error != null:
+return loaded(_that);case PostsOffline() when offline != null:
+return offline(_that);case PostsError() when error != null:
 return error(_that);case _:
   return null;
 
@@ -315,13 +318,14 @@ return error(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  initial,TResult Function()?  loading,TResult Function()?  empty,TResult Function( NonEmptyList<Post> posts)?  loaded,TResult Function( PostsFailure failure)?  error,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  initial,TResult Function()?  loading,TResult Function()?  empty,TResult Function( NonEmptyList<Post> posts)?  loaded,TResult Function( NonEmptyList<Post> posts,  DateTime savedAt)?  offline,TResult Function( PostsFailure failure)?  error,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case PostsInitial() when initial != null:
 return initial();case PostsLoading() when loading != null:
 return loading();case PostsEmpty() when empty != null:
 return empty();case PostsLoaded() when loaded != null:
-return loaded(_that.posts);case PostsError() when error != null:
+return loaded(_that.posts);case PostsOffline() when offline != null:
+return offline(_that.posts,_that.savedAt);case PostsError() when error != null:
 return error(_that.failure);case _:
   return orElse();
 
@@ -340,13 +344,14 @@ return error(_that.failure);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  initial,required TResult Function()  loading,required TResult Function()  empty,required TResult Function( NonEmptyList<Post> posts)  loaded,required TResult Function( PostsFailure failure)  error,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  initial,required TResult Function()  loading,required TResult Function()  empty,required TResult Function( NonEmptyList<Post> posts)  loaded,required TResult Function( NonEmptyList<Post> posts,  DateTime savedAt)  offline,required TResult Function( PostsFailure failure)  error,}) {final _that = this;
 switch (_that) {
 case PostsInitial():
 return initial();case PostsLoading():
 return loading();case PostsEmpty():
 return empty();case PostsLoaded():
-return loaded(_that.posts);case PostsError():
+return loaded(_that.posts);case PostsOffline():
+return offline(_that.posts,_that.savedAt);case PostsError():
 return error(_that.failure);}
 }
 /// A variant of `when` that fallback to returning `null`
@@ -361,13 +366,14 @@ return error(_that.failure);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  initial,TResult? Function()?  loading,TResult? Function()?  empty,TResult? Function( NonEmptyList<Post> posts)?  loaded,TResult? Function( PostsFailure failure)?  error,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  initial,TResult? Function()?  loading,TResult? Function()?  empty,TResult? Function( NonEmptyList<Post> posts)?  loaded,TResult? Function( NonEmptyList<Post> posts,  DateTime savedAt)?  offline,TResult? Function( PostsFailure failure)?  error,}) {final _that = this;
 switch (_that) {
 case PostsInitial() when initial != null:
 return initial();case PostsLoading() when loading != null:
 return loading();case PostsEmpty() when empty != null:
 return empty();case PostsLoaded() when loaded != null:
-return loaded(_that.posts);case PostsError() when error != null:
+return loaded(_that.posts);case PostsOffline() when offline != null:
+return offline(_that.posts,_that.savedAt);case PostsError() when error != null:
 return error(_that.failure);case _:
   return null;
 
@@ -534,6 +540,76 @@ class _$PostsLoadedCopyWithImpl<$Res>
   return _then(PostsLoaded(
 null == posts ? _self.posts : posts // ignore: cast_nullable_to_non_nullable
 as NonEmptyList<Post>,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class PostsOffline implements PostsState {
+  const PostsOffline(this.posts, this.savedAt);
+  
+
+ final  NonEmptyList<Post> posts;
+ final  DateTime savedAt;
+
+/// Create a copy of PostsState
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$PostsOfflineCopyWith<PostsOffline> get copyWith => _$PostsOfflineCopyWithImpl<PostsOffline>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is PostsOffline&&(identical(other.posts, posts) || other.posts == posts)&&(identical(other.savedAt, savedAt) || other.savedAt == savedAt));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,posts,savedAt);
+}
+
+@override
+String toString() {
+    return 'PostsState.offline(posts: $posts, savedAt: $savedAt)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $PostsOfflineCopyWith<$Res> implements $PostsStateCopyWith<$Res> {
+  factory $PostsOfflineCopyWith(PostsOffline value, $Res Function(PostsOffline) _then) = _$PostsOfflineCopyWithImpl;
+@useResult
+$Res call({
+ NonEmptyList<Post> posts, DateTime savedAt
+});
+
+
+
+
+}
+/// @nodoc
+class _$PostsOfflineCopyWithImpl<$Res>
+    implements $PostsOfflineCopyWith<$Res> {
+  _$PostsOfflineCopyWithImpl(this._self, this._then);
+
+  final PostsOffline _self;
+  final $Res Function(PostsOffline) _then;
+
+/// Create a copy of PostsState
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? posts = null,Object? savedAt = null,}) {
+  return _then(PostsOffline(
+null == posts ? _self.posts : posts // ignore: cast_nullable_to_non_nullable
+as NonEmptyList<Post>,null == savedAt ? _self.savedAt : savedAt // ignore: cast_nullable_to_non_nullable
+as DateTime,
   ));
 }
 

@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:template/features/offline_data/presentation/bloc/offline_data_bloc.dart';
 import 'package:template/features/settings/domain/entities/app_settings.dart';
 import 'package:template/features/settings/domain/failures/settings_failure.dart';
 import 'package:template/features/settings/domain/value_objects/theme_preference.dart';
@@ -18,6 +19,19 @@ import '../../helpers.dart';
 
 class _MockSettingsBloc extends MockBloc<SettingsEvent, SettingsState>
     implements SettingsBloc;
+
+class _MockOfflineBloc extends MockBloc<OfflineDataEvent, OfflineDataState>
+    implements OfflineDataBloc;
+
+OfflineDataBloc _idleOfflineBloc() {
+  final bloc = _MockOfflineBloc();
+  whenListen(
+    bloc,
+    const Stream<OfflineDataState>.empty(),
+    initialState: const OfflineDataState.idle(),
+  );
+  return bloc;
+}
 
 void main() {
   late _MockSettingsBloc bloc;
@@ -36,8 +50,11 @@ void main() {
       initialState: state,
     );
     return tester.pumpApp(
-      BlocProvider<SettingsBloc>.value(
-        value: bloc,
+      MultiBlocProvider(
+        providers: [
+          BlocProvider<SettingsBloc>.value(value: bloc),
+          BlocProvider<OfflineDataBloc>.value(value: _idleOfflineBloc()),
+        ],
         child: const SettingsPage(),
       ),
       theme: theme,

@@ -14,11 +14,11 @@ class _MockRepository extends Mock implements IPostsRepository;
 void main() {
   test('returns the repository result', () async {
     final repository = _MockRepository();
-    final posts = [postOf(1, 'a')];
+    final posts = Cached.fresh([postOf(1, 'a')]);
     when(repository.getPosts).thenAnswer((_) async => right(posts));
     expect(
       await GetPosts(repository)(const NoParams()),
-      right<PostsFailure, List<Post>>(posts),
+      right<PostsFailure, Cached<List<Post>>>(posts),
     );
   });
 }

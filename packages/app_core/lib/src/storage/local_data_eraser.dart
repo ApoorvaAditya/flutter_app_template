@@ -1,0 +1,94 @@
+import 'package:app_core/src/logging/app_logger.dart';
+import 'package:app_core/src/storage/key_value_storage_factory.dart';
+import 'package:app_core/src/storage/secure_storage.dart';
+import 'package:app_core/src/storage/storage_namespace.dart';
+import 'package:fpdart/fpdart.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
+
+part 'local_data_eraser.freezed.dart';
+
+/// Why erasing local data did not fully succeed.
+@freezed
+sealed class ErasureFailure with _$ErasureFailure {
+  /// Some stored data could not be removed.
+  const factory incomplete() = ErasureIncomplete;
+}
+
+/// Removes data the app stored on the device (account deletion, "delete my
+/// data", sign-out on a shared device). Never throws.
+abstract interface class LocalDataEraser {
+  /// Erases everything this eraser is responsible for.
+  Future<Either<ErasureFailure, Unit>> erase();
+}
+
+/// Runs several erasers. Every one is attempted even if an earlier one fails,
+/// so a single broken store cannot leave the rest behind; the result is a
+/// failure when any of them failed.
+final class CompositeLocalDataEraser implements LocalDataEraser {
+  /// Combines the given erasers.
+  const new(this._erasers);
+
+  final List<LocalDataEraser> _erasers;
+
+  @override
+  Future<Either<ErasureFailure, Unit>> erase() async {
+    var allErased = true;
+    for (final eraser in _erasers) {
+      if ((await eraser.erase()).isLeft()) allErased = false;
+    }
+    return allErased ? right(unit) : left(const ErasureFailure.incomplete());
+  }
+}
+
+/// Clears every listed key-value store and the secure storage.
+///
+/// The list of namespaces is explicit: the app passes its own
+/// (`AppStorageNamespace.values`) plus those of the optional packages it
+/// uses, so nothing is erased by accident and nothing is forgotten silently.
+final class StorageDataEraser implements LocalDataEraser {
+  /// Erases [namespaces] (opened through [factory]) and [secure] storage.
+  const new({
+    required this.factory,
+    required this.secure,
+    required this.namespaces,
+    required this.logger,
+  });
+
+  /// Opens the stores.
+  final KeyValueStorageFactory factory;
+
+  /// Tokens and credentials.
+  final SecureStorage secure;
+
+  /// The stores to clear.
+  final List<StorageNamespace> namespaces;
+
+  /// Receives the reason when something could not be erased.
+  final AppLogger logger;
+
+  @override
+  Future<Either<ErasureFailure, Unit>> erase() async {
+    var allErased = true;
+    Future<void> attempt(String what, Future<void> Function() clear) async {
+      try {
+        await clear();
+      } on Object catch (error, stackTrace) {
+        allErased = false;
+        logger.error(
+          'Could not erase $what',
+          error: error,
+          stackTrace: stackTrace,
+        );
+      }
+    }
+
+    for (final namespace in namespaces) {
+      await attempt('the ${namespace.storageName} store', () async {
+        final store = await factory.open(namespace);
+        await store.clear();
+      });
+    }
+    await attempt('secure storage', secure.clear);
+    return allErased ? right(unit) : left(const ErasureFailure.incomplete());
+  }
+}

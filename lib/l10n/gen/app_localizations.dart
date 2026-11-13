@@ -355,6 +355,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open posts'**
   String get postsOpenTooltip;
+
+  /// Banner above the posts list when it is a saved copy because the server could not be reached.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline. Showing posts saved on {date}.'**
+  String postsOfflineNotice(DateTime date);
+
+  /// Section title on the settings screen for saved copies of data.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline data'**
+  String get offlineDataSection;
+
+  /// Explains what offline data is and what clearing it does.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved copies let the app show your last data when you have no connection. Clearing them frees space; the next time you\'re offline, that data won\'t be available.'**
+  String get offlineDataDescription;
+
+  /// Button that deletes every saved copy of fetched data.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear offline data'**
+  String get offlineDataClearButton;
+
+  /// Shown after the saved copies were deleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline data cleared.'**
+  String get offlineDataCleared;
+
+  /// Shown when some saved copies could not be deleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t clear all offline data. Please try again.'**
+  String get offlineDataClearFailed;
 }
 
 class _AppLocalizationsDelegate

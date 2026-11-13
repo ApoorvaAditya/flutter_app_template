@@ -195,5 +195,35 @@
   "postsOpenTooltip": "Open posts",
   "@postsOpenTooltip": {
     "description": "Tooltip and screen reader label for the posts button."
+  },
+  "postsOfflineNotice": "You're offline. Showing posts saved on {date}.",
+  "@postsOfflineNotice": {
+    "description": "Banner above the posts list when it is a saved copy because the server could not be reached.",
+    "placeholders": {
+      "date": {
+        "type": "DateTime",
+        "format": "yMMMd"
+      }
+    }
+  },
+  "offlineDataSection": "Offline data",
+  "@offlineDataSection": {
+    "description": "Section title on the settings screen for saved copies of data."
+  },
+  "offlineDataDescription": "Saved copies let the app show your last data when you have no connection. Clearing them frees space; the next time you're offline, that data won't be available.",
+  "@offlineDataDescription": {
+    "description": "Explains what offline data is and what clearing it does."
+  },
+  "offlineDataClearButton": "Clear offline data",
+  "@offlineDataClearButton": {
+    "description": "Button that deletes every saved copy of fetched data."
+  },
+  "offlineDataCleared": "Offline data cleared.",
+  "@offlineDataCleared": {
+    "description": "Shown after the saved copies were deleted."
+  },
+  "offlineDataClearFailed": "Couldn't clear all offline data. Please try again.",
+  "@offlineDataClearFailed": {
+    "description": "Shown when some saved copies could not be deleted."
   }
 }

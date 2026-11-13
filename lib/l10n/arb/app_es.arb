@@ -42,5 +42,11 @@
   "settingsErrorCorruptedData": "No se pudieron leer tus ajustes guardados; se usan los predeterminados.",
   "postsTitle": "Publicaciones",
   "postsEmpty": "Aún no hay publicaciones.",
-  "postsOpenTooltip": "Abrir publicaciones"
+  "postsOpenTooltip": "Abrir publicaciones",
+  "postsOfflineNotice": "Sin conexión. Se muestran las publicaciones guardadas el {date}.",
+  "offlineDataSection": "Datos sin conexión",
+  "offlineDataDescription": "Las copias guardadas permiten mostrar tus últimos datos cuando no tienes conexión. Borrarlas libera espacio; la próxima vez que estés sin conexión esos datos no estarán disponibles.",
+  "offlineDataClearButton": "Borrar datos sin conexión",
+  "offlineDataCleared": "Datos sin conexión borrados.",
+  "offlineDataClearFailed": "No se pudieron borrar todos los datos sin conexión. Inténtalo de nuevo."
 }

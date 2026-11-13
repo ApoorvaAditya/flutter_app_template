@@ -33,6 +33,10 @@ import 'package:template/features/counter/domain/repositories/i_counter_reposito
     as _i446;
 import 'package:template/features/counter/presentation/bloc/counter_bloc.dart'
     as _i629;
+import 'package:template/features/offline_data/application/clear_offline_data.dart'
+    as _i57;
+import 'package:template/features/offline_data/presentation/bloc/offline_data_bloc.dart'
+    as _i489;
 import 'package:template/features/posts/application/get_posts.dart' as _i856;
 import 'package:template/features/posts/data/datasources/posts_api.dart'
     as _i298;
@@ -74,8 +78,11 @@ import 'package:template/infrastructure/network/connectivity_plus_service.dart'
 import 'package:template/infrastructure/network/network_module.dart' as _i521;
 import 'package:template/infrastructure/network/secure_storage_access_token_provider.dart'
     as _i349;
+import 'package:template/infrastructure/offline/offline_module.dart' as _i773;
 import 'package:template/infrastructure/reporting/reporting_module.dart'
     as _i356;
+import 'package:template/infrastructure/storage/data_erasure_module.dart'
+    as _i814;
 import 'package:template/infrastructure/storage/flutter_secure_storage_impl.dart'
     as _i148;
 import 'package:template/infrastructure/storage/hive_key_value_storage_factory.dart'
@@ -89,16 +96,19 @@ extension GetItInjectableX on _i174.GetIt {
   }) async {
     final gh = _i526.GetItHelper(this, environment, environmentFilter);
     final appInfoModule = _$AppInfoModule();
+    final offlineModule = _$OfflineModule();
     final settingsDataModule = _$SettingsDataModule();
     final reportingModule = _$ReportingModule();
     final counterDataModule = _$CounterDataModule();
     final loggingModule = _$LoggingModule();
+    final dataErasureModule = _$DataErasureModule();
     final networkModule = _$NetworkModule();
     final postsDataModule = _$PostsDataModule();
     await gh.singletonAsync<_i130.AppInfo>(
       () => appInfoModule.appInfo(),
       preResolve: true,
     );
+    gh.lazySingleton<_i130.OfflinePolicy>(() => offlineModule.offlinePolicy());
     await gh.singletonAsync<_i130.KeyValueStorageFactory>(
       () => _i969.HiveKeyValueStorageFactory.create(),
       preResolve: true,
@@ -117,6 +127,11 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i130.KeyValueStorageFactory>(),
       ),
       instanceName: 'settings',
+      preResolve: true,
+    );
+    await gh.singletonAsync<_i130.KeyValueStorage>(
+      () => offlineModule.offlineCacheStore(gh<_i130.KeyValueStorageFactory>()),
+      instanceName: 'offline_cache',
       preResolve: true,
     );
     await gh.singletonAsync<_i130.CrashReporter>(
@@ -155,6 +170,19 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i130.AppLogger>(),
       ),
     );
+    gh.lazySingleton<_i130.LocalDataEraser>(
+      () => dataErasureModule.localDataEraser(
+        gh<_i130.KeyValueStorageFactory>(),
+        gh<_i130.SecureStorage>(),
+        gh<_i130.AppLogger>(),
+      ),
+    );
+    gh.lazySingleton<_i130.OfflineCache>(
+      () => offlineModule.offlineCache(
+        gh<_i130.KeyValueStorage>(instanceName: 'offline_cache'),
+        gh<_i130.AppLogger>(),
+      ),
+    );
     gh.lazySingleton<_i446.ICounterRepository>(
       () => _i922.CounterRepositoryImpl(
         gh<_i318.CounterLocalDataSource>(),
@@ -167,6 +195,12 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i130.AccessTokenProvider>(),
         gh<_i130.AppLogger>(),
       ),
+    );
+    gh.factory<_i57.ClearOfflineData>(
+      () => _i57.ClearOfflineData(gh<_i130.OfflineCache>()),
+    );
+    gh.factory<_i489.OfflineDataBloc>(
+      () => _i489.OfflineDataBloc(gh<_i57.ClearOfflineData>()),
     );
     gh.factory<_i436.DecrementCounter>(
       () => _i436.DecrementCounter(gh<_i446.ICounterRepository>()),
@@ -207,7 +241,11 @@ extension GetItInjectableX on _i174.GetIt {
       () => _i874.PostsRemoteDataSourceImpl(gh<_i298.PostsApi>()),
     );
     gh.lazySingleton<_i745.IPostsRepository>(
-      () => _i146.PostsRepositoryImpl(gh<_i196.PostsRemoteDataSource>()),
+      () => _i146.PostsRepositoryImpl(
+        gh<_i196.PostsRemoteDataSource>(),
+        gh<_i130.OfflineCache>(),
+        gh<_i130.OfflinePolicy>(),
+      ),
     );
     gh.factory<_i856.GetPosts>(
       () => _i856.GetPosts(gh<_i745.IPostsRepository>()),
@@ -219,6 +257,8 @@ extension GetItInjectableX on _i174.GetIt {
 
 class _$AppInfoModule extends _i642.AppInfoModule {}
 
+class _$OfflineModule extends _i773.OfflineModule {}
+
 class _$SettingsDataModule extends _i1040.SettingsDataModule {}
 
 class _$ReportingModule extends _i356.ReportingModule {}
@@ -226,6 +266,8 @@ class _$ReportingModule extends _i356.ReportingModule {}
 class _$CounterDataModule extends _i105.CounterDataModule {}
 
 class _$LoggingModule extends _i915.LoggingModule {}
+
+class _$DataErasureModule extends _i814.DataErasureModule {}
 
 class _$NetworkModule extends _i521.NetworkModule {}
 

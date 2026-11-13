@@ -33,7 +33,9 @@ The repo is a **pub workspace**: the app at the root plus packages in
 Optional capabilities live as opt-in packages in `packages/` (`app_analytics`,
 `app_feature_flags`, `app_permissions`, `app_file_access`,
 `app_network_images`, `app_shortcuts`, `app_skeleton`, `app_desktop_shell`,
-`app_store_prompts`, `app_update`, `app_notifications`); the app only depends on the ones it
+`app_store_prompts`, `app_update`, `app_url`, `app_share`,
+`app_biometrics`, `app_deep_links`, `app_privacy`, `app_responsive`,
+`app_purchases`, `app_notifications`); the app only depends on the ones it
 needs. Each is an injectable micro-package (`@InjectableInit.microPackage()`).
 To opt in: add the path dependency, list the generated
 `App<Name>PackageModule` in `@InjectableInit(externalPackageModulesBefore:
@@ -506,6 +508,26 @@ to `Option`/`Either` (`toDomain()`), a failure wrapping `NetworkFailure`, a
 bloc with explicit loading, empty, loaded and error states with retry, and
 tests for each layer. Copy its shape for new remote features.
 
+## Offline data
+
+Remote reads fall back to the last good copy when the network fails, via
+`fetchWithFallback` (`app_core`): fetch; on success save a copy and return
+`Cached.fresh`; on a *temporary* failure (`NetworkFailure.allowsOfflineFallback`:
+no connection, timeout, server error, unreadable response) return the saved
+copy as `Cached.stale(value, savedAt)` if it is newer than the
+`OfflinePolicy` (7 days by default) and decodes; otherwise return the original
+failure. Never fall back on `unauthorized`, `forbidden`, rejected requests or
+certificate errors: old data must not hide them. Copies live in their own
+store (`AppStorageNamespace.offlineCache`, behind `OfflineCache`); a failed
+save never breaks a successful fetch.
+
+The UI must handle both `Cached` cases (`posts`: `PostsLoaded` versus
+`PostsOffline` with a banner and a retry). The settings screen has "Clear
+offline data" (`features/offline_data`), and account deletion erases the store
+too (`LocalDataEraser`). To make a new remote feature offline-capable, copy the
+`PostsRepositoryImpl` pattern: a `CacheKey`, `encode`/`decode` through the
+DTOs, and a `fallbackWhen`.
+
 ## Testing
 
 | Kind | Tooling | Location |
@@ -575,6 +597,10 @@ Inputs are validated (the bundle id must satisfy both Android and iOS); every
 edit is planned first and nothing changes if any expected location is
 missing. Drop `--dry-run` to apply, then update `appTitle` in the ARB files.
 
+**Prune unused optional packages** (`tool/prune_packages.dart`, see the
+README): `--keep a,b` or `--remove a,b`, `--dry-run` first. Refuses to remove
+a package that is still used. Update the package list above afterwards.
+
 **Native flavors**: `fvm dart run flutter_flavorizr --force` after editing
 `flavorizr.yaml` (only native steps are enabled). **Release builds**:
 `tool/build_release.dart` (see rule 7). **App icon**: replace the placeholder
@@ -583,6 +609,16 @@ missing. Drop `--dry-run` to apply, then update `appTitle` in the ARB files.
 **Splash screen**: `flutter_native_splash.yaml` (colours = theme `surface`
 for the seed colour). Regenerate with
 `fvm dart run flutter_native_splash:create` after changing it.
+
+## Releases (`.github/workflows/release.yml`, `docs/releasing.md`)
+
+A `v<version>` tag runs the whole CI (called as a reusable workflow), a check
+that the tag equals the `pubspec.yaml` version, end-to-end tests on an Android
+emulator and macOS, signed obfuscated Android and iOS builds, and a GitHub
+release. Store uploads only happen from a manual run with "upload" ticked.
+Secrets live in GitHub secrets, never in the repo (CI runs gitleaks over the
+history); `tool/setup_release.dart` creates the Android upload key and lists the
+secrets. Keep the symbol artifacts of every shipped build.
 
 ## CI (`.github/workflows/ci.yml`)
 

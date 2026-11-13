@@ -5,17 +5,24 @@ version: 1.0.0+1
 
 workspace:
   - packages/app_analytics
+  - packages/app_biometrics
   - packages/app_core
+  - packages/app_deep_links
   - packages/app_desktop_shell
   - packages/app_feature_flags
   - packages/app_file_access
   - packages/app_network_images
   - packages/app_notifications
   - packages/app_permissions
+  - packages/app_privacy
+  - packages/app_purchases
+  - packages/app_responsive
+  - packages/app_share
   - packages/app_shortcuts
   - packages/app_skeleton
   - packages/app_store_prompts
   - packages/app_update
+  - packages/app_url
 
 environment:
   sdk: ^3.14.0
@@ -24,6 +31,8 @@ environment:
 dependencies:
   app_core:
     path: packages/app_core
+  app_responsive:
+    path: packages/app_responsive
   bloc_concurrency: ^0.3.0
   connectivity_plus: ^7.3.2
   cupertino_native_better: ^2.7.0

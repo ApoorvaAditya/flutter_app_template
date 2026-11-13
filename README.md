@@ -20,10 +20,10 @@ coding agents). This page is the quick start.
 | Config | `config/<env>.json` validated at startup, native flavors (Android, iOS, macOS) |
 | Observability | Logger, Sentry (off unless a DSN is set), obfuscated release builds with symbol upload |
 | UI | Material 3 theming (light, dark, high contrast), **Liquid Glass** controls on iOS/macOS 26+, accessibility and i18n (en, es) as first-class rules |
-| Reference features | `counter` (local data), `settings` (theme, language), `posts` (remote data) |
+| Reference features | `counter` (local data), `settings` (theme, language, clear offline data), `posts` (remote data with an offline fallback to the last saved copy) |
 | Tests | Unit, bloc, widget, accessibility, goldens, headless end-to-end; **100% line coverage enforced** |
 | Tooling | Mason brick for new features, app rename script, release build script, flavor and icon generators |
-| Optional packages | Eleven opt-in packages in `packages/` (below) |
+| Optional packages | Eighteen opt-in packages in `packages/` (below) |
 
 ## Getting started
 
@@ -95,12 +95,35 @@ into. Each has its own README with native setup.
 | [`app_desktop_shell`](packages/app_desktop_shell) | Window and tray configuration |
 | [`app_store_prompts`](packages/app_store_prompts) | Store review prompts with a safe policy |
 | [`app_update`](packages/app_update) | Update prompts (required or optional) over `upgrader` |
+| [`app_url`](packages/app_url) | Open web links, email composer and dialer safely |
+| [`app_share`](packages/app_share) | System share sheet with validated content |
+| [`app_biometrics`](packages/app_biometrics) | Biometric auth and an app lock gate |
+| [`app_deep_links`](packages/app_deep_links) | Allowlisted deep links, universal links, association file generator |
+| [`app_privacy`](packages/app_privacy) | Consent (defaults to no) and account deletion flow |
+| [`app_responsive`](packages/app_responsive) | Window size classes, fold-aware two-pane, adaptive navigation |
+| [`app_purchases`](packages/app_purchases) | In-app purchases and subscriptions with server verification |
 | [`app_notifications`](packages/app_notifications) | Local notifications |
 
 `packages/app_core` is the shared kernel (not optional). To opt in: add the
 path dependency to `pubspec.yaml`, list the package's module in
 `lib/di/injection.dart`, and regenerate. Vendor backends for analytics and
 feature flags are deliberately not bundled: you choose them per app.
+
+## Prune what you do not use
+
+A new app rarely needs every optional package. Remove the rest:
+
+```bash
+fvm dart run tool/prune_packages.dart --list
+fvm dart run tool/prune_packages.dart --keep app_analytics,app_update --dry-run
+fvm dart run tool/prune_packages.dart --keep app_analytics,app_update
+fvm flutter pub get
+```
+
+It deletes the other packages, their workspace entries and README rows, and
+refuses (with the file that uses it) to remove a package the app or a kept
+package still uses. `app_core` is always kept. Then update the package list
+in `AGENTS.md`.
 
 ## Quality gates
 
@@ -126,6 +149,16 @@ fvm flutter test --update-goldens --tags golden
 ```
 
 ## Releasing
+
+Push a version tag (`git tag v1.2.3 && git push origin v1.2.3`) and the
+[release workflow](.github/workflows/release.yml) runs every check (secret
+scan, tests, 100% coverage, end-to-end on Linux, Android and macOS), builds
+signed obfuscated Android and iOS releases and attaches them to a GitHub
+release; uploading to the stores is a separate, manual step. One-time setup
+(signing keys, secrets): [`docs/releasing.md`](docs/releasing.md) and
+`fvm dart run tool/setup_release.dart`.
+
+To build one locally:
 
 ```bash
 fvm dart run tool/build_release.dart --target appbundle --env production
