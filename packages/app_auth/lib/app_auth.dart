@@ -3,6 +3,7 @@
 /// an adapter (Supabase, Firebase, your own server, ...) implements.
 library;
 
+export 'src/auth_adapters.dart';
 export 'src/auth_service.dart';
 export 'src/auth_state.dart';
 export 'src/auth_types.dart';

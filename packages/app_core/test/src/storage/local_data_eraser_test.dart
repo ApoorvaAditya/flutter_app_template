@@ -14,6 +14,9 @@ enum _Ns implements StorageNamespace {
   String get storageName => name;
 
   @override
+  StorageScope get scope => StorageScope.device;
+
+  @override
   List<StorageMigration> get migrations => const [];
 }
 
@@ -81,7 +84,7 @@ void main() {
 
     StorageDataEraser eraser() => StorageDataEraser(
       factory: factory,
-      secure: secure,
+      secure: Some(secure),
       namespaces: _Ns.values,
       logger: logger,
     );
@@ -134,6 +137,18 @@ void main() {
           stackTrace: any(named: 'stackTrace'),
         ),
       ).called(1);
+    });
+
+    test('without secure storage, only the stores are cleared', () async {
+      final noSecure = StorageDataEraser(
+        factory: factory,
+        secure: const None(),
+        namespaces: _Ns.values,
+        logger: logger,
+      );
+      expect(await noSecure.erase(), right<ErasureFailure, Unit>(unit));
+      expect(factory.stores['a']!.data, isEmpty);
+      expect(secure.data, isNotEmpty, reason: 'secure storage is left alone');
     });
 
     test('a failing secure storage is reported', () async {

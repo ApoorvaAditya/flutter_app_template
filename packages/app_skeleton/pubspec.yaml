@@ -24,4 +24,5 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   freezed: ^4.0.3
+  leak_tracker_flutter_testing: ^3.0.10
   very_good_analysis: ^11.0.0

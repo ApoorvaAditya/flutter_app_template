@@ -22,7 +22,7 @@ import 'package:template/infrastructure/network/guard_network.dart';
 @LazySingleton(as: IPostsRepository)
 final class PostsRepositoryImpl implements IPostsRepository {
   /// Creates the repository.
-  const new(this._remote, this._cache, this._policy, this._logger);
+  const new(this._remote, this._cache, this._policy, this._logger, this._clock);
 
   /// Where the saved copy lives.
   static final CacheKey cacheKey = CacheKey.create('posts.latest')
@@ -32,12 +32,14 @@ final class PostsRepositoryImpl implements IPostsRepository {
   final OfflineCache _cache;
   final OfflinePolicy _policy;
   final AppLogger _logger;
+  final Clock _clock;
 
   @override
   Future<Either<PostsFailure, Cached<List<Post>>>> getPosts() =>
       fetchWithFallback<PostsFailure, List<Post>>(
         cache: _cache,
         logger: _logger,
+        clock: _clock,
         key: cacheKey,
         policy: _policy,
         fetch: _fetch,

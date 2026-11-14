@@ -1,5 +1,4 @@
 import 'package:app_core/app_core.dart';
-import 'package:app_update/src/app_version.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 

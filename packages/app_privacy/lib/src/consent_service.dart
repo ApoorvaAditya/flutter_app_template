@@ -51,7 +51,7 @@ abstract interface class ConsentService {
 /// consent is ever assumed.
 @Singleton(as: ConsentService)
 final class StoredConsentService implements ConsentService {
-  new _(this._storage, this._policy, this._logger, this._now, this._stored)
+  new _(this._storage, this._policy, this._logger, this._clock, this._stored)
     : _snapshot = ConsentSnapshot.fromStored(_policy, _stored);
 
   /// Loads the stored decisions.
@@ -61,7 +61,8 @@ final class StoredConsentService implements ConsentService {
     @Named(consentStorage) KeyValueStorage storage,
     ConsentPolicy policy,
     AppLogger logger,
-  ) => startWith(storage, policy, logger, now: DateTime.now);
+    Clock clock,
+  ) => startWith(storage, policy, logger, clock: clock);
 
   /// [start] with an explicit clock (tests).
   @visibleForTesting
@@ -69,14 +70,14 @@ final class StoredConsentService implements ConsentService {
     KeyValueStorage storage,
     ConsentPolicy policy,
     AppLogger logger, {
-    required DateTime Function() now,
+    required Clock clock,
   }) async {
     final read = await storage.read(_key);
     if (read.isLeft()) logger.error('Could not read the consent decisions');
     final stored = read
         .getOrElse((_) => const None())
         .match(() => <ConsentPurpose, StoredDecision>{}, _decode);
-    return StoredConsentService._(storage, policy, logger, now, stored);
+    return StoredConsentService._(storage, policy, logger, clock, stored);
   }
 
   static const String _key = 'decisions';
@@ -93,7 +94,7 @@ final class StoredConsentService implements ConsentService {
   final KeyValueStorage _storage;
   final ConsentPolicy _policy;
   final AppLogger _logger;
-  final DateTime Function() _now;
+  final Clock _clock;
   final StreamController<ConsentSnapshot> _controller =
       StreamController<ConsentSnapshot>.broadcast();
 
@@ -141,7 +142,7 @@ final class StoredConsentService implements ConsentService {
         return left(ConsentFailure.notInPolicy(purpose));
       }
     }
-    final at = _now();
+    final at = _clock.now();
     final next = {
       ..._stored,
       for (final entry in decisions.entries)

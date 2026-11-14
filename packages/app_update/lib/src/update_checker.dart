@@ -1,4 +1,4 @@
-import 'package:app_update/src/app_version.dart';
+import 'package:app_core/app_core.dart';
 import 'package:app_update/src/update_failure.dart';
 import 'package:app_update/src/update_policy.dart';
 import 'package:app_update/src/update_status.dart';

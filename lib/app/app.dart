@@ -1,8 +1,10 @@
+import 'package:app_core/app_core.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:flutter_native_splash/flutter_native_splash.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:template/app/app_router.dart';
+import 'package:template/app/stream_refresh_listenable.dart';
 import 'package:template/di/injection.dart';
 import 'package:template/features/settings/presentation/bloc/settings_bloc.dart';
 import 'package:template/features/settings/presentation/l10n/settings_presentation.dart';
@@ -16,8 +18,31 @@ class App extends HookWidget {
 
   @override
   Widget build(BuildContext context) {
-    // The router lives as long as the widget; hooks dispose it.
-    final router = useMemoized(createAppRouter);
+    final session = useMemoized<SessionStatus>(getIt.call);
+    // Whoever is signed in. The router (and with it every screen and bloc it
+    // holds) is rebuilt when the user changes, so nothing of the previous
+    // user's session lingers; app-wide settings above it stay.
+    final changes = useMemoized(() => session.changes, [session]);
+    final current = useStream(changes, initialData: session.state).data;
+    final userKey = switch (current) {
+      SessionSignedIn(:final user) => user.value,
+      SessionSignedOut() || null => null,
+    };
+    // The router and what refreshes it live as long as the widget; hooks
+    // dispose them.
+    final refresh = useMemoized(
+      () => StreamRefreshListenable(session.changes),
+      [session],
+    );
+    useEffect(() => refresh.dispose, [refresh]);
+    final router = useMemoized(
+      () => createAppRouter(
+        session: session,
+        policy: getIt<AuthRoutePolicy>(),
+        refreshListenable: refresh,
+      ),
+      [session, refresh, userKey],
+    );
     useEffect(() => router.dispose, [router]);
     return BlocProvider(
       create: (_) => getIt<SettingsBloc>()..add(const SettingsEvent.started()),

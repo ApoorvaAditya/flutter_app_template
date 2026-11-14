@@ -27,14 +27,14 @@ void main() {
     logger
       ..debug('d')
       ..info('i');
-    verify(() => inner.debug('d')).called(1);
-    verify(() => inner.info('i')).called(1);
+    verify(() => inner.debug('d', fields: {})).called(1);
+    verify(() => inner.info('i', fields: {})).called(1);
     verifyZeroInteractions(reporter);
   });
 
   test('warning also adds a breadcrumb', () {
     logger.warning('w');
-    verify(() => inner.warning('w')).called(1);
+    verify(() => inner.warning('w', fields: {})).called(1);
     verify(() => reporter.addBreadcrumb('w')).called(1);
   });
 

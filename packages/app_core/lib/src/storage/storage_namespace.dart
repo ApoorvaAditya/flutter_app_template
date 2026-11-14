@@ -1,5 +1,6 @@
 import 'package:app_core/src/storage/key_value_storage.dart';
 import 'package:app_core/src/storage/storage_failure.dart';
+import 'package:app_core/src/storage/storage_scope.dart';
 import 'package:fpdart/fpdart.dart';
 
 /// Upgrades one store's data by exactly one schema version.
@@ -30,6 +31,12 @@ typedef StorageMigration = Future<Either<StorageFailure, Unit>> Function(
 ///   };
 ///
 ///   @override
+///   StorageScope get scope => switch (this) {
+///     counter => StorageScope.user,
+///     settings => StorageScope.device,
+///   };
+///
+///   @override
 ///   List<StorageMigration> get migrations => switch (this) {
 ///     counter => const [],
 ///     settings => [migrateSettingsV1ToV2], // data written by app v1.x
@@ -43,6 +50,11 @@ abstract interface class StorageNamespace {
   /// Name of the underlying store (e.g. the Hive box). Lowercase
   /// `snake_case`, fixed forever once shipped.
   String get storageName;
+
+  /// Whose data this store holds: kept when the user signs out
+  /// ([StorageScope.device]) or erased then ([StorageScope.user]). Switch over
+  /// it exhaustively.
+  StorageScope get scope;
 
   /// Migrations in order: `migrations[0]` upgrades version 1 to 2,
   /// `migrations[1]` upgrades 2 to 3, and so on. Empty while the data is still

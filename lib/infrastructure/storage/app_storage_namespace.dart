@@ -27,6 +27,15 @@ enum AppStorageNamespace implements StorageNamespace {
     offlineCache => 'offline_cache',
   };
 
+  /// Whose data each store holds. Signing out erases the `user` stores and
+  /// keeps the `device` ones (theme and language survive a sign-out).
+  @override
+  StorageScope get scope => switch (this) {
+    counter => StorageScope.user,
+    settings => StorageScope.device,
+    offlineCache => StorageScope.user,
+  };
+
   /// Still at schema version 1 everywhere. When a feature's stored data
   /// changes shape, append a migration for it (never edit shipped ones);
   /// see `AGENTS.md`.

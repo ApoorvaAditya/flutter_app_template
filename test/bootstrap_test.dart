@@ -32,18 +32,21 @@ void main() {
   late FlutterExceptionHandler? flutterOnError;
   late bool Function(Object, StackTrace)? platformOnError;
   late BlocObserver observer;
+  late ErrorWidgetBuilder errorWidgetBuilder;
 
   // bootstrap installs app-wide handlers; put the test framework's back.
   setUp(() {
     flutterOnError = FlutterError.onError;
     platformOnError = PlatformDispatcher.instance.onError;
     observer = Bloc.observer;
+    errorWidgetBuilder = ErrorWidget.builder;
   });
 
   tearDown(() async {
     FlutterError.onError = flutterOnError;
     PlatformDispatcher.instance.onError = platformOnError;
     Bloc.observer = observer;
+    ErrorWidget.builder = errorWidgetBuilder;
     await getIt.reset();
     FlutterNativeSplash.remove();
   });

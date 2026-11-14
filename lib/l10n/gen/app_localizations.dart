@@ -206,6 +206,12 @@ abstract class AppLocalizations {
   /// **'The app couldn\'t start. Please close it and try again.'**
   String get startupErrorMessage;
 
+  /// Shown in place of a part of the UI that failed to build (release builds replace the red error screen with it).
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong on this screen. Go back and try again.'**
+  String get errorScreenMessage;
+
   /// Shown when the device has no network connection.
   ///
   /// In en, this message translates to:

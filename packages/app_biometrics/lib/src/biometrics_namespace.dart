@@ -12,6 +12,11 @@ enum BiometricsNamespace implements StorageNamespace {
   };
 
   @override
+  StorageScope get scope => switch (this) {
+    appLock => StorageScope.device,
+  };
+
+  @override
   List<StorageMigration> get migrations => switch (this) {
     appLock => const [],
   };

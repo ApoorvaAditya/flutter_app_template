@@ -1,3 +1,4 @@
+import 'package:app_core/app_core.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:mocktail/mocktail.dart';
@@ -83,5 +84,40 @@ void main() {
     );
     await expectLater(reporter.addBreadcrumb('b'), completes);
     await expectLater(reporter.setUserId(const Some('u')), completes);
+  });
+
+  scrubTests();
+}
+
+void scrubTests() {
+  const scrubber = PiiScrubber();
+
+  test('scrubSentryEvent redacts the message, exceptions and breadcrumbs', () {
+    final event = SentryEvent(
+      message: SentryMessage('failed for a@b.co', template: 'for %s a@b.co'),
+      exceptions: [
+        SentryException(type: 'StateError', value: 'token=abc123'),
+        SentryException(type: 'Other', value: null),
+      ],
+      breadcrumbs: [
+        Breadcrumb(message: 'opened from 8.8.8.8', data: {'password': 'p'}),
+      ],
+    );
+
+    final out = scrubSentryEvent(event, scrubber);
+
+    expect(out.message?.formatted, 'failed for [email]');
+    expect(out.message?.template, 'for %s [email]');
+    expect(out.exceptions?.first.value, 'token=[redacted]');
+    expect(out.exceptions?.last.value, isNull);
+    expect(out.breadcrumbs?.single.message, 'opened from [ip]');
+    expect(out.breadcrumbs?.single.data, {'password': '[redacted]'});
+  });
+
+  test('an event with nothing to scrub passes through', () {
+    final event = SentryEvent();
+    expect(scrubSentryEvent(event, scrubber), same(event));
+    final crumb = Breadcrumb();
+    expect(scrubSentryBreadcrumb(crumb, scrubber), same(crumb));
   });
 }

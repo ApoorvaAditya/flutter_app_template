@@ -28,6 +28,7 @@ class AppStorePromptsPackageModule extends _i526.MicroPackageModule {
       () => _i431.InAppReviewPrompter.create(
         gh<_i130.KeyValueStorage>(instanceName: 'store_prompts_review_history'),
         gh<_i130.AppLogger>(),
+        gh<_i130.Clock>(),
       ),
     );
   }

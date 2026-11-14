@@ -8,6 +8,7 @@ import 'package:flutter_native_splash/flutter_native_splash.dart';
 import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:logger/logger.dart';
+import 'package:template/app/error_screen.dart';
 import 'package:template/app/startup_error_app.dart';
 import 'package:template/config/app_config.dart';
 import 'package:template/config/config_failure.dart';
@@ -43,10 +44,22 @@ Future<void> bootstrap(
   // The web host must rewrite unknown paths to `index.html`.
   usePathUrlStrategy();
 
+  // Release builds replace the grey error box with a short localized message.
+  installErrorScreen(showDetails: showErrorDetails);
+
   // Console-only on purpose: when crash reporting is configured, its SDK
   // captures uncaught errors itself (and then calls these handlers), so
   // routing them through the reporting logger would report them twice.
-  final console = ConsoleAppLogger(Logger());
+  // The environment is not known yet (config may be what failed), so it
+  // writes readable debug lines; scrubbed like every other logger.
+  final AppLogger console = ScrubbingAppLogger(
+    ConsoleAppLogger(
+      Logger(filter: ProductionFilter(), level: Level.trace),
+      const LogPolicy(minimumLevel: LogLevel.debug, format: LogFormat.readable),
+      const SystemClock(),
+      UniqueId.generate(SecureRandomSource()),
+    ),
+  );
 
   FlutterError.onError = (details) => console.error(
     'Flutter framework error',

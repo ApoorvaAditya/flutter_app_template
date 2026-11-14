@@ -8,6 +8,7 @@ import 'package:fpdart/fpdart.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:template/config/app_config.dart';
 import 'package:template/infrastructure/network/network_module.dart';
+import 'package:template/infrastructure/network/no_token_refresher.dart';
 
 class _MockTokens extends Mock implements AccessTokenProvider;
 
@@ -57,6 +58,8 @@ void main() {
         sentryDsn: '',
       ).getOrElse((f) => fail('$f')),
       tokens,
+      const NoTokenRefresher(),
+      const NoSessionExpiryListener(),
       logger,
     )..httpClientAdapter = adapter;
   });
@@ -73,6 +76,18 @@ void main() {
     );
     await dio.get<void>('items');
     expect(adapter.last!.headers['Authorization'], 'Bearer abc');
+  });
+
+  test('keeps an Authorization header that is already there', () async {
+    when(() => tokens.accessToken()).thenAnswer(
+      (_) async => Some(AccessToken.create('abc').getOrElse((f) => fail('$f'))),
+    );
+    await dio.get<void>(
+      'items',
+      options: Options(headers: {'Authorization': 'Bearer renewed'}),
+    );
+    expect(adapter.last!.headers['Authorization'], 'Bearer renewed');
+    verifyNever(() => tokens.accessToken());
   });
 
   test('sends unauthenticated when there is no token', () async {

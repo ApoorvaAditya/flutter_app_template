@@ -656,12 +656,14 @@ void main() {
     });
   });
 
-  test('the package namespace is pinned and at version 1', () {
+  test('the package namespace is pinned, at version 1 and per device', () {
     expect(
       PurchasesNamespace.entitlements.storageName,
       'purchases_entitlements',
     );
     expect(PurchasesNamespace.entitlements.schemaVersion, 1);
+    // Kept when the user signs out.
+    expect(PurchasesNamespace.entitlements.scope, StorageScope.device);
   });
 
   test('opt-in registers the service and its own storage', () async {

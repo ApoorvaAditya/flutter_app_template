@@ -34,6 +34,7 @@ class AppAdsPackageModule extends _i526.MicroPackageModule {
         gh<_i146.TrackingPermission>(),
         gh<_i146.AdSdk>(),
         gh<_i130.AppLogger>(),
+        gh<_i130.Clock>(),
       ),
     );
   }

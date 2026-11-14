@@ -10,6 +10,9 @@ final class _Namespace implements StorageNamespace {
   String get storageName => 'test';
 
   @override
+  StorageScope get scope => StorageScope.device;
+
+  @override
   final List<StorageMigration> migrations;
 }
 

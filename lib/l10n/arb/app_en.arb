@@ -96,6 +96,10 @@
   "@startupErrorMessage": {
     "description": "Shown when app initialisation fails before the main UI can load."
   },
+  "errorScreenMessage": "Something went wrong on this screen. Go back and try again.",
+  "@errorScreenMessage": {
+    "description": "Shown in place of a part of the UI that failed to build (release builds replace the red error screen with it)."
+  },
   "networkErrorNoConnection": "You're offline. Check your connection and try again.",
   "@networkErrorNoConnection": {
     "description": "Shown when the device has no network connection."

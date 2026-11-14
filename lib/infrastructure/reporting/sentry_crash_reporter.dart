@@ -33,7 +33,17 @@ final class SentryCrashReporter implements CrashReporter {
         ..environment = environment.name
         ..release = appInfo.release
         ..sendDefaultPii = false
-        ..tracesSampleRate = 0,
+        ..tracesSampleRate = 0
+        // Sentry captures uncaught errors itself, bypassing `AppLogger`, so
+        // everything it sends is scrubbed here as well.
+        ..beforeSend = (event, hint) {
+          return scrubSentryEvent(event, const PiiScrubber());
+        }
+        ..beforeBreadcrumb = (crumb, hint) {
+          return crumb == null
+              ? null
+              : scrubSentryBreadcrumb(crumb, const PiiScrubber());
+        },
     );
     return SentryCrashReporter._(HubAdapter());
   }
@@ -77,5 +87,40 @@ final class SentryCrashReporter implements CrashReporter {
     } on Object {
       // Reporting must never take the app down.
     }
+  }
+}
+
+/// [event] with personal data removed from its message and exception texts,
+/// and from its breadcrumbs. Used as Sentry's `beforeSend`.
+SentryEvent scrubSentryEvent(SentryEvent event, PiiScrubber scrubber) {
+  final message = event.message;
+  if (message != null) {
+    message.formatted = scrubber.text(message.formatted);
+    message.template = message.template.let(scrubber.text);
+  }
+  for (final exception in event.exceptions ?? const <SentryException>[]) {
+    exception.value = exception.value.let(scrubber.text);
+  }
+  for (final crumb in event.breadcrumbs ?? const <Breadcrumb>[]) {
+    scrubSentryBreadcrumb(crumb, scrubber);
+  }
+  return event;
+}
+
+/// [crumb] with personal data removed from its message and data. Used as
+/// Sentry's `beforeBreadcrumb`.
+Breadcrumb scrubSentryBreadcrumb(Breadcrumb crumb, PiiScrubber scrubber) {
+  crumb.message = crumb.message.let(scrubber.text);
+  final data = crumb.data;
+  if (data != null) {
+    crumb.data = scrubber.fields(Map<String, Object?>.of(data));
+  }
+  return crumb;
+}
+
+extension on String? {
+  String? let(String Function(String) transform) {
+    final value = this;
+    return value == null ? null : transform(value);
   }
 }

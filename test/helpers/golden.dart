@@ -7,11 +7,22 @@ const Size goldenPhoneSize = Size(390, 720);
 
 /// Wraps a screen for a golden scenario with the app's localizations and
 /// [theme] (alchemist only provides a bare `MaterialApp`).
-Widget goldenScreen(Widget child, {ThemeData? theme}) => SizedBox.fromSize(
+///
+/// [textDirection] lays the screen out right to left to catch layouts that
+/// only work left to right (the English strings are kept, so what is checked
+/// is the mirroring, not the translation).
+Widget goldenScreen(
+  Widget child, {
+  ThemeData? theme,
+  TextDirection textDirection = TextDirection.ltr,
+}) => SizedBox.fromSize(
   size: goldenPhoneSize,
   child: Localizations(
     locale: const Locale('en'),
     delegates: appLocalizationsDelegates,
-    child: Theme(data: theme ?? AppTheme.light(), child: child),
+    child: Directionality(
+      textDirection: textDirection,
+      child: Theme(data: theme ?? AppTheme.light(), child: child),
+    ),
   ),
 );

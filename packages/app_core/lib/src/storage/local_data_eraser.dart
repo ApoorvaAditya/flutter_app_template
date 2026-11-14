@@ -41,13 +41,18 @@ final class CompositeLocalDataEraser implements LocalDataEraser {
   }
 }
 
-/// Clears every listed key-value store and the secure storage.
+/// Clears every listed key-value store and, when given, the secure storage.
+///
+/// Account deletion erases everything including secure storage; sign-out
+/// erases only the stores of `StorageScope.user` and leaves secure storage to
+/// the auth feature (it removes its own session).
 ///
 /// The list of namespaces is explicit: the app passes its own
 /// (`AppStorageNamespace.values`) plus those of the optional packages it
 /// uses, so nothing is erased by accident and nothing is forgotten silently.
 final class StorageDataEraser implements LocalDataEraser {
-  /// Erases [namespaces] (opened through [factory]) and [secure] storage.
+  /// Erases [namespaces] (opened through [factory]) and, when [secure] is
+  /// `Some`, that storage too.
   const new({
     required this.factory,
     required this.secure,
@@ -58,8 +63,8 @@ final class StorageDataEraser implements LocalDataEraser {
   /// Opens the stores.
   final KeyValueStorageFactory factory;
 
-  /// Tokens and credentials.
-  final SecureStorage secure;
+  /// Tokens and credentials, when they are to be erased too.
+  final Option<SecureStorage> secure;
 
   /// The stores to clear.
   final List<StorageNamespace> namespaces;
@@ -90,7 +95,9 @@ final class StorageDataEraser implements LocalDataEraser {
         failed(what, error, stackTrace);
       }
     }
-    if ((await secure.clear()).isLeft()) failed('secure storage');
+    if (secure case Some(value: final storage)) {
+      if ((await storage.clear()).isLeft()) failed('secure storage');
+    }
     return allErased ? right(unit) : left(const ErasureFailure.incomplete());
   }
 }

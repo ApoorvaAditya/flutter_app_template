@@ -5,7 +5,10 @@
 /// `AppUpdatePackageModule` (see the README).
 library;
 
-export 'src/app_version.dart';
+// `AppVersion` now lives in app_core (the desktop update package uses it too);
+// it is re-exported so existing imports keep working.
+export 'package:app_core/app_core.dart' show AppVersion;
+
 export 'src/di/update_module.dart';
 export 'src/di/update_module.module.dart';
 export 'src/update_checker.dart';

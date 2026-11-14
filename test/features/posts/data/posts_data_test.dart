@@ -102,6 +102,7 @@ void main() {
         StorageOfflineCache(storage),
         OfflinePolicy.standard,
         _MockLogger(),
+        const SystemClock(),
       );
     });
 

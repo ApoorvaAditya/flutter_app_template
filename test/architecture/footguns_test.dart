@@ -173,6 +173,10 @@ void main() {
             'store_purchase_service.dart': 'same: set by `startWith`',
             'supabase_auth_service.dart': 'same: set by `startWith`',
             'flutter_app_lifecycle.dart': 'same: set by the factory',
+            'session_data_cleaner.dart':
+                'late final subscription set in the constructor body',
+            'stream_refresh_listenable.dart':
+                'late final subscription set in the constructor body',
           },
         ),
         'A `late` field that is read before it is set throws. Pass the value '
@@ -253,12 +257,31 @@ void main() {
       );
     });
 
-    test('time comes from an injected clock', () {
+    test('time comes from an injected Clock', () {
       _expectNone(
-        _offenders(lib, RegExp(r'DateTime\.now\(\)')),
-        'Take a `DateTime Function() now` (defaulting to `DateTime.now` as a '
-        'tear-off), so the code is testable and time cannot be mocked '
-        'globally.',
+        _offenders(
+          lib,
+          RegExp(r'DateTime\.now\b'),
+          allowed: const {
+            'clock.dart':
+                'SystemClock: the one place that reads the wall clock',
+          },
+        ),
+        'Take a `Clock` (app_core), so tests control time and nothing reads '
+        'the wall clock behind them. Tests use FakeClock.',
+      );
+    });
+
+    test('randomness comes from an injected RandomSource', () {
+      _expectNone(
+        _offenders(
+          lib,
+          RegExp(r'\bRandom(\.secure)?\s*\('),
+          allowed: const {
+            'random_source.dart': 'SecureRandomSource: the one place',
+          },
+        ),
+        'Take a `RandomSource` or an `IdGenerator` (app_core).',
       );
     });
 
@@ -279,6 +302,9 @@ void main() {
         r'(?:abstract |final |base )*class\s+(\w+)([^{]*)\{',
       );
       const allowed = {
+        'SessionDataCleaner':
+            'an app-lifetime listener that nothing depends on: there is no '
+            'interface to depend on',
         'UpgraderUpdateChecker':
             'AppUpdateGate needs the concrete `upgrader`; the module also '
             'exposes it as `UpdateChecker`, which is what everything else '
@@ -318,7 +344,15 @@ void main() {
 
     test('no hard-coded colours', () {
       _expectNone(
-        _offenders(ui, RegExp(r'\bColors\.\w+|\bColor\(\s*0x|\bColor\.from')),
+        _offenders(
+          ui,
+          RegExp(r'\bColors\.\w+|\bColor\(\s*0x|\bColor\.from'),
+          allowed: const {
+            'error_screen.dart':
+                'built where no Theme exists (the failure may be in the '
+                'theme itself), so it must not depend on one',
+          },
+        ),
         'Use context.colorScheme.* so light, dark and high-contrast themes '
         'work.',
       );
@@ -375,6 +409,21 @@ void main() {
         }
       }
       _expectNone(unjustified, 'Say why the ignore is safe, in a comment.');
+    });
+
+    test('the pre-commit hook and Dependabot configuration are present', () {
+      final hook = File('.githooks/pre-commit');
+      expect(hook.existsSync(), isTrue);
+      expect(
+        hook.statSync().mode & 0x49,
+        isNot(0),
+        reason: '.githooks/pre-commit must be executable (chmod +x)',
+      );
+      expect(hook.readAsStringSync(), contains('analyze --fatal-infos'));
+      final dependabot = File('.github/dependabot.yml').readAsStringSync();
+      for (final ecosystem in ['pub', 'github-actions']) {
+        expect(dependabot, contains('package-ecosystem: $ecosystem'));
+      }
     });
 
     test('every coverage ignore is justified', () {

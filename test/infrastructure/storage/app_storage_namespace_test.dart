@@ -27,4 +27,15 @@ void main() {
       expect(namespace.schemaVersion, namespace.migrations.length + 1);
     }
   });
+
+  test('scopes are pinned: sign-out erases user data, not device settings', () {
+    expect(
+      {for (final n in AppStorageNamespace.values) n: n.scope},
+      {
+        AppStorageNamespace.counter: StorageScope.user,
+        AppStorageNamespace.settings: StorageScope.device,
+        AppStorageNamespace.offlineCache: StorageScope.user,
+      },
+    );
+  });
 }

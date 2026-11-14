@@ -2,6 +2,7 @@ import 'package:app_core/src/logging/app_logger.dart';
 import 'package:app_core/src/offline/cached.dart';
 import 'package:app_core/src/offline/offline_cache.dart';
 import 'package:app_core/src/offline/offline_policy.dart';
+import 'package:app_core/src/time/clock.dart';
 import 'package:fpdart/fpdart.dart';
 
 /// Fetches fresh data; when that fails, falls back to the last saved copy.
@@ -23,21 +24,20 @@ import 'package:fpdart/fpdart.dart';
 Future<Either<F, Cached<T>>> fetchWithFallback<F, T>({
   required OfflineCache cache,
   required AppLogger logger,
+  required Clock clock,
   required CacheKey key,
   required OfflinePolicy policy,
   required Future<Either<F, T>> Function() fetch,
   required String Function(T value) encode,
   required Option<T> Function(String payload) decode,
   required bool Function(F failure) fallbackWhen,
-  DateTime Function()? now,
 }) async {
-  final clock = now ?? DateTime.now;
   final result = await fetch();
   switch (result) {
     case Right(:final value):
       final saved = await cache.write(
         key,
-        CacheEntry(payload: encode(value), fetchedAt: clock()),
+        CacheEntry(payload: encode(value), fetchedAt: clock.now()),
       );
       if (saved.isLeft()) logger.warning('Could not save an offline copy');
       return right(Cached.fresh(value));
@@ -50,7 +50,7 @@ Future<Either<F, Cached<T>>> fetchWithFallback<F, T>({
           logger,
           key,
           policy,
-          clock(),
+          clock.now(),
           entry,
           decode,
           failure,

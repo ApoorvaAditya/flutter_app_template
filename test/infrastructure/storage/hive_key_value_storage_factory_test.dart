@@ -18,6 +18,9 @@ enum _TestNamespace implements StorageNamespace {
   String get storageName => name;
 
   @override
+  StorageScope get scope => StorageScope.device;
+
+  @override
   List<StorageMigration> get migrations => const [];
 }
 

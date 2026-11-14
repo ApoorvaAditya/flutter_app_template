@@ -25,9 +25,12 @@ The repo is a **pub workspace**: the app at the root plus packages in
 ├── test/                      # unit, bloc, widget, golden tests (mirrors lib/)
 ├── bricks/feature/            # mason brick: generates and wires a feature
 ├── tool/                      # check_coverage, check_packages, build_release,
-│                              # rename_app
+│                              # rename_app, install_hooks, pseudo_localizations
+├── analysis/strict.yaml       # the one analyzer configuration (app + packages)
+├── docs/                      # architecture.md (diagrams), adr/ (decisions)
+├── .githooks/pre-commit       # format + analyze (opt in: tool/install_hooks.dart)
 ├── mason.yaml, flutter_native_splash.yaml, l10n.yaml
-└── .github/workflows/ci.yml
+└── .github/                   # workflows (ci, release) and dependabot.yml
 ```
 
 Optional capabilities live as opt-in packages in `packages/` (`app_analytics`,
@@ -36,8 +39,8 @@ Optional capabilities live as opt-in packages in `packages/` (`app_analytics`,
 `app_store_prompts`, `app_update`, `app_url`, `app_share`,
 `app_biometrics`, `app_deep_links`, `app_privacy`, `app_responsive`,
 `app_purchases`, `app_ads`, `app_auth`, `app_supabase`, `app_push`, `app_push_fcm`,
-`app_notifications`); the app only depends on the ones it
-needs. Each is an injectable micro-package (`@InjectableInit.microPackage()`).
+`app_notifications`, `app_onboarding`, `app_desktop_update`); the app only
+depends on the ones it needs. Each is an injectable micro-package (`@InjectableInit.microPackage()`).
 To opt in: add the path dependency, list the generated
 `App<Name>PackageModule` in `@InjectableInit(externalPackageModulesBefore:
 [...])` in `lib/di/injection.dart` (or `externalPackageModulesAfter` when it
@@ -50,12 +53,17 @@ and is held to 100% coverage by `tool/check_packages.dart`.
 ### `packages/app_core` (pure Dart, no Flutter)
 
 Everything the app *and* optional packages share: `ValueFailure<T>`,
-`UseCase<F, R, P>` / `NoParams`, `AppEnvironment`, `AppInfo`, the validated
-values `HttpUrl`, `AccessToken`, `ClientErrorStatus`, `ServerErrorStatus`,
-`NetworkFailure`, and the service interfaces `AppLogger`, `CrashReporter`,
-`KeyValueStorage(Factory)` / `StorageNamespace`, `SecureStorage`,
-`ConnectivityService`, `AccessTokenProvider`, `AppLifecycle`. Import it via the barrel:
-`import 'package:app_core/app_core.dart';`.
+`UseCase<F, R, P>` / `NoParams`, `AppEnvironment`, `AppInfo`, `AppVersion`, the
+validated values `HttpUrl`, `AccessToken`, `UniqueId`, `SessionUserId`,
+`ClientErrorStatus`, `ServerErrorStatus`, `NetworkFailure`, and the service
+interfaces `AppLogger` (with `PiiScrubber`, `LogPolicy`), `CrashReporter`,
+`KeyValueStorage(Factory)` / `StorageNamespace` / `StorageScope`,
+`SecureStorage`, `ConnectivityService`, `AccessTokenProvider`,
+`TokenRefresher`, `SessionExpiryListener`, `SessionStatus`,
+`AuthRoutePolicy`, `AppLifecycle`, `Clock`, `IdGenerator`, `RandomSource`.
+Test doubles (`FakeStorage`, `FakeClock`, `SequentialIdGenerator`,
+`FixedRandomSource`) are in `package:app_core/testing.dart`. Import the rest
+via the barrel: `import 'package:app_core/app_core.dart';`.
 
 ### `lib/`
 
@@ -532,6 +540,79 @@ views cannot embed in a browser).
 | Loose dependency (`any`) | pubspec scan (footgun test) |
 | Unjustified `ignore` / `coverage:ignore` | repository hygiene scan |
 | Untested code | 100% coverage gates |
+
+### 14c. Time, ids and randomness are interfaces
+
+- Never call `DateTime.now()` or `Random(...)`. Take a `Clock`,
+  `IdGenerator` (a validated `UniqueId`, a random UUID v4) or `RandomSource`
+  (app_core); the app registers the system ones in `TimeModule`. Tests use
+  `FakeClock`, `SequentialIdGenerator` and `FixedRandomSource`. A package that
+  injects `Clock` goes in `externalPackageModulesAfter`.
+
+### 14d. Logging
+
+- `AppLogger` calls take a message and structured `fields`:
+  `logger.warning('Could not save', fields: {'requestId': id})`. Log ids and
+  states, not user content.
+- The chain is `ScrubbingAppLogger` → `CrashReportingAppLogger` →
+  `ConsoleAppLogger` (see `LoggingModule`). Scrubbing is outermost, so the
+  console and the crash reporter only ever see redacted text; Sentry's own
+  capture is scrubbed in `beforeSend`. Only the console follows the
+  `LogPolicy` of the environment; errors always reach the reporter.
+
+### 14e. Sessions, routing and per-user data
+
+- Who is signed in is a `SessionStatus` (app_core). The template registers
+  one that is always signed out and an open `AuthRoutePolicy`, so nothing is
+  gated. With an auth backend, register `AuthSessionStatus`,
+  `AuthServiceTokenRefresher` and `SignOutSessionExpiryListener` (app_auth) and
+  a gated policy built from typed routes:
+  `AuthRoutePolicy.gated(signInLocation: const SignInRoute().location, ...)`.
+  Redirect targets (including a `from` parameter) must be internal locations.
+- The router is rebuilt when the signed-in user changes, so screens and blocs
+  never outlive the user they were built for. App-wide settings sit above it.
+- Every `StorageNamespace` declares a `StorageScope`: `device` data survives
+  sign-out, `user` data is erased by `SessionDataCleaner`. Put cached account
+  data in a `user` store, preferences in a `device` store.
+- A 401 is renewed once, shared by all concurrent requests
+  (`TokenRefreshInterceptor`); the refresher must not call the API through the
+  same `Dio` unless it marks the request `skipTokenRefresh`.
+
+### 14f. Failure screen, onboarding, updates
+
+- `bootstrap` installs `ErrorWidget.builder` (`lib/app/error_screen.dart`):
+  release builds show a short localized message instead of the grey box. It
+  can be built above `Theme` and `Localizations`, so it styles itself and never
+  throws. Tests that run `bootstrap` restore `ErrorWidget.builder`.
+- `app_onboarding` tracks which steps of a validated flow are finished, per
+  device; an unreadable record means "show onboarding again", never a lock-out.
+- `app_update` is for store-distributed apps (upgrader). `app_desktop_update`
+  is for apps distributed outside the stores (a static HTTPS JSON feed).
+
+### 14g. Test coverage beyond line coverage
+
+- **Leak tracking** is on for every widget test (`LeakTesting.enable()` in the
+  `flutter_test_config.dart` of the app and of each package with widget
+  tests): an undisposed controller or focus node fails the test. The only
+  ignored classes are three `ValueNotifier` types owned by
+  `cupertino_native_better`.
+- **Goldens** include 2× text and right-to-left scenarios. Look at the PNGs
+  after regenerating them.
+- **Pseudo-localization** (`test/l10n/pseudo_localization_test.dart`) renders
+  the screens with every string accented and 40% longer, at 2× text, in both
+  directions: it fails on overflow and on text that is not localized.
+  `test/helpers/pseudo_localizations.dart` is generated by
+  `fvm dart run tool/pseudo_localizations.dart` after changing the ARB files; a
+  test fails when it is stale.
+
+### 14h. Repository workflow
+
+- Decisions and the diagrams are in `docs/adr/` and `docs/architecture.md`.
+  Record a new decision as a new ADR; supersede, do not rewrite.
+- `fvm dart run tool/install_hooks.dart` (once per clone) makes git run
+  `.githooks/pre-commit`: staged files must be formatted and the analyzer must
+  pass. Tests run in CI. Dependabot (`.github/dependabot.yml`) opens weekly
+  update PRs; the Flutter version in `.fvmrc` is bumped by hand.
 
 ### 15. Doc comments, imports, analysis
 

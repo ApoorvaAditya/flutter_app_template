@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:app_auth/app_auth.dart';
 import 'package:app_core/app_core.dart';
 import 'package:fpdart/fpdart.dart';
@@ -125,6 +127,100 @@ void main() {
     });
   });
 
+  group('adapters', () {
+    late _FakeAuth auth;
+
+    setUp(() {
+      auth = _FakeAuth();
+      addTearDown(auth.controller.close);
+    });
+
+    test('AuthSessionStatus mirrors the auth state', () async {
+      final status = AuthSessionStatus(auth);
+      expect(status.state, const SessionState.signedOut());
+
+      final seen = <SessionState>[];
+      final sub = status.changes.listen(seen.add);
+      addTearDown(sub.cancel);
+
+      auth.current = AuthState.signedIn(user('u9'));
+      expect(
+        status.state,
+        SessionState.signedIn(
+          SessionUserId.create('u9').getOrElse((f) => fail('$f')),
+        ),
+      );
+      auth.controller
+        ..add(AuthState.signedIn(user('u9')))
+        ..add(AuthState.recoveringPassword(user('u9')))
+        ..add(const AuthState.signedOut());
+      expect(seen, hasLength(3));
+      expect(seen[0], seen[1], reason: 'recovering counts as signed in');
+      expect(seen[2], const SessionState.signedOut());
+    });
+
+    group('AuthServiceTokenRefresher', () {
+      AccessToken token(String v) =>
+          AccessToken.create(v).getOrElse((f) => fail('$f'));
+
+      test('returns the renewed token', () async {
+        auth.token = Some(token('fresh'));
+        final result = await AuthServiceTokenRefresher(auth).refresh();
+        expect(result, right<TokenRefreshFailure, AccessToken>(token('fresh')));
+      });
+
+      test('a gone or refused session is rejected', () async {
+        for (final failure in [
+          const AuthFailure.notSignedIn(),
+          const AuthFailure.invalidCredentials(),
+        ]) {
+          auth.refreshResult = left(failure);
+          expect(
+            await AuthServiceTokenRefresher(auth).refresh(),
+            left<TokenRefreshFailure, AccessToken>(
+              const TokenRefreshFailure.rejected(),
+            ),
+          );
+        }
+      });
+
+      test('any other failure is temporary', () async {
+        for (final failure in [
+          const AuthFailure.unavailable(),
+          const AuthFailure.rateLimited(),
+          const AuthFailure.failed(),
+          const AuthFailure.cancelled(),
+          const AuthFailure.weakPassword(),
+          const AuthFailure.emailNotConfirmed(),
+          const AuthFailure.emailAlreadyRegistered(),
+        ]) {
+          auth.refreshResult = left(failure);
+          expect(
+            await AuthServiceTokenRefresher(auth).refresh(),
+            left<TokenRefreshFailure, AccessToken>(
+              const TokenRefreshFailure.unavailable(),
+            ),
+          );
+        }
+      });
+
+      test('a refresh that leaves no token ends the session', () async {
+        expect(
+          await AuthServiceTokenRefresher(auth).refresh(),
+          left<TokenRefreshFailure, AccessToken>(
+            const TokenRefreshFailure.rejected(),
+          ),
+        );
+      });
+    });
+
+    test('an expired session signs the user out', () async {
+      SignOutSessionExpiryListener(auth).sessionExpired();
+      await Future<void>.delayed(Duration.zero);
+      expect(auth.signOuts, 1);
+    });
+  });
+
   test('an AuthService is also the AccessTokenProvider', () async {
     final AccessTokenProvider provider = _FakeAuth();
     expect(await provider.accessToken(), const None());
@@ -132,14 +228,23 @@ void main() {
 }
 
 class _FakeAuth implements AuthService {
-  @override
-  AuthState get state => const AuthState.signedOut();
+  AuthState current = const AuthState.signedOut();
+  final controller = StreamController<AuthState>.broadcast(sync: true);
+  Option<AccessToken> token = const None();
+  Either<AuthFailure, Unit> refreshResult = right(unit);
+  int signOuts = 0;
 
   @override
-  Stream<AuthState> get states => const Stream.empty();
+  AuthState get state => current;
 
   @override
-  Future<Option<AccessToken>> accessToken() async => const None();
+  Stream<AuthState> get states => controller.stream;
+
+  @override
+  Future<Option<AccessToken>> accessToken() async => token;
+
+  @override
+  Future<Either<AuthFailure, Unit>> refreshSession() async => refreshResult;
 
   @override
   Future<Either<AuthFailure, SignUpOutcome>> signUp(
@@ -169,6 +274,8 @@ class _FakeAuth implements AuthService {
   ) async => left(const AuthFailure.failed());
 
   @override
-  Future<Either<AuthFailure, Unit>> signOut() async =>
-      left(const AuthFailure.failed());
+  Future<Either<AuthFailure, Unit>> signOut() async {
+    signOuts++;
+    return left(const AuthFailure.failed());
+  }
 }

@@ -21,23 +21,24 @@ final class InAppReviewPrompter implements ReviewPrompter {
   factory create(
     @Named(reviewHistoryStorage) KeyValueStorage storage,
     AppLogger logger,
+    Clock clock,
   ) => InAppReviewPrompter.withDependencies(
     storage,
     logger,
     policy: ReviewPolicy.standard,
     review: InAppReview.instance,
-    now: DateTime.now,
+    clock: clock,
   );
 
   /// Creates a prompter with explicit collaborators (custom [_policy], a fake
-  /// [_review] dialog and [_now] clock in tests).
+  /// [_review] dialog and [_clock] in tests).
   @visibleForTesting
   new withDependencies(
     this._storage,
     this._logger, {
     required this._policy,
     required this._review,
-    required this._now,
+    required this._clock,
   });
 
   /// Key of the history document in the store.
@@ -47,11 +48,11 @@ final class InAppReviewPrompter implements ReviewPrompter {
   final AppLogger _logger;
   final ReviewPolicy _policy;
   final InAppReview _review;
-  final DateTime Function() _now;
+  final Clock _clock;
 
   @override
   Future<void> recordLaunch() => _guard(() async {
-    await _save((await _load()).afterLaunch(_now()));
+    await _save((await _load()).afterLaunch(_clock.now()));
   });
 
   @override
@@ -59,7 +60,7 @@ final class InAppReviewPrompter implements ReviewPrompter {
     var requested = false;
     await _guard(() async {
       final history = await _load();
-      final now = _now();
+      final now = _clock.now();
       if (!mayRequestReview(history, _policy, now)) return;
       if (!await _review.isAvailable()) return;
       // Saved first: if the dialog fails we still do not ask again soon.

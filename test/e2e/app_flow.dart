@@ -28,9 +28,11 @@ void defineAppFlowTest({VoidCallback? beforeStart}) {
     // framework's so failures are still reported to the test.
     final flutterOnError = FlutterError.onError;
     final platformOnError = PlatformDispatcher.instance.onError;
+    final errorWidgetBuilder = ErrorWidget.builder;
     await bootstrap(() => const App());
     FlutterError.onError = flutterOnError;
     PlatformDispatcher.instance.onError = platformOnError;
+    ErrorWidget.builder = errorWidgetBuilder;
     // Settings and the counter load through real disk I/O, which
     // pumpAndSettle does not wait for.
     await tester.pumpUntilFound(buttonLabelled('Open settings'));

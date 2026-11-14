@@ -23,8 +23,7 @@ void run(HookContext context) {
   }
   final lower = words.map((w) => w.toLowerCase()).toList();
   final snake = lower.join('_');
-  final camel =
-      lower.first +
+  final camel = lower.first +
       lower.skip(1).map((w) => w[0].toUpperCase() + w.substring(1)).join();
   final sentence = lower.join(' ');
   final sentenceCase = sentence[0].toUpperCase() + sentence.substring(1);
@@ -44,7 +43,7 @@ void run(HookContext context) {
   context.logger
     ..info('')
     ..success('Wired "$raw" into the app:')
-    ..info('  storage namespace + migrations, ARB keys, router')
+    ..info('  storage namespace (scope + migrations), ARB keys, router')
     ..info('Next:')
     ..info(
       '  1. Translate the new keys in the non-English lib/l10n/arb/app_*.arb '
@@ -52,13 +51,20 @@ void run(HookContext context) {
     )
     ..info('  2. fvm dart run build_runner build --workspace')
     ..info('     (stop a running watcher first)')
-    ..info('  3. fvm dart fix --apply && fvm dart analyze --fatal-infos')
-    ..info('  4. fvm flutter test');
+    ..info('  3. fvm dart run tool/pseudo_localizations.dart')
+    ..info(
+        '     (refreshes the pseudo-localized test strings for the new keys)')
+    ..info('  4. fvm dart fix --apply && fvm dart analyze --fatal-infos')
+    ..info(
+      '  5. Add the new store name and scope to '
+      'test/infrastructure/storage/app_storage_namespace_test.dart',
+    )
+    ..info('  6. fvm flutter test');
 }
 
 List<String> _words(String input) => RegExp(
-  r'[A-Z]+(?![a-z])|[A-Z]?[a-z]+|[0-9]+',
-).allMatches(input).map((m) => m[0]!).toList();
+      r'[A-Z]+(?![a-z])|[A-Z]?[a-z]+|[0-9]+',
+    ).allMatches(input).map((m) => m[0]!).toList();
 
 String _read(String path) {
   final file = File(path);
@@ -80,15 +86,23 @@ String _wireNamespace(String camel, String snake, String sentenceCase) {
 
   final enumStart = source.indexOf('enum AppStorageNamespace');
   final listEnd = enumStart < 0 ? -1 : source.indexOf(';', enumStart);
-  if (listEnd < 0) throw StateError('$path: enum AppStorageNamespace not found');
-  source =
-      '${source.substring(0, listEnd)},\n\n  /// $sentenceCase.\n  $camel;'
+  if (listEnd < 0)
+    throw StateError('$path: enum AppStorageNamespace not found');
+  source = '${source.substring(0, listEnd)},\n\n  /// $sentenceCase.\n  $camel;'
       '${source.substring(listEnd + 1)}';
 
   source = _addSwitchArm(
     source,
     'String get storageName => switch (this) {',
     "$camel => '$snake',",
+    path,
+  );
+  // A new feature's data is the signed-in user's by default (erased on
+  // sign-out); change it to `StorageScope.device` for app-wide preferences.
+  source = _addSwitchArm(
+    source,
+    'StorageScope get scope => switch (this) {',
+    '$camel => StorageScope.user,',
     path,
   );
   source = _addSwitchArm(
@@ -158,8 +172,7 @@ String _wireRoute(String package, String camel, String snake) {
   );
 
   // Insert the import in sorted position among the package imports.
-  final import =
-      "import 'package:$package/features/$snake/presentation/routes/"
+  final import = "import 'package:$package/features/$snake/presentation/routes/"
       "${snake}_route.dart';";
   final lines = source.split('\n');
   final imports = [

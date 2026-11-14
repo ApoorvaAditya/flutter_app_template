@@ -145,14 +145,14 @@ void main() {
     late FakeStorage storage;
     late StorageOfflineCache cache;
     late _MockLogger logger;
-    var clock = DateTime.utc(2025, 5, 5, 10);
+    late FakeClock clock;
     const failure = 'offline';
 
     setUp(() {
       storage = FakeStorage();
       cache = StorageOfflineCache(storage);
       logger = _MockLogger();
-      clock = DateTime.utc(2025, 5, 5, 10);
+      clock = FakeClock(DateTime.utc(2025, 5, 5, 10));
     });
 
     Future<Either<String, Cached<List<int>>>> run(
@@ -171,7 +171,7 @@ void main() {
           decode ??
           (s) => Option.tryCatch(() => (jsonDecode(s) as List).cast<int>()),
       fallbackWhen: fallbackWhen ?? (_) => true,
-      now: () => clock,
+      clock: clock,
     );
 
     test('a successful fetch is fresh, and saved for later', () async {
@@ -189,7 +189,7 @@ void main() {
 
     test('a failed fetch falls back to the saved copy, marked stale', () async {
       await run(right([1, 2]));
-      clock = clock.add(const Duration(days: 2));
+      clock.advance(const Duration(days: 2));
       final saved = DateTime.utc(2025, 5, 5, 10);
       expect(
         await run(left(failure)),
@@ -206,13 +206,13 @@ void main() {
 
     test('a copy older than the policy allows is not shown', () async {
       await run(right([1]));
-      clock = clock.add(const Duration(days: 8));
+      clock.advance(const Duration(days: 8));
       expect(
         await run(left(failure)),
         left<String, Cached<List<int>>>(failure),
       );
       // Exactly at the limit is still fine.
-      clock = DateTime.utc(2025, 5, 12, 10);
+      clock.time = DateTime.utc(2025, 5, 12, 10);
       expect((await run(left(failure))).isRight(), isTrue);
     });
 
@@ -265,10 +265,11 @@ void main() {
       verify(() => logger.warning(any())).called(1);
     });
 
-    test('uses the real clock by default', () async {
+    test('works with the system clock', () async {
       final result = await fetchWithFallback<String, int>(
         cache: cache,
         logger: logger,
+        clock: const SystemClock(),
         key: key('n'),
         policy: OfflinePolicy.standard,
         fetch: () async => right(7),

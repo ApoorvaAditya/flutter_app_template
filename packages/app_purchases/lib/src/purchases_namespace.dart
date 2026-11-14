@@ -12,6 +12,11 @@ enum PurchasesNamespace implements StorageNamespace {
   };
 
   @override
+  StorageScope get scope => switch (this) {
+    entitlements => StorageScope.device,
+  };
+
+  @override
   List<StorageMigration> get migrations => switch (this) {
     entitlements => const [],
   };

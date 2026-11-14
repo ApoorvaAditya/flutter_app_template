@@ -94,6 +94,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'La aplicación no pudo iniciarse. Ciérrala e inténtalo de nuevo.';
 
   @override
+  String get errorScreenMessage =>
+      'Algo salió mal en esta pantalla. Vuelve atrás e inténtalo de nuevo.';
+
+  @override
   String get networkErrorNoConnection =>
       'Sin conexión. Revisa tu conexión e inténtalo de nuevo.';
 

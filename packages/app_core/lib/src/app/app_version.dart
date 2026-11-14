@@ -1,11 +1,12 @@
-import 'package:app_core/app_core.dart';
+import 'package:app_core/src/errors/value_failure.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 part 'app_version.freezed.dart';
 
 /// An app version `major.minor.patch`: three non-negative integers. A build
-/// suffix (`1.2.3+45`) or pre-release tag is not part of it.
+/// suffix (`1.2.3+45`) or pre-release tag is not part of it. Shared by the
+/// update packages (store prompts and desktop updates).
 ///
 /// `copyWith` is disabled: it would let callers skip validation.
 @Freezed(copyWith: false)

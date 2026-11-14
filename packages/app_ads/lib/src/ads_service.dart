@@ -75,7 +75,7 @@ final class DefaultAdsService implements AdsService {
     this._tracking,
     this._sdk,
     this._logger,
-    this._now,
+    this._clock,
   );
 
   /// Builds the service for the app's [settings] and configuration.
@@ -91,6 +91,7 @@ final class DefaultAdsService implements AdsService {
     TrackingPermission tracking,
     AdSdk sdk,
     AppLogger logger,
+    Clock clock,
   ) : this._(
         settings,
         units,
@@ -102,7 +103,7 @@ final class DefaultAdsService implements AdsService {
         tracking,
         sdk,
         logger,
-        DateTime.now,
+        clock,
       );
 
   /// `start` with an explicit clock (tests).
@@ -118,7 +119,7 @@ final class DefaultAdsService implements AdsService {
     TrackingPermission tracking,
     AdSdk sdk,
     AppLogger logger, {
-    required DateTime Function() now,
+    required Clock clock,
   }) : this._(
          settings,
          units,
@@ -130,7 +131,7 @@ final class DefaultAdsService implements AdsService {
          tracking,
          sdk,
          logger,
-         now,
+         clock,
        );
 
   @override
@@ -145,7 +146,7 @@ final class DefaultAdsService implements AdsService {
   final TrackingPermission _tracking;
   final AdSdk _sdk;
   final AppLogger _logger;
-  final DateTime Function() _now;
+  final Clock _clock;
 
   Option<DateTime> _lastFullScreen = const None();
   bool _showing = false;
@@ -211,7 +212,7 @@ final class DefaultAdsService implements AdsService {
 
   bool get _spacedOut => _lastFullScreen.match(
     () => true,
-    (last) => _now().difference(last) >= _policy.minGap,
+    (last) => _clock.now().difference(last) >= _policy.minGap,
   );
 
   /// Runs [show] for a full-screen [format], applying permission, spacing and
@@ -232,7 +233,7 @@ final class DefaultAdsService implements AdsService {
         _showing = true;
         try {
           final result = await show(unit, nonPersonalized);
-          if (spaced && shown(result)) _lastFullScreen = Some(_now());
+          if (spaced && shown(result)) _lastFullScreen = Some(_clock.now());
           return right(result);
         } finally {
           _showing = false;

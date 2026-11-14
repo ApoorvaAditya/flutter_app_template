@@ -50,6 +50,12 @@ abstract interface class AuthService implements AccessTokenProvider {
   @useResult
   Future<Either<AuthFailure, Unit>> updatePassword(AuthPassword password);
 
+  /// Gets a new access token with the refresh token, after the server has
+  /// rejected the current one. `AuthFailure.notSignedIn` means the session is
+  /// over; `AuthFailure.unavailable` means try again later.
+  @useResult
+  Future<Either<AuthFailure, Unit>> refreshSession();
+
   /// Signs out. Succeeds locally even when the backend cannot be reached.
   @useResult
   Future<Either<AuthFailure, Unit>> signOut();

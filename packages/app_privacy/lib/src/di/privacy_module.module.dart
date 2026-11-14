@@ -24,20 +24,21 @@ class AppPrivacyPackageModule extends _i526.MicroPackageModule {
       instanceName: 'privacy_consent',
       preResolve: true,
     );
+    await gh.singletonAsync<_i83.ConsentService>(
+      () => _i83.StoredConsentService.start(
+        gh<_i130.KeyValueStorage>(instanceName: 'privacy_consent'),
+        gh<_i941.ConsentPolicy>(),
+        gh<_i130.AppLogger>(),
+        gh<_i130.Clock>(),
+      ),
+      preResolve: true,
+    );
     gh.lazySingleton<_i145.AccountDeletionFlow>(
       () => _i145.DefaultAccountDeletionFlow(
         gh<_i145.RemoteAccountDeleter>(),
         gh<_i130.LocalDataEraser>(),
         gh<_i130.AppLogger>(),
       ),
-    );
-    await gh.singletonAsync<_i83.ConsentService>(
-      () => _i83.StoredConsentService.start(
-        gh<_i130.KeyValueStorage>(instanceName: 'privacy_consent'),
-        gh<_i941.ConsentPolicy>(),
-        gh<_i130.AppLogger>(),
-      ),
-      preResolve: true,
     );
   }
 }

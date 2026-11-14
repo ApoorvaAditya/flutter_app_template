@@ -94,6 +94,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'The app couldn\'t start. Please close it and try again.';
 
   @override
+  String get errorScreenMessage =>
+      'Something went wrong on this screen. Go back and try again.';
+
+  @override
   String get networkErrorNoConnection =>
       'You\'re offline. Check your connection and try again.';
 

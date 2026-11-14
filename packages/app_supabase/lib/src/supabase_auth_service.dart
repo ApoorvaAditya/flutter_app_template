@@ -235,6 +235,13 @@ final class SupabaseAuthService implements AuthService {
       });
 
   @override
+  Future<Either<AuthFailure, Unit>> refreshSession() =>
+      _guard('refresh the session', () async {
+        await _auth.refreshSession();
+        return right(unit);
+      });
+
+  @override
   Future<Either<AuthFailure, Unit>> signOut() async {
     try {
       await _auth.signOut();

@@ -35,6 +35,7 @@ class AppBiometricsPackageModule extends _i526.MicroPackageModule {
         gh<_i130.AppLifecycle>(),
         gh<_i130.AppLogger>(),
         gh<_i814.LockPolicy>(),
+        gh<_i130.Clock>(),
       ),
       preResolve: true,
     );

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:app_ads/app_ads.dart';
 import 'package:app_core/app_core.dart';
+import 'package:app_core/testing.dart';
 import 'package:app_tracking_transparency/app_tracking_transparency.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -337,7 +338,7 @@ void main() {
     late _Tracking tracking;
     late _Sdk sdk;
     late _MockLogger logger;
-    late DateTime clock;
+    late FakeClock clock;
 
     setUp(() {
       entitlement = _Entitlement();
@@ -345,7 +346,7 @@ void main() {
       tracking = _Tracking();
       sdk = _Sdk();
       logger = _MockLogger();
-      clock = DateTime(2025);
+      clock = FakeClock(DateTime(2025));
     });
 
     DefaultAdsService service({
@@ -367,7 +368,7 @@ void main() {
       tracking,
       sdk,
       logger,
-      now: () => clock,
+      clock: clock,
     );
 
     Future<DefaultAdsService> ready({
@@ -389,7 +390,7 @@ void main() {
       return s;
     }
 
-    test('the production constructor uses the real clock', () async {
+    test('the production constructor takes the clock it is given', () async {
       final s = DefaultAdsService.start(
         const AdSettings.childDirected(),
         liveUnits(),
@@ -401,6 +402,7 @@ void main() {
         tracking,
         sdk,
         logger,
+        const SystemClock(),
       );
       await s.prepare();
       expect(await s.showInterstitial(), const AdOutcome.shown());
@@ -596,12 +598,12 @@ void main() {
         () async {
           final s = await ready();
           expect(await s.showInterstitial(), const AdOutcome.shown());
-          clock = clock.add(const Duration(seconds: 59));
+          clock.advance(const Duration(seconds: 59));
           expect(
             await s.showInterstitial(),
             const AdOutcome.skipped(AdSkipReason.tooSoon),
           );
-          clock = clock.add(const Duration(seconds: 1));
+          clock.advance(const Duration(seconds: 1));
           expect(await s.showInterstitial(), const AdOutcome.shown());
           expect(sdk.calls, hasLength(2));
         },
@@ -650,7 +652,7 @@ void main() {
             .getOrElse((f) => fail('$f'));
         final s = await ready(policy: policy);
         await s.showInterstitial();
-        clock = clock.add(const Duration(seconds: 15));
+        clock.advance(const Duration(seconds: 15));
         expect(await s.showInterstitial(), const AdOutcome.shown());
       });
     });

@@ -41,4 +41,22 @@ void main() {
     verify(secure.clear).called(1);
     verify(factory.storage.clear).called(AppStorageNamespace.values.length);
   });
+
+  test(
+    'sign-out erases only user-scoped stores, never secure storage',
+    () async {
+      final factory = _Factory();
+      when(factory.storage.clear).thenAnswer((_) async => right(unit));
+
+      final eraser = _Module().userDataEraserFor(factory, _MockLogger());
+      expect(await eraser.erase(), right<ErasureFailure, Unit>(unit));
+
+      expect(factory.opened, [
+        for (final n in AppStorageNamespace.values)
+          if (n.scope == StorageScope.user) n.storageName,
+      ]);
+      expect(factory.opened, isNot(contains('settings')));
+      expect(factory.opened, containsAll(['counter', 'offline_cache']));
+    },
+  );
 }

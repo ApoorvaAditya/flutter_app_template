@@ -18,6 +18,7 @@
   "notFoundMessage": "La página que buscas no existe.",
   "goHomeButtonLabel": "Ir al inicio",
   "startupErrorMessage": "La aplicación no pudo iniciarse. Ciérrala e inténtalo de nuevo.",
+  "errorScreenMessage": "Algo salió mal en esta pantalla. Vuelve atrás e inténtalo de nuevo.",
   "networkErrorNoConnection": "Sin conexión. Revisa tu conexión e inténtalo de nuevo.",
   "networkErrorTimeout": "La solicitud tardó demasiado. Inténtalo de nuevo.",
   "networkErrorUnauthorized": "Tu sesión ha caducado. Vuelve a iniciar sesión.",

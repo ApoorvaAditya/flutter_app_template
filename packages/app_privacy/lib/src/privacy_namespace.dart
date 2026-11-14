@@ -12,6 +12,11 @@ enum PrivacyNamespace implements StorageNamespace {
   };
 
   @override
+  StorageScope get scope => switch (this) {
+    consent => StorageScope.device,
+  };
+
+  @override
   List<StorageMigration> get migrations => switch (this) {
     consent => const [],
   };

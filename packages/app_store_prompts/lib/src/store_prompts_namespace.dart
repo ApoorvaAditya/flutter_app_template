@@ -11,6 +11,11 @@ enum StorePromptsNamespace implements StorageNamespace {
   };
 
   @override
+  StorageScope get scope => switch (this) {
+    reviewHistory => StorageScope.device,
+  };
+
+  @override
   List<StorageMigration> get migrations => switch (this) {
     reviewHistory => const [],
   };

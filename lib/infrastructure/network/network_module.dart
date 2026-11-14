@@ -4,6 +4,7 @@ import 'package:injectable/injectable.dart';
 import 'package:template/config/app_config.dart';
 import 'package:template/infrastructure/network/interceptors/auth_interceptor.dart';
 import 'package:template/infrastructure/network/interceptors/logging_interceptor.dart';
+import 'package:template/infrastructure/network/interceptors/token_refresh_interceptor.dart';
 
 /// Provides the app's single configured [Dio].
 ///
@@ -14,18 +15,30 @@ import 'package:template/infrastructure/network/interceptors/logging_interceptor
 abstract class NetworkModule {
   /// Dio with the configured base URL, timeouts and interceptors.
   @lazySingleton
-  Dio dio(AppConfig config, AccessTokenProvider tokens, AppLogger logger) =>
-      Dio(
-          BaseOptions(
-            baseUrl: config.apiBaseUrl.uri.toString(),
-            connectTimeout: const Duration(seconds: 10),
-            sendTimeout: const Duration(seconds: 20),
-            receiveTimeout: const Duration(seconds: 20),
-            headers: {'Accept': 'application/json'},
-          ),
-        )
-        ..interceptors.addAll([
-          AuthInterceptor(tokens),
-          LoggingInterceptor(logger),
-        ]);
+  Dio dio(
+    AppConfig config,
+    AccessTokenProvider tokens,
+    TokenRefresher refresher,
+    SessionExpiryListener expiry,
+    AppLogger logger,
+  ) {
+    final dio = Dio(
+      BaseOptions(
+        baseUrl: config.apiBaseUrl.uri.toString(),
+        connectTimeout: const Duration(seconds: 10),
+        sendTimeout: const Duration(seconds: 20),
+        receiveTimeout: const Duration(seconds: 20),
+        headers: {'Accept': 'application/json'},
+      ),
+    );
+    // Order matters: the token is attached first; a 401 is then renewed and
+    // retried (through the same `dio`, hence the late registration) before
+    // the logger sees what is left.
+    dio.interceptors.addAll([
+      AuthInterceptor(tokens),
+      TokenRefreshInterceptor(dio, refresher, expiry),
+      LoggingInterceptor(logger),
+    ]);
+    return dio;
+  }
 }

@@ -140,12 +140,12 @@ void main() {
   group('StoredConsentService', () {
     late FakeStorage storage;
     late _MockLogger logger;
-    late DateTime clock;
+    late FakeClock clock;
 
     setUp(() {
       storage = FakeStorage();
       logger = _MockLogger();
-      clock = DateTime.utc(2025, 3);
+      clock = FakeClock(DateTime.utc(2025, 3));
     });
 
     Future<StoredConsentService> start({ConsentPolicy? p}) =>
@@ -153,7 +153,7 @@ void main() {
           storage,
           p ?? policy(),
           logger,
-          now: () => clock,
+          clock: clock,
         );
 
     test('starts with nothing allowed', () async {
@@ -180,7 +180,7 @@ void main() {
           jsonDecode(storage.data['decisions']!) as Map<String, dynamic>;
       expect(saved['analytics'], {
         'granted': true,
-        'at': clock.toIso8601String(),
+        'at': clock.time.toIso8601String(),
         'version': 1,
       });
       await sub.cancel();
@@ -243,12 +243,12 @@ void main() {
         ConsentPurpose.analytics: true,
         ConsentPurpose.crashReporting: true,
       });
-      clock = clock.add(const Duration(days: 1));
+      clock.advance(const Duration(days: 1));
       expect(await service.withdrawAll(), right<ConsentFailure, Unit>(unit));
       expect(service.snapshot.allows(ConsentPurpose.analytics), isFalse);
       expect(
         service.snapshot.statusOf(ConsentPurpose.analytics),
-        ConsentStatus.denied(clock),
+        ConsentStatus.denied(clock.time),
       );
       expect(service.snapshot.needsPrompt, isFalse);
     });
@@ -369,9 +369,11 @@ void main() {
     });
   });
 
-  test('the package namespace is pinned and at version 1', () {
+  test('the package namespace is pinned, at version 1 and per device', () {
     expect(PrivacyNamespace.consent.storageName, 'privacy_consent');
     expect(PrivacyNamespace.consent.schemaVersion, 1);
+    // Kept when the user signs out.
+    expect(PrivacyNamespace.consent.scope, StorageScope.device);
   });
 
   test('opt-in registers consent and the deletion flow', () async {
@@ -379,6 +381,7 @@ void main() {
     final getIt = GetIt.asNewInstance()
       ..registerSingleton<KeyValueStorageFactory>(_Factory())
       ..registerSingleton<AppLogger>(_MockLogger())
+      ..registerSingleton<Clock>(const SystemClock())
       ..registerSingleton<LocalDataEraser>(_Local())
       ..registerSingleton<RemoteAccountDeleter>(_Remote())
       ..registerSingleton<ConsentPolicy>(policy());

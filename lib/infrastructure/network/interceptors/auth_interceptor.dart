@@ -3,8 +3,9 @@ import 'package:dio/dio.dart';
 
 /// Adds `Authorization: Bearer <token>` when a token is available.
 ///
-/// A failure to read the token never blocks the request: it is sent
-/// unauthenticated and the server's 401 surfaces as
+/// A request that already carries an `Authorization` header (a retry with a
+/// renewed token) keeps it. A failure to read the token never blocks the
+/// request: it is sent unauthenticated and the server's 401 surfaces as
 /// `NetworkFailure.unauthorized`.
 final class AuthInterceptor extends Interceptor {
   /// Reads tokens from [_tokens].
@@ -17,6 +18,10 @@ final class AuthInterceptor extends Interceptor {
     RequestOptions options,
     RequestInterceptorHandler handler,
   ) async {
+    if (options.headers.containsKey('Authorization')) {
+      handler.next(options);
+      return;
+    }
     try {
       (await _tokens.accessToken()).match(
         () {},

@@ -108,6 +108,8 @@ into. Each has its own README with native setup.
 | [`app_push`](packages/app_push) | Backend-independent push notifications and token registration |
 | [`app_push_fcm`](packages/app_push_fcm) | FCM/APNs delivery for `app_push` |
 | [`app_notifications`](packages/app_notifications) | Local notifications |
+| [`app_onboarding`](packages/app_onboarding) | First-run and onboarding progress: a validated flow, persisted per device |
+| [`app_desktop_update`](packages/app_desktop_update) | Update checks for desktop apps outside the stores, from a static HTTPS feed |
 
 `packages/app_core` is the shared kernel (not optional). To opt in: add the
 path dependency to `pubspec.yaml`, list the package's module in
@@ -129,6 +131,18 @@ It deletes the other packages, their workspace entries and README rows, and
 refuses (with the file that uses it) to remove a package the app or a kept
 package still uses. `app_core` is always kept. Then update the package list
 in `AGENTS.md`.
+
+## Architecture and decisions
+
+[`docs/architecture.md`](docs/architecture.md) has the diagrams (layers, error
+flow, packages, startup, requests, sessions) and
+[`docs/adr/`](docs/adr/README.md) records why each choice was made.
+
+## Optional git hook
+
+`fvm dart run tool/install_hooks.dart` makes git check formatting and the
+analyzer before every commit in your clone (`git config --unset core.hooksPath`
+turns it off). CI runs the same checks plus the tests.
 
 ## Quality gates
 

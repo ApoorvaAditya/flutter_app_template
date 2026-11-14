@@ -187,14 +187,14 @@ void main() {
     late _FakeAuthenticator auth;
     late _Lifecycle lifecycle;
     late _MockLogger logger;
-    late DateTime clock;
+    late FakeClock clock;
 
     setUp(() {
       storage = FakeStorage();
       auth = _FakeAuthenticator();
       lifecycle = _Lifecycle();
       logger = _MockLogger();
-      clock = DateTime(2025);
+      clock = FakeClock(DateTime(2025));
     });
 
     Future<BiometricAppLock> start({LockPolicy policy = LockPolicy.standard}) =>
@@ -204,13 +204,13 @@ void main() {
           lifecycle,
           logger,
           policy,
-          now: () => clock,
+          clock: clock,
         );
 
     Future<void> background(Duration forHowLong) async {
       lifecycle.controller.add(AppLifecycleStatus.paused);
       await Future<void>.delayed(Duration.zero);
-      clock = clock.add(forHowLong);
+      clock.advance(forHowLong);
       lifecycle.controller.add(AppLifecycleStatus.resumed);
       await Future<void>.delayed(Duration.zero);
     }
@@ -394,7 +394,7 @@ void main() {
         ..add(AppLifecycleStatus.inactive)
         ..add(AppLifecycleStatus.detached);
       await Future<void>.delayed(Duration.zero);
-      clock = clock.add(const Duration(hours: 1));
+      clock.advance(const Duration(hours: 1));
       lifecycle.controller.add(AppLifecycleStatus.resumed);
       await Future<void>.delayed(Duration.zero);
       expect(lock.state, const AppLockState.unlocked());
@@ -410,7 +410,7 @@ void main() {
       // The prompt pauses the app while it is showing.
       lifecycle.controller.add(AppLifecycleStatus.paused);
       await Future<void>.delayed(Duration.zero);
-      clock = clock.add(const Duration(hours: 1));
+      clock.advance(const Duration(hours: 1));
       lifecycle.controller.add(AppLifecycleStatus.resumed);
       await Future<void>.delayed(Duration.zero);
       auth.hold!.complete();
@@ -447,7 +447,7 @@ void main() {
             lifecycle,
             _MockLogger(),
             LockPolicy.standard,
-            now: DateTime.now,
+            clock: const SystemClock(),
           ),
         ))!;
 
@@ -504,7 +504,7 @@ void main() {
           lifecycle,
           _MockLogger(),
           LockPolicy.create(Duration.zero).getOrElse((f) => fail('$f')),
-          now: DateTime.now,
+          clock: const SystemClock(),
         ),
       ))!;
       await show(tester, lock);
@@ -557,6 +557,7 @@ void main() {
       ..registerSingleton<KeyValueStorageFactory>(_Factory(storage))
       ..registerSingleton<AppLifecycle>(_Lifecycle())
       ..registerSingleton<AppLogger>(_MockLogger())
+      ..registerSingleton<Clock>(const SystemClock())
       ..registerSingleton<LockPolicy>(LockPolicy.standard);
     await AppBiometricsPackageModule().init(GetItHelper(getIt));
     expect(getIt<AppLock>(), isA<BiometricAppLock>());
@@ -564,9 +565,11 @@ void main() {
     await getIt.reset();
   });
 
-  test('the package namespace is pinned and at version 1', () {
+  test('the package namespace is pinned, at version 1 and per device', () {
     expect(BiometricsNamespace.appLock.storageName, 'biometrics_app_lock');
     expect(BiometricsNamespace.appLock.schemaVersion, 1);
+    // Kept when the user signs out.
+    expect(BiometricsNamespace.appLock.scope, StorageScope.device);
   });
 }
 

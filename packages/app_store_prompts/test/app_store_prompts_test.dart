@@ -155,7 +155,7 @@ void main() {
     late FakeStorage storage;
     late _FakeReviewPlatform platform;
     late _MockLogger logger;
-    late DateTime clock;
+    late FakeClock clock;
 
     InAppReviewPrompter prompter({ReviewPolicy? p}) =>
         InAppReviewPrompter.withDependencies(
@@ -163,14 +163,14 @@ void main() {
           logger,
           policy: p ?? policy(launches: 2, days: 0),
           review: InAppReview.instance,
-          now: () => clock,
+          clock: clock,
         );
 
     setUp(() {
       storage = FakeStorage();
       platform = _FakeReviewPlatform();
       logger = _MockLogger();
-      clock = day0;
+      clock = FakeClock(day0);
       InAppReviewPlatform.instance = platform;
     });
 
@@ -183,7 +183,7 @@ void main() {
       expect(await p.requestReviewIfDue(), isTrue);
       expect(platform.requests, 1);
 
-      clock = day0.add(const Duration(days: 10));
+      clock.time = day0.add(const Duration(days: 10));
       expect(await p.requestReviewIfDue(), isFalse, reason: 'cooling down');
       expect(platform.requests, 1);
     });
@@ -278,18 +278,20 @@ void main() {
 
     test('the production factory uses the standard policy', () {
       expect(
-        InAppReviewPrompter.create(storage, logger),
+        InAppReviewPrompter.create(storage, logger, const SystemClock()),
         isA<InAppReviewPrompter>(),
       );
     });
   });
 
-  test('the package namespace is pinned and at version 1', () {
+  test('the package namespace is pinned, at version 1 and per device', () {
     expect(
       StorePromptsNamespace.reviewHistory.storageName,
       'store_prompts_review_history',
     );
     expect(StorePromptsNamespace.reviewHistory.schemaVersion, 1);
+    // Kept when the user signs out.
+    expect(StorePromptsNamespace.reviewHistory.scope, StorageScope.device);
   });
 
   test('opt-in registers the prompter, with its own storage', () async {
@@ -299,7 +301,8 @@ void main() {
         .thenAnswer((_) async => storage);
     final getIt = GetIt.asNewInstance()
       ..registerSingleton<KeyValueStorageFactory>(factory)
-      ..registerSingleton<AppLogger>(_MockLogger());
+      ..registerSingleton<AppLogger>(_MockLogger())
+      ..registerSingleton<Clock>(const SystemClock());
     initStorePromptsPackage();
     await AppStorePromptsPackageModule().init(GetItHelper(getIt));
     await getIt.allReady();

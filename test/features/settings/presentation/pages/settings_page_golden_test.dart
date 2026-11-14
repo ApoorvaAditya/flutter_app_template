@@ -28,7 +28,11 @@ OfflineDataBloc _idleOfflineBloc() {
   return bloc;
 }
 
-Widget _page(AppSettings settings, {ThemeData? theme}) {
+Widget _page(
+  AppSettings settings, {
+  ThemeData? theme,
+  TextDirection textDirection = TextDirection.ltr,
+}) {
   final bloc = _MockSettingsBloc();
   whenListen(
     bloc,
@@ -44,6 +48,7 @@ Widget _page(AppSettings settings, {ThemeData? theme}) {
       child: const SettingsPage(),
     ),
     theme: theme,
+    textDirection: textDirection,
   );
 }
 
@@ -57,6 +62,15 @@ Future<void> main() async {
         GoldenTestScenario(
           name: 'defaults / light',
           child: _page(AppSettings.defaults),
+        ),
+        GoldenTestScenario.withTextScaleFactor(
+          name: 'defaults / 2x text',
+          textScaler: const TextScaler.linear(2),
+          child: _page(AppSettings.defaults),
+        ),
+        GoldenTestScenario(
+          name: 'defaults / right to left',
+          child: _page(AppSettings.defaults, textDirection: TextDirection.rtl),
         ),
         GoldenTestScenario(
           name: 'dark + Español / dark',

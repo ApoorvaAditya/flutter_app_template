@@ -584,6 +584,31 @@ void main() {
       });
     });
 
+    group('refreshing the session', () {
+      test('renews the session', () async {
+        respond = (_) async => _json(200, _sessionJson());
+        await service.signInWithPassword(email(), password());
+        expect(await service.refreshSession(), right<AuthFailure, Unit>(unit));
+      });
+
+      test('without a session it says the user is not signed in', () async {
+        expect(
+          await service.refreshSession(),
+          left<AuthFailure, Unit>(const AuthFailure.notSignedIn()),
+        );
+      });
+
+      test('offline is unavailable, not a sign-out', () async {
+        respond = (_) async => _json(200, _sessionJson());
+        await service.signInWithPassword(email(), password());
+        respond = (_) async => throw const SocketException('offline');
+        expect(
+          await service.refreshSession(),
+          left<AuthFailure, Unit>(const AuthFailure.unavailable()),
+        );
+      });
+    });
+
     group('signing out', () {
       test('clears the session', () async {
         respond = (_) async => _json(200, _sessionJson());

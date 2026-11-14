@@ -48,7 +48,7 @@ final class BiometricAppLock implements AppLock {
     this._authenticator,
     this._logger,
     this._policy,
-    this._now,
+    this._clock,
     this._state,
   );
 
@@ -61,13 +61,14 @@ final class BiometricAppLock implements AppLock {
     AppLifecycle lifecycle,
     AppLogger logger,
     LockPolicy policy,
+    Clock clock,
   ) => startWith(
     storage,
     authenticator,
     lifecycle,
     logger,
     policy,
-    now: DateTime.now,
+    clock: clock,
   );
 
   /// [start] with an explicit clock (tests).
@@ -78,7 +79,7 @@ final class BiometricAppLock implements AppLock {
     AppLifecycle lifecycle,
     AppLogger logger,
     LockPolicy policy, {
-    required DateTime Function() now,
+    required Clock clock,
   }) async {
     // If the saved choice cannot be read, the lock is treated as off: being
     // unable to open the app is worse than missing an optional lock.
@@ -90,7 +91,7 @@ final class BiometricAppLock implements AppLock {
       authenticator,
       logger,
       policy,
-      now,
+      clock,
       enabled ? const AppLockState.locked() : const AppLockState.disabled(),
     );
     lock._subscription = lifecycle.changes.listen(lock._onLifecycle);
@@ -103,7 +104,7 @@ final class BiometricAppLock implements AppLock {
   final BiometricAuthenticator _authenticator;
   final AppLogger _logger;
   final LockPolicy _policy;
-  final DateTime Function() _now;
+  final Clock _clock;
   final StreamController<AppLockState> _controller =
       StreamController<AppLockState>.broadcast();
   late final StreamSubscription<AppLifecycleStatus> _subscription;
@@ -129,13 +130,13 @@ final class BiometricAppLock implements AppLock {
     if (_authenticating) return;
     switch (status) {
       case AppLifecycleStatus.paused || AppLifecycleStatus.hidden:
-        _backgroundedAt ??= _now();
+        _backgroundedAt ??= _clock.now();
       case AppLifecycleStatus.resumed:
         final since = _backgroundedAt;
         _backgroundedAt = null;
         if (since != null &&
             _state is AppLockUnlocked &&
-            _now().difference(since) >= _policy.gracePeriod) {
+            _clock.now().difference(since) >= _policy.gracePeriod) {
           _set(const AppLockState.locked());
         }
       case AppLifecycleStatus.inactive || AppLifecycleStatus.detached:
