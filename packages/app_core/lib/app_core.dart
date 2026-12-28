@@ -42,5 +42,7 @@ export 'src/storage/storage_namespace.dart';
 export 'src/storage/storage_scope.dart';
 export 'src/time/clock.dart';
 export 'src/usecase/usecase.dart';
+export 'src/values/calendar_date.dart';
 export 'src/values/http_url.dart';
 export 'src/values/non_empty_list.dart';
+export 'src/values/search_text.dart';
