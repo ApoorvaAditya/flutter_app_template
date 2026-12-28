@@ -135,7 +135,7 @@ void main() {
       addTearDown(auth.controller.close);
     });
 
-    test('AuthSessionStatus mirrors the auth state', () async {
+    test('AuthSessionStatus mirrors the auth state', () {
       final status = AuthSessionStatus(auth);
       expect(status.state, const SessionState.signedOut());
 

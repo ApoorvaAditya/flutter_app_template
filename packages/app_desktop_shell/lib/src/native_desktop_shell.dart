@@ -46,10 +46,9 @@ final class NativeDesktopShell implements DesktopShell {
       // Native calls into the window system: they need a real desktop, so
       // they are exercised by running the app, not by unit tests.
       _configureWindow(settings.window);
-      await settings.tray.match(
-        () async {},
-        (tray) => _configureTray(tray, actions.add),
-      );
+      if (settings.tray case Some(value: final tray)) {
+        await _configureTray(tray, actions.add);
+      }
       // coverage:ignore-end
     }
     return NativeDesktopShell._(actions);

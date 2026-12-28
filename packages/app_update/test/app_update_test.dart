@@ -36,13 +36,6 @@ UpgraderVersionInfo listing(String? storeVersion, {bool critical = false}) =>
       appStoreListingURL: 'https://store.example/app',
     );
 
-PackageInfo installed(String ver) => PackageInfo(
-  appName: 'App',
-  packageName: 'com.example.app',
-  version: ver,
-  buildNumber: '1',
-);
-
 Future<UpgraderUpdateChecker> checkerWith(
   UpgraderStore store, {
   String installedVersion = '1.0.0',

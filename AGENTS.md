@@ -616,8 +616,10 @@ views cannot embed in a browser).
 
 ### 15. Doc comments, imports, analysis
 
-- Lints: `very_good_analysis` plus strict analyzer modes. `dart analyze
-  --fatal-infos` must be clean.
+- Lints: `very_good_analysis`, strict analyzer modes, and almost every other
+  rule of Dart (`analysis/strict.yaml` names the few that are off, and why).
+  `dart analyze --fatal-infos` and `dart run bloc_tools:bloc lint .` must be
+  clean.
 - Public APIs have `///` docs. Wrap generic types and code in backticks:
   `` `Either<Failure, T>` `` (bare angle brackets are parsed as HTML).
 - `package:` imports only. Sort pubspec dependencies alphabetically.
@@ -634,6 +636,7 @@ views cannot embed in a browser).
 fvm dart format lib test integration_test packages tool
 fvm dart fix --apply
 fvm dart analyze --fatal-infos
+fvm dart run bloc_tools:bloc lint .
 fvm flutter test
 (cd packages/app_core && fvm dart test)
 ```

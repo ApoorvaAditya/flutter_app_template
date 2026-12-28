@@ -65,13 +65,16 @@ final class DefaultPushRegistration implements PushRegistration {
     _signedIn = false;
     await _subscription?.cancel();
     _subscription = null;
-    final token = _registered.match(_service.token, (t) async => Some(t));
-    await (await token).match(() async {}, (t) async {
-      final removed = await _registrar.unregister(t);
+    final token = switch (_registered) {
+      Some() => _registered,
+      None() => await _service.token(),
+    };
+    if (token case Some(:final value)) {
+      final removed = await _registrar.unregister(value);
       if (removed.isLeft()) {
         _logger.warning('Could not unregister the push token');
       }
-    });
+    }
     _registered = const None();
     final deleted = await _service.deleteToken();
     if (deleted.isLeft()) _logger.warning('Could not delete the push token');
@@ -90,7 +93,7 @@ final class DefaultPushRegistration implements PushRegistration {
         permission == PushPermission.notDetermined) {
       return;
     }
-    await (await _service.token()).match(() async {}, _register);
+    if (await _service.token() case Some(:final value)) await _register(value);
   }
 
   Future<void> _register(PushToken token) async {
@@ -103,11 +106,11 @@ final class DefaultPushRegistration implements PushRegistration {
     }
     _registered = Some(token);
     // A rotated token replaces the old one.
-    await previous.match(() async {}, (old) async {
+    if (previous case Some(value: final old)) {
       if ((await _registrar.unregister(old)).isLeft()) {
         _logger.warning('Could not unregister the rotated push token');
       }
-    });
+    }
   }
 
   /// Stops listening for token changes.
