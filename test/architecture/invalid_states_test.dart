@@ -30,6 +30,9 @@ final _smartConstructor = RegExp(
   r'(?:create|fromCode|fromList|parse)\b',
 );
 
+// The mark of a type that is only built by its own checks or derivations.
+final _privateConstructor = RegExp(r'(?:factory|new)\s+_internal\b');
+
 // A constructor that takes arguments and is not library-private.
 final _publicConstructorWithParams = RegExp(
   r'(?:factory|new)\s+(?!_)\w*\s*\(\s*[^)\s]',
@@ -77,11 +80,13 @@ void main() {
     expect(files.length, greaterThan(100));
   });
 
-  group('validated types (those with a smart constructor)', () {
+  group('validated types (with a smart or a private constructor)', () {
     final validated = <(String, String, String)>[
       for (final f in files)
         for (final (name, text) in _classes(f.readAsStringSync()))
-          if (_smartConstructor.hasMatch(text)) (f.path, name, text),
+          if (_smartConstructor.hasMatch(text) ||
+              _privateConstructor.hasMatch(text))
+            (f.path, name, text),
     ];
 
     test('are found', () {
