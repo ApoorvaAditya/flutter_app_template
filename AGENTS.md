@@ -54,8 +54,9 @@ and is held to 100% coverage by `tool/check_packages.dart`.
 
 Everything the app *and* optional packages share: `ValueFailure<T>`,
 `UseCase<F, R, P>` / `NoParams`, `AppEnvironment`, `AppInfo`, `AppVersion`, the
-validated values `HttpUrl`, `AccessToken`, `UniqueId`, `SessionUserId`,
-`ClientErrorStatus`, `ServerErrorStatus`, `NetworkFailure`, and the service
+validated values `HttpUrl`, `AccessToken`, `CalendarDate` (a day without a time
+or a time zone), `SearchText` (search and sort without accents), `UniqueId`,
+`SessionUserId`, `ClientErrorStatus`, `ServerErrorStatus`, `NetworkFailure`, and the service
 interfaces `AppLogger` (with `PiiScrubber`, `LogPolicy`), `CrashReporter`,
 `KeyValueStorage(Factory)` / `StorageNamespace` / `StorageScope`,
 `SecureStorage`, `ConnectivityService`, `AccessTokenProvider`,
@@ -119,6 +120,8 @@ check at the boundary over one deep inside.
 | Nullable fields / bool flags whose combinations matter | A `sealed` union, one variant per legal combination | `CounterState`, `SettingsState`, `ValueFailure` |
 | `null` for "absent" | `Option<T>`; an explicit `empty()` state in blocs | brick's `XState.empty()` |
 | `initialize()` that must be called before use | **Typestate**: an async `static` constructor that returns an already-initialised object | `HiveKeyValueStorageFactory.create`, `SentryCrashReporter.start` |
+| A stored field that follows from other fields | A getter that computes it | `CounterValue.canIncrement` |
+| An empty list that also means "could not load" | A state of its own for each | `PostsState.empty` and `.error` |
 | Throwing on bad input | Returning `Either` / `Option` | every `create` |
 | Disabling a button and *also* validating on tap | Hold the parsed value object; enable the action only when it exists | brick's `_TitleForm` |
 | Documenting "must be one of …" | A test that keeps two closed sets in sync | `AppLanguage` vs ARB files |
@@ -167,7 +170,7 @@ abstract class CounterValue with _$CounterValue {
 
 `test/architecture/invalid_states_test.dart` enforces this by scanning the
 source: a type with a smart constructor (`create`, `fromCode`, `fromList`,
-`parse`) may not have a public constructor with arguments or a generated
+`parse`) or a private `_internal` one may not have a public constructor with arguments or a generated
 `copyWith`, `@immutable` is only for the documented exceptions, and equality
 is never hand-written. Make a type unrepresentable-by-construction rather than
 extending its allowlists. Also: `NonEmptyList` (app_core) for "has at least
@@ -451,18 +454,36 @@ views cannot embed in a browser).
 
 - Screens never import `cupertino_native_better`. They use the adaptive
   widgets in `lib/design_system/`: `AdaptiveIconButton`, `AdaptiveButton`
-  (emphasis: `subtle` / `standard` / `prominent`) and
-  `AdaptiveSegmentedControl<T extends Enum>`. Don't use raw
-  `IconButton`/`FilledButton`/`SegmentedButton` in feature code.
+  (emphasis: `subtle` / `standard` / `prominent` / `destructive`),
+  `AdaptiveSegmentedControl<T extends Enum>`, `AdaptivePopUpButton`, `pickDate`
+  and `confirmDestructiveAction`. `GroupedSection` and `GroupedRow` are for
+  settings and forms. Don't use raw `IconButton`/`FilledButton`/
+  `SegmentedButton`/`showDatePicker` in feature code.
 - `UiStyle` (`material` | `apple`) is the single decision point; adaptive
   widgets `switch` over it exhaustively, so a new style cannot be half
   implemented.
 - Unrepresentable by construction: icon buttons require a label (tooltip +
-  accessibility), icons are `AppIcon`s that carry both a Material glyph and an
-  SF Symbol (add new ones to `AppIcons`), and the segmented control is typed
-  over an enum, so there are no indices to get wrong.
+  accessibility), icons are `AppIcon`s that carry a Material glyph, a
+  Cupertino glyph and an SF Symbol (add new ones to `AppIcons`), and the
+  segmented control is typed over an enum, so there are no indices to get
+  wrong.
 - To add a native control, wrap it in a new `Adaptive*` widget with a Material
   counterpart and a test for both branches (`test/design_system/`).
+- Buttons and segmented controls are native views; menus, alerts and wheels
+  come from `cupertino_ui` (ADR 0016). Before you use a new native view, try it
+  in a simulator, in light and dark mode: open and close the page it lies on,
+  open a dialog over it, and hold it for a second.
+- Native glass grows under a finger: nothing may clip or cover its edge. A
+  native control that leaves the tree plays its entrance again when it comes
+  back, so hide a page by moving it, not by removing it.
+- Give prominent glass a tint, but no label colour: iOS picks one that can be
+  read.
+- Blur drawn by Flutter does not reach native views below it: they shine
+  through. Flutter is also not told about Reduce Transparency, so put what
+  people read on an opaque surface.
+- A list below a fixed header needs a transparent `Material` of its own, or the
+  ink of its rows is drawn over the header. What only fades out a list must not
+  take its taps: `IgnorePointer`.
 - `CNTabBarRouteObserver` is registered on the router: it keeps glass views
   below sheets and dialogs. Don't remove it.
 - Deployment targets: iOS 15.0, macOS 12.0 (the package's minimum). Built
@@ -500,9 +521,7 @@ views cannot embed in a browser).
   with an `@key` description, and exists in every other ARB file.
 - Numbers/dates use placeholders with a `format`, never `toString()`.
 - Read strings with `context.l10n.key`. App roots use
-  `appLocalizationsDelegates`, **not** the generated
-  `AppLocalizations.localizationsDelegates` (it still targets the legacy
-  Material/Cupertino delegates and breaks non-English locales).
+  `appLocalizationsDelegates`, the one place to add the delegates of packages.
 - New locale: add `app_<code>.arb` (including `languageName` written in that
   language), a value to the `AppLanguage` enum (a test fails until both
   exist), and the code to `CFBundleLocalizations` in the iOS and macOS

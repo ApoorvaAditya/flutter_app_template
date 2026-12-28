@@ -1,6 +1,6 @@
 # app_sheets
 
-Pages on sheets that come up from the bottom, like those of Apple's Maps: over
+Pages on sheets that come up from the bottom, like those of Apple's own apps: over
 a chart, a picture or a video, which stays in use next to them.
 
 Optional: the app does not depend on this package until you opt in. It is
@@ -57,7 +57,7 @@ Page<void> buildPage(BuildContext context, GoRouterState state) => SheetPage(
   loses what they typed. Back gestures of the platform and Escape do.
 - `FitsSheet` around a page makes the sheet no higher than its content. Lists
   in it need `shrinkWrap: true`, so use it for short pages.
-- `KeepsDrags` around a wheel, a slider or a map keeps its drags from the
+- `KeepsDrags` around a wheel or a slider keeps its drags from the
   sheet.
 - `const SheetHeightRequest(SheetHeight.half).dispatch(context)` moves the
   sheet from inside.
@@ -80,7 +80,7 @@ Page<void> buildPage(BuildContext context, GoRouterState state) => SheetPage(
 
 - `go_router` leaves pages opened with `push` out of the address bar on web.
   Set `GoRouter.optionURLReflectsImperativeAPIs = true` or open them with `go`.
-- On web, a platform view behind the sheets (an embedded map, a video) takes
+- On web, a platform view behind the sheets (an embedded page, a video) takes
   their taps. Wrap your pages in `PointerInterceptor` (`pointer_interceptor`).
 - `liquid_glass_widgets` keeps one placeholder `Image` in a static field.
   With leak tracking on, ignore `'Image'` in `test/flutter_test_config.dart`
