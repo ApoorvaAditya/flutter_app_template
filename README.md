@@ -205,8 +205,9 @@ strings (enum names on disk) are spelled out and pinned by tests.
   cannot tap: unit and golden tests exercise the Material branch, and the
   device integration test (`fvm flutter test integration_test -d macos`)
   covers the native one.
-- Android builds were not verified in this repository's development
-  environment (no matching SDK): CI builds a debug APK to catch breakage.
+- Android needs version 8.0 (API 26), the minimum of `sentry_flutter`, and
+  Java 17 to build. CI builds a debug APK: a release build needs the signing
+  key.
 - Web uses path URLs: rewrite unknown paths to `index.html` on your host.
 
 ## References
