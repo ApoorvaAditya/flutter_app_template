@@ -23,7 +23,7 @@ coding agents). This page is the quick start.
 | Reference features | `counter` (local data), `settings` (theme, language, clear offline data), `posts` (remote data with an offline fallback to the last saved copy) |
 | Tests | Unit, bloc, widget, accessibility, goldens, headless end-to-end; **100% line coverage enforced** |
 | Tooling | Mason brick for new features, app rename script, release build script, flavor and icon generators |
-| Optional packages | Twenty-three opt-in packages in `packages/` (below) |
+| Optional packages | Twenty-six opt-in packages in `packages/` (below) |
 
 ## Getting started
 
@@ -108,6 +108,7 @@ into. Each has its own README with native setup.
 | [`app_push`](packages/app_push) | Backend-independent push notifications and token registration |
 | [`app_push_fcm`](packages/app_push_fcm) | FCM/APNs delivery for `app_push` |
 | [`app_notifications`](packages/app_notifications) | Local notifications |
+| [`app_sheets`](packages/app_sheets) | Pages on sheets with three heights, a side panel on wide windows |
 | [`app_onboarding`](packages/app_onboarding) | First-run and onboarding progress: a validated flow, persisted per device |
 | [`app_desktop_update`](packages/app_desktop_update) | Update checks for desktop apps outside the stores, from a static HTTPS feed |
 

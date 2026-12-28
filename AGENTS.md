@@ -39,7 +39,7 @@ Optional capabilities live as opt-in packages in `packages/` (`app_analytics`,
 `app_store_prompts`, `app_update`, `app_url`, `app_share`,
 `app_biometrics`, `app_deep_links`, `app_privacy`, `app_responsive`,
 `app_purchases`, `app_ads`, `app_auth`, `app_supabase`, `app_push`, `app_push_fcm`,
-`app_notifications`, `app_onboarding`, `app_desktop_update`); the app only
+`app_notifications`, `app_onboarding`, `app_desktop_update`, `app_sheets`); the app only
 depends on the ones it needs. Each is an injectable micro-package (`@InjectableInit.microPackage()`).
 To opt in: add the path dependency, list the generated
 `App<Name>PackageModule` in `@InjectableInit(externalPackageModulesBefore:

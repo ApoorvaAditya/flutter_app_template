@@ -74,6 +74,7 @@ flowchart TB
     Onboarding[app_onboarding] --> Core
     Update[app_update] --> Core
     DesktopUpdate[app_desktop_update] --> Core
+    Sheets[app_sheets] --> Core
     Others[analytics, deep links, feature flags,<br/>file access, network images, notifications,<br/>permissions, share, shortcuts, skeleton,<br/>store prompts, url, desktop shell] --> Core
   end
   App -. opts in via path dependency and a generated module .-> Auth

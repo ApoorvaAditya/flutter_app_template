@@ -24,6 +24,7 @@ workspace:
   - packages/app_push_fcm
   - packages/app_responsive
   - packages/app_share
+  - packages/app_sheets
   - packages/app_shortcuts
   - packages/app_skeleton
   - packages/app_store_prompts

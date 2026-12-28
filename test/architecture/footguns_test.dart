@@ -373,6 +373,10 @@ void main() {
           RegExp(
             r'''\.(go|push|replace)\(\s*['"]|Navigator\.of\([^)]*\)\.push''',
           ),
+          allowed: const {
+            'sheet_route.dart':
+                'showSheet asks a question, like showDialog: it has no address',
+          },
         ),
         'Use the typed route: `const XRoute().go(context)`.',
       );
