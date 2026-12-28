@@ -11,6 +11,7 @@ void main() {
       ('ZOË', 'zoe'),
       ('strasse', 'Straße'),
       ('oeuvre', 'Œuvre'),
+      ('gudrun', 'Guðrún'),
       ('lodz', 'Łódź'),
       ('istanbul', 'İstanbul'),
       ("rock'n", 'Rock’n’Roll'),

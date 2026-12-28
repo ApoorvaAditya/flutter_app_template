@@ -207,6 +207,9 @@ strings (enum names on disk) are spelled out and pinned by tests.
   cannot tap: unit and golden tests exercise the Material branch, and the
   device integration test (`fvm flutter test integration_test -d macos`)
   covers the native one.
+- If a macOS build fails on a precompiled module after an update of Sentry or
+  Flutter, delete
+  `build/macos/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules`.
 - Android needs version 8.0 (API 26), the minimum of `sentry_flutter`, and
   Java 17 to build. CI builds a debug APK: a release build needs the signing
   key.

@@ -8,12 +8,11 @@ import 'package:template/l10n/gen/app_localizations.dart';
 
 export 'package:template/l10n/gen/app_localizations.dart';
 
-/// Delegates every app root must use.
+/// Delegates every app root must use. Delegates of packages go here, too.
 ///
-/// Use this instead of the generated `AppLocalizations.localizationsDelegates`:
-/// gen-l10n still emits the deprecated `flutter_localizations` Material and
-/// Cupertino delegates, which do not provide localizations for the decoupled
-/// `material_ui` / `cupertino_ui` widgets (non-English locales would fail).
+/// The Material and Cupertino ones come from `material_ui` and `cupertino_ui`.
+/// Those of `flutter_localizations` belong to the deprecated libraries, and
+/// with them other languages than English would fail.
 const List<LocalizationsDelegate<Object>> appLocalizationsDelegates = [
   AppLocalizations.delegate,
   GlobalMaterialLocalizations.delegate,

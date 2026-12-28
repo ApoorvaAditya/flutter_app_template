@@ -12,9 +12,8 @@ typedef PopUpOption<T> = ({T value, String label, Locale? locale});
 /// Shows what is chosen, and opens a menu to choose something else: Apple's
 /// pop-up button on Apple platforms, a Material menu elsewhere.
 ///
-/// Apple's is drawn by Flutter, also on iOS. The menu of UIKit's own button
-/// (`CNPopUpButton`) stays open when the page around it is tapped, and even
-/// over the next page: every time on iOS 26.
+/// Apple's comes from `cupertino_ui`, not from UIKit (ADR 0016): the native
+/// `CNPopUpButton` cannot give an option a language of its own.
 ///
 /// For more choices than fit next to each other; for a few, use an
 /// `AdaptiveSegmentedControl`.

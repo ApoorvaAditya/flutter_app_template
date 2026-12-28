@@ -1,3 +1,4 @@
+import 'package:diacritic/diacritic.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 part 'search_text.freezed.dart';
@@ -21,49 +22,17 @@ abstract class SearchText with _$SearchText implements Comparable<SearchText> {
 
   static final RegExp _spaces = RegExp(r'\s+');
 
-  /// Accents that follow their letter as a character of their own, as in file
-  /// names on macOS.
-  static final RegExp _combiningMarks = RegExp('[\u0300-\u036f]');
-
-  static const Map<String, String> _plain = {
-    'áàâãäåāăą': 'a', 'æ': 'ae', //
-    'çćĉċč': 'c',
-    'ďđð': 'd',
-    'éèêëēĕėęě': 'e',
-    'ĝğġģ': 'g',
-    'ĥħ': 'h',
-    'íìîïĩīĭįı': 'i',
-    'ĵ': 'j',
-    'ķ': 'k',
-    'ĺļľŀł': 'l',
-    'ñńņň': 'n',
-    'óòôõöøōŏő': 'o', 'œ': 'oe',
-    'ŕŗř': 'r',
-    'śŝşšș': 's', 'ß': 'ss',
-    'ţťŧț': 't', 'þ': 'th',
-    'úùûüũūŭůűų': 'u',
-    'ŵ': 'w',
-    'ýÿŷ': 'y',
-    'źżž': 'z',
-    '‘’': "'",
-  };
-
-  static final Map<String, String> _plainOf = {
-    for (final MapEntry(key: letters, value: plain) in _plain.entries)
-      for (final letter in letters.split('')) letter: plain,
-  };
+  static final RegExp _apostrophes = RegExp('[‘’]');
 
   /// Prepares [text].
   // ignore: prefer_constructors_over_static_methods (a public constructor with arguments would look like it skips the preparation)
   static SearchText of(String text) => SearchText._internal(
-    text
-        .trim()
+    // `diacritic` makes one "s" of ß, and does not know ð.
+    removeDiacritics(text.trim().replaceAll(RegExp('[ßẞ]'), 'ss'))
         .toLowerCase()
+        .replaceAll('ð', 'd')
         .replaceAll(_spaces, ' ')
-        .replaceAll(_combiningMarks, '')
-        .split('')
-        .map((letter) => _plainOf[letter] ?? letter)
-        .join(),
+        .replaceAll(_apostrophes, "'"),
   );
 
   /// Whether a word of [text] starts with this. Empty finds everything.

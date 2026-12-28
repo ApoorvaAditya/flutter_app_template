@@ -3,7 +3,6 @@ import 'package:cupertino_native_better/cupertino_native_better.dart'
 import 'package:material_ui/material_ui.dart';
 import 'package:template/design_system/app_icon.dart';
 import 'package:template/design_system/ui_style.dart';
-import 'package:template/design_system/unclipped.dart';
 import 'package:template/theme/theme_context.dart';
 
 /// Visual weight of a button.
@@ -52,15 +51,13 @@ class AdaptiveIconButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => switch (UiStyle.of(context)) {
-    UiStyle.apple => Unclipped(
-      child: CNButton.icon(
-        icon: CNSymbol(icon.sfSymbol),
-        semanticLabel: label,
-        enabled: onPressed != null,
-        onPressed: onPressed,
-        tint: _appleTint(context, emphasis),
-        config: _appleConfig(context, emphasis),
-      ),
+    UiStyle.apple => CNButton.icon(
+      icon: CNSymbol(icon.sfSymbol),
+      semanticLabel: label,
+      enabled: onPressed != null,
+      onPressed: onPressed,
+      tint: _appleTint(context, emphasis),
+      config: _appleConfig(context, emphasis),
     ),
     UiStyle.material => switch (emphasis) {
       ButtonEmphasis.subtle => IconButton(
@@ -105,10 +102,9 @@ CNButtonConfig _appleConfig(BuildContext context, ButtonEmphasis emphasis) =>
     switch (emphasis) {
       ButtonEmphasis.subtle ||
       ButtonEmphasis.standard => const CNButtonConfig(),
-      ButtonEmphasis.prominent => CNButtonConfig(
-        style: .prominentGlass,
-        labelColor: context.colorScheme.onPrimary,
-      ),
+      // iOS picks a label that can be read on the tint, also when the button
+      // is disabled. `onPrimary` fades into prominent glass in dark mode.
+      ButtonEmphasis.prominent => const CNButtonConfig(style: .prominentGlass),
       ButtonEmphasis.destructive => CNButtonConfig(
         labelColor: context.colorScheme.error,
       ),
@@ -135,15 +131,13 @@ class AdaptiveButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => switch (UiStyle.of(context)) {
-    UiStyle.apple => Unclipped(
-      child: CNButton(
-        label: label,
-        semanticLabel: label,
-        enabled: onPressed != null,
-        onPressed: onPressed,
-        tint: _appleTint(context, emphasis),
-        config: _appleConfig(context, emphasis),
-      ),
+    UiStyle.apple => CNButton(
+      label: label,
+      semanticLabel: label,
+      enabled: onPressed != null,
+      onPressed: onPressed,
+      tint: _appleTint(context, emphasis),
+      config: _appleConfig(context, emphasis),
     ),
     UiStyle.material => switch (emphasis) {
       ButtonEmphasis.subtle => TextButton(

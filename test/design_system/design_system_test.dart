@@ -189,7 +189,8 @@ void main() {
             (native.tint, native.config.labelColor),
             switch (emphasis) {
               ButtonEmphasis.subtle || ButtonEmphasis.standard => (null, null),
-              ButtonEmphasis.prominent => (colors.primary, colors.onPrimary),
+              // iOS chooses the label: see `_appleConfig`.
+              ButtonEmphasis.prominent => (colors.primary, null),
               ButtonEmphasis.destructive => (null, colors.error),
             },
           );

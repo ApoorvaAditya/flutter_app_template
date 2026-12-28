@@ -45,9 +45,7 @@ Future<CalendarDate?> pickDate(
   };
 }
 
-/// The wheels are drawn by Flutter, also on iOS. UIKit's own calendar
-/// (`CNDatePicker` in its inline style) can lay itself out without end while
-/// the sheet it lies on slides away, and then the app hangs (seen on iOS 26).
+/// The wheels come from `cupertino_ui`, not from UIKit (ADR 0016).
 class _Wheels extends HookWidget {
   const new({
     required this.title,
