@@ -81,6 +81,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get retryButtonLabel => 'Reintentar';
 
   @override
+  String get doneButtonLabel => 'Listo';
+
+  @override
   String get notFoundTitle => 'Página no encontrada';
 
   @override

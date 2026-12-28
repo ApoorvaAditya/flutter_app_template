@@ -58,6 +58,9 @@ class PseudoAppLocalizations extends AppLocalizationsEn {
   String get retryButtonLabel => pseudoLocalize(super.retryButtonLabel);
 
   @override
+  String get doneButtonLabel => pseudoLocalize(super.doneButtonLabel);
+
+  @override
   String get notFoundTitle => pseudoLocalize(super.notFoundTitle);
 
   @override

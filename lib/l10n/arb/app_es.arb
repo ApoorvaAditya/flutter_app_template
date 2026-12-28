@@ -14,6 +14,7 @@
   "counterErrorAboveMaximum": "El contador no puede superar {max}.",
   "loadingSemanticLabel": "Cargando",
   "retryButtonLabel": "Reintentar",
+  "doneButtonLabel": "Listo",
   "notFoundTitle": "Página no encontrada",
   "notFoundMessage": "La página que buscas no existe.",
   "goHomeButtonLabel": "Ir al inicio",

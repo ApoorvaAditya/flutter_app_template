@@ -80,6 +80,10 @@
   "@retryButtonLabel": {
     "description": "Button that retries a failed action."
   },
+  "doneButtonLabel": "Done",
+  "@doneButtonLabel": {
+    "description": "Button that takes over what was picked and closes the sheet, e.g. of a date."
+  },
   "notFoundTitle": "Page not found",
   "@notFoundTitle": {
     "description": "Title shown for an unknown route or deep link."

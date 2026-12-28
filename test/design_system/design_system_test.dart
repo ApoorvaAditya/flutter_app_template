@@ -3,6 +3,7 @@ import 'package:cupertino_native_better/cupertino_native_better.dart'
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:template/design_system/adaptive_buttons.dart';
+import 'package:template/design_system/adaptive_pop_up_button.dart';
 import 'package:template/design_system/adaptive_segmented_control.dart';
 import 'package:template/design_system/app_icon.dart';
 import 'package:template/design_system/ui_style.dart';
@@ -37,6 +38,26 @@ void main() {
   test('every AppIcon names an SF Symbol', () {
     for (final icon in [AppIcons.add, AppIcons.remove, AppIcons.settings]) {
       expect(icon.sfSymbol, isNotEmpty);
+    }
+  });
+
+  testWidgets('an AppIcon has the glyph of the platform', (tester) async {
+    for (final (platform, glyph) in [
+      (TargetPlatform.iOS, AppIcons.check.cupertino),
+      (TargetPlatform.android, AppIcons.check.material),
+    ]) {
+      late IconData seen;
+      await tester.pumpApp(
+        Builder(
+          builder: (context) {
+            seen = AppIcons.check.of(context);
+            return const SizedBox.shrink();
+          },
+        ),
+        theme: ThemeData(platform: platform),
+      );
+      await tester.pumpAndSettle();
+      expect(seen, glyph);
     }
   });
 
@@ -115,6 +136,7 @@ void main() {
         ButtonEmphasis.prominent: FilledButton,
         ButtonEmphasis.standard: FilledButton,
         ButtonEmphasis.subtle: TextButton,
+        ButtonEmphasis.destructive: FilledButton,
       };
       for (final MapEntry(key: emphasis, value: type) in expected.entries) {
         await pumpOn(
@@ -139,6 +161,92 @@ void main() {
       button.onPressed?.call();
       expect(taps, 1);
     });
+  });
+
+  group('native buttons have the colours of the app', () {
+    for (final emphasis in ButtonEmphasis.values) {
+      for (final (kind, button) in [
+        (
+          'text',
+          AdaptiveButton(label: 'Go', emphasis: emphasis, onPressed: () {}),
+        ),
+        (
+          'icon',
+          AdaptiveIconButton(
+            icon: AppIcons.add,
+            label: 'Go',
+            emphasis: emphasis,
+            onPressed: () {},
+          ),
+        ),
+      ]) {
+        testWidgets('${emphasis.name}, $kind', (tester) async {
+          await pumpOn(tester, TargetPlatform.iOS, button);
+          final native = tester.widget<CNButton>(find.byType(CNButton));
+          final colors = Theme.of(tester.element(find.byType(CNButton)))
+              .colorScheme;
+          expect(
+            (native.tint, native.config.labelColor),
+            switch (emphasis) {
+              ButtonEmphasis.subtle || ButtonEmphasis.standard => (null, null),
+              ButtonEmphasis.prominent => (colors.primary, colors.onPrimary),
+              ButtonEmphasis.destructive => (null, colors.error),
+            },
+          );
+        });
+      }
+    }
+  });
+
+  group('AdaptivePopUpButton', () {
+    for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
+      testWidgets('${platform.name}: shows the choice and opens a menu', (
+        tester,
+      ) async {
+        _Choice? picked;
+        final semantics = tester.ensureSemantics();
+        await pumpOn(
+          tester,
+          platform,
+          AdaptivePopUpButton<_Choice>(
+            options: [
+              for (final value in _Choice.values)
+                (value: value, label: value.name.toUpperCase(), locale: null),
+            ],
+            selected: _Choice.b,
+            semanticLabel: 'Choice',
+            onChanged: (choice) => picked = choice,
+          ),
+        );
+        expect(find.bySemanticsLabel('Choice, B'), findsOneWidget);
+        expect(find.text('C'), findsNothing);
+
+        // The button also closes the menu.
+        await tester.tap(find.text('B'));
+        await tester.pumpAndSettle();
+        expect(find.text('C'), findsOneWidget);
+        await tester.tap(find.text('B').first);
+        await tester.pumpAndSettle();
+        expect(find.text('C'), findsNothing);
+        expect(picked, isNull);
+
+        // So does a tap next to it.
+        await tester.tap(find.text('B'));
+        await tester.pumpAndSettle();
+        await tester.tapAt(const Offset(5, 5));
+        await tester.pumpAndSettle();
+        expect(find.text('C'), findsNothing);
+        expect(picked, isNull);
+
+        await tester.tap(find.text('B'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('C'));
+        await tester.pumpAndSettle();
+        expect(picked, _Choice.c);
+        expect(find.text('C'), findsNothing);
+        semantics.dispose();
+      });
+    }
   });
 
   group('AdaptiveSegmentedControl', () {

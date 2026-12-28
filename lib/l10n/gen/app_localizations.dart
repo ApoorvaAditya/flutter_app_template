@@ -182,6 +182,12 @@ abstract class AppLocalizations {
   /// **'Try again'**
   String get retryButtonLabel;
 
+  /// Button that takes over what was picked and closes the sheet, e.g. of a date.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get doneButtonLabel;
+
   /// Title shown for an unknown route or deep link.
   ///
   /// In en, this message translates to:
