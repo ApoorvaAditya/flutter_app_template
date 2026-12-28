@@ -1,8 +1,10 @@
 import 'package:cupertino_native_better/cupertino_native_better.dart'
-    show CNButton, CNButtonConfig, CNButtonStyle, CNSymbol;
+    show CNButton, CNButtonConfig, CNSymbol;
 import 'package:material_ui/material_ui.dart';
 import 'package:template/design_system/app_icon.dart';
 import 'package:template/design_system/ui_style.dart';
+import 'package:template/design_system/unclipped.dart';
+import 'package:template/theme/theme_context.dart';
 
 /// Visual weight of a button.
 enum ButtonEmphasis {
@@ -14,6 +16,9 @@ enum ButtonEmphasis {
 
   /// The primary action of its area.
   prominent,
+
+  /// Deletes something, so it is red.
+  destructive,
 }
 
 /// Icon-only button: Liquid Glass on Apple platforms, a Material icon button
@@ -47,12 +52,15 @@ class AdaptiveIconButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => switch (UiStyle.of(context)) {
-    UiStyle.apple => CNButton.icon(
-      icon: CNSymbol(icon.sfSymbol),
-      semanticLabel: label,
-      enabled: onPressed != null,
-      onPressed: onPressed,
-      config: CNButtonConfig(style: _appleStyle),
+    UiStyle.apple => Unclipped(
+      child: CNButton.icon(
+        icon: CNSymbol(icon.sfSymbol),
+        semanticLabel: label,
+        enabled: onPressed != null,
+        onPressed: onPressed,
+        tint: _appleTint(context, emphasis),
+        config: _appleConfig(context, emphasis),
+      ),
     ),
     UiStyle.material => switch (emphasis) {
       ButtonEmphasis.subtle => IconButton(
@@ -70,16 +78,41 @@ class AdaptiveIconButton extends StatelessWidget {
         onPressed: onPressed,
         icon: Icon(icon.material),
       ),
+      ButtonEmphasis.destructive => IconButton.filledTonal(
+        tooltip: label,
+        onPressed: onPressed,
+        style: IconButton.styleFrom(
+          backgroundColor: context.colorScheme.surfaceContainerHigh,
+          foregroundColor: context.colorScheme.error,
+        ),
+        icon: Icon(icon.material),
+      ),
     },
   };
-
-  CNButtonStyle get _appleStyle => _glassStyle(emphasis);
 }
 
-CNButtonStyle _glassStyle(ButtonEmphasis emphasis) => switch (emphasis) {
-  ButtonEmphasis.subtle || ButtonEmphasis.standard => CNButtonStyle.glass,
-  ButtonEmphasis.prominent => CNButtonStyle.prominentGlass,
-};
+/// The colour of the glass. Without one, prominent glass is blue, whatever
+/// the colours of the app are: the package cannot see its theme.
+Color? _appleTint(BuildContext context, ButtonEmphasis emphasis) =>
+    switch (emphasis) {
+      ButtonEmphasis.prominent => context.colorScheme.primary,
+      ButtonEmphasis.subtle ||
+      ButtonEmphasis.standard ||
+      ButtonEmphasis.destructive => null,
+    };
+
+CNButtonConfig _appleConfig(BuildContext context, ButtonEmphasis emphasis) =>
+    switch (emphasis) {
+      ButtonEmphasis.subtle ||
+      ButtonEmphasis.standard => const CNButtonConfig(),
+      ButtonEmphasis.prominent => CNButtonConfig(
+        style: .prominentGlass,
+        labelColor: context.colorScheme.onPrimary,
+      ),
+      ButtonEmphasis.destructive => CNButtonConfig(
+        labelColor: context.colorScheme.error,
+      ),
+    };
 
 /// Text button: Liquid Glass on Apple platforms, a Material button elsewhere.
 class AdaptiveButton extends StatelessWidget {
@@ -102,12 +135,15 @@ class AdaptiveButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => switch (UiStyle.of(context)) {
-    UiStyle.apple => CNButton(
-      label: label,
-      semanticLabel: label,
-      enabled: onPressed != null,
-      onPressed: onPressed,
-      config: CNButtonConfig(style: _glassStyle(emphasis)),
+    UiStyle.apple => Unclipped(
+      child: CNButton(
+        label: label,
+        semanticLabel: label,
+        enabled: onPressed != null,
+        onPressed: onPressed,
+        tint: _appleTint(context, emphasis),
+        config: _appleConfig(context, emphasis),
+      ),
     ),
     UiStyle.material => switch (emphasis) {
       ButtonEmphasis.subtle => TextButton(
@@ -120,6 +156,14 @@ class AdaptiveButton extends StatelessWidget {
       ),
       ButtonEmphasis.prominent => FilledButton(
         onPressed: onPressed,
+        child: Text(label),
+      ),
+      ButtonEmphasis.destructive => FilledButton.tonal(
+        onPressed: onPressed,
+        style: FilledButton.styleFrom(
+          backgroundColor: context.colorScheme.surfaceContainerHigh,
+          foregroundColor: context.colorScheme.error,
+        ),
         child: Text(label),
       ),
     },
