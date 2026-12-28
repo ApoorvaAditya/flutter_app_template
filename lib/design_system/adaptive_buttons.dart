@@ -37,7 +37,7 @@ class AdaptiveIconButton extends StatelessWidget {
     super.key,
   });
 
-  /// The icon, in both vocabularies.
+  /// The icon, in every vocabulary.
   final AppIcon icon;
 
   /// Localized tooltip / accessibility label.
@@ -57,7 +57,7 @@ class AdaptiveIconButton extends StatelessWidget {
       enabled: onPressed != null,
       onPressed: onPressed,
       tint: _appleTint(context, emphasis),
-      config: _appleConfig(context, emphasis),
+      config: _appleConfig(context, emphasis, isEnabled: onPressed != null),
     ),
     UiStyle.material => switch (emphasis) {
       ButtonEmphasis.subtle => IconButton(
@@ -98,17 +98,20 @@ Color? _appleTint(BuildContext context, ButtonEmphasis emphasis) =>
       ButtonEmphasis.destructive => null,
     };
 
-CNButtonConfig _appleConfig(BuildContext context, ButtonEmphasis emphasis) =>
-    switch (emphasis) {
-      ButtonEmphasis.subtle ||
-      ButtonEmphasis.standard => const CNButtonConfig(),
-      // iOS picks a label that can be read on the tint, also when the button
-      // is disabled. `onPrimary` fades into prominent glass in dark mode.
-      ButtonEmphasis.prominent => const CNButtonConfig(style: .prominentGlass),
-      ButtonEmphasis.destructive => CNButtonConfig(
-        labelColor: context.colorScheme.error,
-      ),
-    };
+CNButtonConfig _appleConfig(
+  BuildContext context,
+  ButtonEmphasis emphasis, {
+  required bool isEnabled,
+}) => switch (emphasis) {
+  ButtonEmphasis.subtle || ButtonEmphasis.standard => const CNButtonConfig(),
+  // iOS picks a label that can be read on the tint, also when the button
+  // is disabled. `onPrimary` fades into prominent glass in dark mode.
+  ButtonEmphasis.prominent => const CNButtonConfig(style: .prominentGlass),
+  ButtonEmphasis.destructive => CNButtonConfig(
+    // Without one, iOS dims the label of a button that is off.
+    labelColor: isEnabled ? context.colorScheme.error : null,
+  ),
+};
 
 /// Text button: Liquid Glass on Apple platforms, a Material button elsewhere.
 class AdaptiveButton extends StatelessWidget {
@@ -137,7 +140,7 @@ class AdaptiveButton extends StatelessWidget {
       enabled: onPressed != null,
       onPressed: onPressed,
       tint: _appleTint(context, emphasis),
-      config: _appleConfig(context, emphasis),
+      config: _appleConfig(context, emphasis, isEnabled: onPressed != null),
     ),
     UiStyle.material => switch (emphasis) {
       ButtonEmphasis.subtle => TextButton(

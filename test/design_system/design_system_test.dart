@@ -199,6 +199,26 @@ void main() {
     }
   });
 
+  testWidgets('a destructive button that is off is not red', (tester) async {
+    for (final button in const [
+      AdaptiveButton(
+        label: 'Go',
+        emphasis: ButtonEmphasis.destructive,
+        onPressed: null,
+      ),
+      AdaptiveIconButton(
+        icon: AppIcons.remove,
+        label: 'Go',
+        emphasis: ButtonEmphasis.destructive,
+        onPressed: null,
+      ),
+    ]) {
+      await pumpOn(tester, TargetPlatform.iOS, button);
+      final native = tester.widget<CNButton>(find.byType(CNButton));
+      expect(native.config.labelColor, isNull);
+    }
+  });
+
   group('AdaptivePopUpButton', () {
     for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
       testWidgets('${platform.name}: shows the choice and opens a menu', (
