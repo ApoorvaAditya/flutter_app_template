@@ -43,5 +43,6 @@ app.*.map.json
 # FVM Version Cache
 .fvm/
 
-# Golden test failure artifacts
-**/failures/
+# Golden test failure artifacts. Only the pictures: `domain/failures/` holds
+# source code.
+**/failures/*.png

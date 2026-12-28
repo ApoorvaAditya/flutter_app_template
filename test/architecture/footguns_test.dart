@@ -426,6 +426,27 @@ void main() {
       }
     });
 
+    test('git does not ignore source files', () {
+      // An ignore rule that is too wide goes unnoticed where the files were
+      // written: they are still on disk, and only a fresh clone breaks.
+      final hidden = Process.runSync('git', [
+        'ls-files',
+        '--others',
+        '--ignored',
+        '--exclude-standard',
+        '--',
+        ...['lib', 'test', 'integration_test', 'packages', 'bricks', 'tool'],
+      ]);
+      // A copy without git history has nothing to check.
+      if (hidden.exitCode != 0) return;
+      _expectNone([
+        for (final path in '${hidden.stdout}'.split('\n'))
+          if (path.contains('.dart') &&
+              !path.contains(RegExp('(^|/)(build|[.]dart_tool|coverage)/')))
+            path,
+      ], 'Narrow the rule in .gitignore, and commit the files.');
+    });
+
     test('every coverage ignore is justified', () {
       final unjustified = <String>[];
       for (final s in lib) {
