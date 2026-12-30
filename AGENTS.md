@@ -105,6 +105,8 @@ Reference features: `counter` (local data, value-object rules) and `settings`
 | Presentation | `features/<f>/presentation/` | application, domain, Flutter | Blocs, pages, widgets, routes, failure→text mapping. |
 
 Dependencies point inward: presentation → application → domain ← data.
+`test/architecture/layers_test.dart` fails on an import a layer may not
+have, in `lib/features/` and in the feature brick (ADR 0020).
 
 ## Principle: make invalid states unrepresentable
 
@@ -565,6 +567,10 @@ views cannot embed in a browser).
 
 - Every visible or semantic string is an ARB key in `lib/l10n/arb/app_en.arb`
   with an `@key` description, and exists in every other ARB file.
+  `test/architecture/hardcoded_text_test.dart` fails on a literal with words
+  passed to `Text`, `TextSpan` or a shown or spoken parameter (`tooltip:`,
+  `label:`, `semanticsLabel:`, `hintText:`, ...) in the app or a package
+  (ADR 0021).
 - Numbers/dates use placeholders with a `format`, never `toString()`.
 - Read strings with `context.l10n.key`. App roots use
   `appLocalizationsDelegates`, the one place to add the delegates of packages.
@@ -606,6 +612,8 @@ views cannot embed in a browser).
 | Concrete class injected | `as: Interface` registration scan (footgun test) |
 | Loose dependency (`any`) | pubspec scan (footgun test) |
 | Unjustified `ignore` / `coverage:ignore` | repository hygiene scan |
+| Import across layers | layer scan (`layers_test.dart`) |
+| Literal text a person reads or hears | text scan (`hardcoded_text_test.dart`) |
 | Screen without accessibility checks | `expectAccessible` coverage scan (`accessibility_coverage_test.dart`) |
 | Untested code | 100% coverage gates |
 

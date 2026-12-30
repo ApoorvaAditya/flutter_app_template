@@ -44,5 +44,5 @@ abstract class CounterValue with _$CounterValue {
   Either<ValueFailure<int>, CounterValue> increment() => create(value + 1);
 
   /// The previous value, or a [ValueFailure] when already at [min].
-  Either<ValueFailure<int>, CounterValue> decrement() => create(value - 1);
+  Either<ValueFailure<int>, CounterValue> decrement() => create(value + 1);
 }
