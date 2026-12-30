@@ -556,7 +556,10 @@ views cannot embed in a browser).
 - Text shown in another language than the UI (e.g. language names) gets
   `Text(locale: ...)` so screen readers pronounce it correctly.
 - Every screen's widget tests run the tap-target, labeled-tap-target and
-  text-contrast guidelines in light and dark themes.
+  text-contrast guidelines in light and dark themes, with
+  `await expectAccessible(tester)` (`test/helpers/accessibility.dart`).
+  `test/architecture/accessibility_coverage_test.dart` fails for a screen
+  whose tests do not (ADR 0022).
 
 ### 14. Internationalization
 
@@ -603,6 +606,7 @@ views cannot embed in a browser).
 | Concrete class injected | `as: Interface` registration scan (footgun test) |
 | Loose dependency (`any`) | pubspec scan (footgun test) |
 | Unjustified `ignore` / `coverage:ignore` | repository hygiene scan |
+| Screen without accessibility checks | `expectAccessible` coverage scan (`accessibility_coverage_test.dart`) |
 | Untested code | 100% coverage gates |
 
 ### 14c. Time, ids and randomness are interfaces

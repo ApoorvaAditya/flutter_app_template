@@ -7,6 +7,7 @@ import 'package:{{package}}/features/{{name.snakeCase()}}/presentation/bloc/{{na
 import 'package:{{package}}/features/{{name.snakeCase()}}/presentation/pages/{{name.snakeCase()}}_view.dart';
 import 'package:{{package}}/theme/app_theme.dart';
 
+import '../../../helpers/accessibility.dart';
 import '../../../helpers/pump_app.dart';
 import '../helpers.dart';
 
@@ -50,13 +51,8 @@ void main() {
     ('dark', AppTheme.dark()),
   ]) {
     testWidgets('meets accessibility guidelines ($name)', (tester) async {
-      final semantics = tester.ensureSemantics();
       await pump(tester, {{name.pascalCase()}}State.loaded({{name.camelCase()}}Of('Hello')), theme: theme);
-      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
-      await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
-      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
-      await expectLater(tester, meetsGuideline(textContrastGuideline));
-      semantics.dispose();
+      await expectAccessible(tester);
     });
   }
 }
