@@ -683,6 +683,10 @@ views cannot embed in a browser).
   `pr-title.yml`), and release-please opens the release pull request that
   bumps `pubspec.yaml` and writes `CHANGELOG.md` (ADR 0026,
   `docs/releasing.md`).
+- Every pull request gets installable test builds (Android debug and
+  profile APKs, web) as run artifacts; `main` publishes them, with Linux and
+  an iOS simulator app, as the prerelease `main-latest`, and each release
+  gets them attached (`test-builds.yml`, ADR 0027, `docs/releasing.md`).
 - Decisions and the diagrams are in `docs/adr/` and `docs/architecture.md`.
   Record a new decision as a new ADR; supersede, do not rewrite.
 - `fvm dart run tool/install_hooks.dart` (once per clone) makes git run

@@ -25,7 +25,27 @@ every upload. Nobody edits it by hand (ADR 0026):
 Release-please needs *Allow GitHub Actions to create and approve pull
 requests* turned on in the repository's Settings > Actions > General.
 
-## Making a store release
+## Test builds
+
+`.github/workflows/test-builds.yml` makes builds people can install without a
+store or any signing secret (ADR 0027):
+
+| When | What | Where |
+|------|------|-------|
+| Every pull request | Android debug APK (development flavor), Android profile APK (staging), web (staging) | the run's artifacts, kept 14 days |
+| Every push to `main` | the same, a Linux profile bundle and an iOS simulator app (staging) | the prerelease **main-latest**, replaced each time |
+| Every release | the same | attached to the release |
+
+- **Debug APK** (development): for debugging; attach `flutter attach` or
+  DevTools to it.
+- **Profile APK** (staging): runs about as fast as a store build; for testers.
+- Both are signed with the debug key and each flavor has its own application
+  id, so they install next to each other and next to the store app, but a
+  store refuses them.
+- **iOS simulator app**: unzip it and drag it onto a running simulator, or
+  `xcrun simctl install booted "<name>.app"`. A build for a real iPhone needs
+  signing (TestFlight below).
+
 
 1. Merge the release pull request (above). It tags `v1.2.3`.
 2. Run the **Release** workflow by hand on that tag (Actions > Release > Run

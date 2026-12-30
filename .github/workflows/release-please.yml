@@ -4,7 +4,7 @@ name: Release Please
 # pubspec.yaml by Semantic Versioning (from the Conventional Commit titles
 # merged since the last release, see pr-title.yml), raises the build number
 # by one, and writes CHANGELOG.md. Merging it tags vX.Y.Z and publishes a
-# GitHub release, which the test builds are attached to (test-builds.yml).
+# GitHub release, and test-builds.yml attaches the test builds to it.
 # The store builds (release.yml) stay a deliberate step: run that workflow
 # on the tag, with the signing secrets in place. ADR 0026.
 #
@@ -35,3 +35,14 @@ jobs:
         with:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
+
+  # The test builds of the release (APKs, web, Linux, iOS simulator),
+  # attached to it. ADR 0027.
+  test-builds:
+    needs: release-please
+    if: needs.release-please.outputs.release_created == 'true'
+    permissions:
+      contents: write
+    uses: ./.github/workflows/test-builds.yml
+    with:
+      release_tag: ${{ needs.release-please.outputs.tag_name }}
