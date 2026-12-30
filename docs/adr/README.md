@@ -27,6 +27,7 @@ Short records of the decisions this template is built on: what the situation was
 | 21 | [Text for people is never a literal](0021-text-for-people-is-never-a-literal.md) |
 | 22 | [Every screen is checked for accessibility](0022-every-screen-is-checked-for-accessibility.md) |
 | 23 | [Function size limits and no unused code](0023-function-size-limits-and-no-unused-code.md) |
+| 25 | [Size and startup budgets](0025-size-and-startup-budgets.md) |
 
 ## Adding one
 
