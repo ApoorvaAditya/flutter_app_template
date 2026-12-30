@@ -105,6 +105,8 @@ Reference features: `counter` (local data, value-object rules) and `settings`
 | Presentation | `features/<f>/presentation/` | application, domain, Flutter | Blocs, pages, widgets, routes, failure→text mapping. |
 
 Dependencies point inward: presentation → application → domain ← data.
+`test/architecture/layers_test.dart` fails on an import a layer may not
+have, in `lib/features/` and in the feature brick (ADR 0020).
 
 ## Principle: make invalid states unrepresentable
 
@@ -603,6 +605,7 @@ views cannot embed in a browser).
 | Concrete class injected | `as: Interface` registration scan (footgun test) |
 | Loose dependency (`any`) | pubspec scan (footgun test) |
 | Unjustified `ignore` / `coverage:ignore` | repository hygiene scan |
+| Import across layers | layer scan (`layers_test.dart`) |
 | Untested code | 100% coverage gates |
 
 ### 14c. Time, ids and randomness are interfaces
