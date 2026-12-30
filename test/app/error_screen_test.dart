@@ -3,6 +3,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:template/app/error_screen.dart';
 
+import '../helpers/accessibility.dart';
+
 FlutterErrorDetails details() =>
     FlutterErrorDetails(exception: StateError('boom'));
 
@@ -108,5 +110,17 @@ void main() {
     installErrorScreen(showDetails: false);
     await pump(tester, ErrorWidget.builder(details()));
     expect(find.textContaining('Something went wrong'), findsOneWidget);
+  });
+
+  testWidgets('meets accessibility guidelines', (tester) async {
+    await pump(
+      tester,
+      buildErrorScreen(
+        details(),
+        showDetails: true,
+        locale: const Locale('en'),
+      ),
+    );
+    await expectAccessible(tester);
   });
 }

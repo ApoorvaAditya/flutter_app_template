@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Mutation testing of the app's domain and use cases (ADR 0024): every mutant is a small change
+     to the code (a flipped comparison, a negated condition, a swapped
+     argument); the tests must fail for it. Run with
+     `fvm dart run mutation_test mutation_test.xml` from the repository root, or from the
+     Mutation testing workflow. The built-in rules of mutation_test apply. -->
+<mutations version="1.2">
+  <directories>
+    <directory recursive="true">lib/features
+      <matching pattern="/(domain|application)/.*\.dart$"/>
+    </directory>
+  </directories>
+  <commands>
+    <command group="test" expected-return="0" working-directory="." timeout="900">flutter test test/features</command>
+  </commands>
+  <exclude>
+    <token begin="//" end="\n"/>
+    <token begin="export &apos;" end="&apos;;"/>
+    <token begin="import &apos;" end="&apos;;"/>
+    <token begin="part &apos;" end="&apos;;"/>
+    <token begin="part of &apos;" end="&apos;;"/>
+    <regex pattern="/[*].*?[*]/" dotAll="true"/>
+    <regex pattern="\+\+"/>
+    <regex pattern="--"/>
+    <regex pattern="[\s]for[\s]*\(.*?\)[\s]*{" dotAll="true"/>
+    <regex pattern="[\s]while[\s]*\(.*?\)[\s]*{.*?}" dotAll="true"/>
+    <!-- Generated code is tested by its generator. -->
+    <file>lib/**.freezed.dart</file>
+    <file>lib/**.g.dart</file>
+  </exclude>
+  <threshold failure="80">
+    <rating over="95" name="A"/>
+    <rating over="80" name="B"/>
+    <rating over="60" name="C"/>
+    <rating over="40" name="D"/>
+    <rating over="20" name="E"/>
+    <rating over="0" name="F"/>
+  </threshold>
+</mutations>

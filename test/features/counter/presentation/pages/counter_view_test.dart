@@ -11,6 +11,7 @@ import 'package:template/features/counter/presentation/bloc/counter_bloc.dart';
 import 'package:template/features/counter/presentation/pages/counter_view.dart';
 import 'package:template/theme/app_theme.dart';
 
+import '../../../../helpers/accessibility.dart';
 import '../../../../helpers/fixtures.dart';
 import '../../../../helpers/pump_app.dart';
 
@@ -147,13 +148,8 @@ void main() {
     for (final MapEntry(key: stateName, value: state) in states.entries) {
       for (final MapEntry(key: themeName, value: theme) in themes.entries) {
         testWidgets('$stateName / $themeName meets guidelines', (tester) async {
-          final semantics = tester.ensureSemantics();
           await pumpView(tester, state, theme: theme);
-          await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
-          await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
-          await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
-          await expectLater(tester, meetsGuideline(textContrastGuideline));
-          semantics.dispose();
+          await expectAccessible(tester);
         });
       }
     }

@@ -23,7 +23,8 @@ void run(HookContext context) {
   }
   final lower = words.map((w) => w.toLowerCase()).toList();
   final snake = lower.join('_');
-  final camel = lower.first +
+  final camel =
+      lower.first +
       lower.skip(1).map((w) => w[0].toUpperCase() + w.substring(1)).join();
   final sentence = lower.join(' ');
   final sentenceCase = sentence[0].toUpperCase() + sentence.substring(1);
@@ -53,7 +54,8 @@ void run(HookContext context) {
     ..info('     (stop a running watcher first)')
     ..info('  3. fvm dart run tool/pseudo_localizations.dart')
     ..info(
-        '     (refreshes the pseudo-localized test strings for the new keys)')
+      '     (refreshes the pseudo-localized test strings for the new keys)',
+    )
     ..info('  4. fvm dart fix --apply && fvm dart analyze --fatal-infos')
     ..info(
       '  5. Add the new store name and scope to '
@@ -62,9 +64,11 @@ void run(HookContext context) {
     ..info('  6. fvm flutter test');
 }
 
-List<String> _words(String input) => RegExp(
-      r'[A-Z]+(?![a-z])|[A-Z]?[a-z]+|[0-9]+',
-    ).allMatches(input).map((m) => m[0]!).toList();
+List<String> _words(String input) =>
+    RegExp(r'[A-Z]+(?![a-z])|[A-Z]?[a-z]+|[0-9]+')
+        .allMatches(input)
+        .map((m) => m[0]!)
+        .toList();
 
 String _read(String path) {
   final file = File(path);
@@ -88,7 +92,8 @@ String _wireNamespace(String camel, String snake, String sentenceCase) {
   final listEnd = enumStart < 0 ? -1 : source.indexOf(';', enumStart);
   if (listEnd < 0)
     throw StateError('$path: enum AppStorageNamespace not found');
-  source = '${source.substring(0, listEnd)},\n\n  /// $sentenceCase.\n  $camel;'
+  source =
+      '${source.substring(0, listEnd)},\n\n  /// $sentenceCase.\n  $camel;'
       '${source.substring(listEnd + 1)}';
 
   source = _addSwitchArm(
@@ -135,12 +140,13 @@ List<String> _wireStrings(String camel, String sentenceCase) {
   const template = 'lib/l10n/arb/app_en.arb';
   _read(template); // fail loudly if the project has no ARB files
   final edited = <String>[];
-  final files = Directory('lib/l10n/arb')
-      .listSync()
-      .whereType<File>()
-      .where((f) => RegExp(r'app_[A-Za-z_]+\.arb$').hasMatch(f.path))
-      .toList()
-    ..sort((a, b) => a.path.compareTo(b.path));
+  final files =
+      Directory('lib/l10n/arb')
+          .listSync()
+          .whereType<File>()
+          .where((f) => RegExp(r'app_[A-Za-z_]+\.arb$').hasMatch(f.path))
+          .toList()
+        ..sort((a, b) => a.path.compareTo(b.path));
   for (final file in files) {
     final json = jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
     if (json.containsKey('${camel}Title')) continue; // already wired
@@ -172,7 +178,8 @@ String _wireRoute(String package, String camel, String snake) {
   );
 
   // Insert the import in sorted position among the package imports.
-  final import = "import 'package:$package/features/$snake/presentation/routes/"
+  final import =
+      "import 'package:$package/features/$snake/presentation/routes/"
       "${snake}_route.dart';";
   final lines = source.split('\n');
   final imports = [
