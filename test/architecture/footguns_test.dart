@@ -382,15 +382,7 @@ void main() {
       );
     });
 
-    test('no literal text in widgets', () {
-      _expectNone(
-        _offenders(
-          ui,
-          RegExp(r'''\bText\(\s*['"]|\bSemantics\([^)]*label:\s*['"]'''),
-        ),
-        'Every visible or spoken string is an ARB key: `context.l10n.key`.',
-      );
-    });
+    // Literal text is scanned by hardcoded_text_test.dart.
   });
 
   group('repository hygiene', () {
