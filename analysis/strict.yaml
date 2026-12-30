@@ -78,3 +78,28 @@ linter:
     - unnecessary_async
     - unreachable_from_main
     - use_decorated_box
+
+# Size limits of one function, checked by `dart run tool/check_code_metrics.dart`
+# (dart_code_linter, the maintained free fork of dart_code_metrics) in CI.
+# A function past them does too much to read or test as one piece: split it.
+# ADR 0023.
+dart_code_linter:
+  metrics:
+    # Paths through the function (each if, case, loop, && and ||).
+    cyclomatic-complexity: 15
+    # Blocks inside blocks.
+    maximum-nesting-level: 5
+    # Lines of code, not counting comments and blank lines. A widget's
+    # build method is declarative and runs longer than other code.
+    source-lines-of-code: 80
+  metrics-exclude:
+    - "**/*.g.dart"
+    - "**/*.freezed.dart"
+    - "**/*.config.dart"
+    - "**/*.module.dart"
+    - "lib/l10n/gen/**"
+    - "test/**"
+    # The sheet's motion and drag handling: one hook-driven build whose
+    # parts share state; ADR 0017 keeps it whole until its drag tests are
+    # split with it.
+    - "lib/src/sheet.dart"

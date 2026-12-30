@@ -77,6 +77,11 @@ jobs:
           dart analyze --fatal-infos
           dart run bloc_tools:bloc lint .
 
+      # Function size limits (analysis/strict.yaml) and unused files and code,
+      # in the app and every package. ADR 0023.
+      - name: Code metrics and unused code
+        run: dart run tool/check_code_metrics.dart
+
       - name: Package tests and coverage (app_core and every package, 100% each)
         run: dart run tool/check_packages.dart
 
