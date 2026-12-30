@@ -47,3 +47,4 @@ app.*.map.json
 # source code.
 **/failures/*.png
 start_up_*.json
+mutation-report/
