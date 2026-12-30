@@ -77,7 +77,7 @@ Iterable<(String, String, String)> _classes(String source) sync* {
 /// The parameter lists of the redirecting factories in [body]: the fields of
 /// a freezed class.
 Iterable<String> _freezedFields(String body) sync* {
-  final factory = RegExp(r'factory\s+[\w.]*\s*\(');
+  final factory = RegExp(r'factory\b\s*[\w.]*\s*\(');
   for (final m in factory.allMatches(body)) {
     var depth = 1;
     var i = m.end;
@@ -130,6 +130,15 @@ abstract class Tags with _$Tags {
   const factory _internal(List<String> tags) = _Tags;
 }'''),
       ['Tags'],
+    );
+    // The unnamed factory of the newer syntax: `factory(` with no space.
+    expect(
+      _offenders(r'''
+@freezed
+abstract class Message with _$Message {
+  const factory({required Map<String, String> data}) = _Message;
+}'''),
+      ['Message'],
     );
     expect(
       _offenders(r'''
