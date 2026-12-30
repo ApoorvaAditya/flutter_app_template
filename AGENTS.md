@@ -201,6 +201,9 @@ freezed leaves a hand-written `toString` alone. Do not recreate `==`,
   this: `@immutable` (meta) only checks that fields are `final`, not what is
   inside them, and freezed's `makeCollectionsUnmodifiable` (on by default)
   wraps the caller's list in a view, so it still changes with it.
+  A list pattern (`changes: []`, `[final only]`, `case [_, ...]`) only
+  matches a `List`, so on an `IList` it never matches, without a warning:
+  write `when changes.isEmpty` or match on `changes.unlockView`.
 - Adding a `ValueFailure` variant is intentional churn: every exhaustive
   `switch` over it must handle the new case.
 - Tests get valid instances via `X.create(v).getOrElse((f) => fail('$f'))`
