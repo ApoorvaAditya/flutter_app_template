@@ -28,7 +28,6 @@ Short records of the decisions this template is built on: what the situation was
 | 22 | [Every screen is checked for accessibility](0022-every-screen-is-checked-for-accessibility.md) |
 | 23 | [Function size limits and no unused code](0023-function-size-limits-and-no-unused-code.md) |
 
-
 ## Adding one
 
 Copy the shape of any record (title, status, context, decision, consequences), number it next, and add it to the table above.

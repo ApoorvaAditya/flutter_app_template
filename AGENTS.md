@@ -616,7 +616,6 @@ views cannot embed in a browser).
 | Literal text a person reads or hears | text scan (`hardcoded_text_test.dart`) |
 | Screen without accessibility checks | `expectAccessible` coverage scan (`accessibility_coverage_test.dart`) |
 | Function that does too much, dead code | dart_code_linter (`tool/check_code_metrics.dart`) |
-
 | Untested code | 100% coverage gates |
 
 ### 14c. Time, ids and randomness are interfaces
