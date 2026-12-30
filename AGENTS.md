@@ -603,6 +603,7 @@ views cannot embed in a browser).
 | Concrete class injected | `as: Interface` registration scan (footgun test) |
 | Loose dependency (`any`) | pubspec scan (footgun test) |
 | Unjustified `ignore` / `coverage:ignore` | repository hygiene scan |
+| Function that does too much, dead code | dart_code_linter (`tool/check_code_metrics.dart`) |
 | Untested code | 100% coverage gates |
 
 ### 14c. Time, ids and randomness are interfaces
@@ -701,6 +702,7 @@ fvm dart format lib test integration_test packages tool
 fvm dart fix --apply
 fvm dart analyze --fatal-infos
 fvm dart run bloc_tools:bloc lint .
+fvm dart run tool/check_code_metrics.dart   # size limits, unused code (ADR 0023)
 fvm flutter test
 (cd packages/app_core && fvm dart test)
 ```
