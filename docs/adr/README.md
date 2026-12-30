@@ -21,6 +21,7 @@ Short records of the decisions this template is built on: what the situation was
 | 15 | [Desktop updates from a static HTTPS feed](0015-desktop-updates-from-a-static-https-feed.md) |
 | 16 | [Menus, alerts and wheels are Flutter's own](0016-menus-alerts-and-wheels-are-flutters-own.md) |
 | 17 | [Pages on sheets are an opt-in package](0017-pages-on-sheets-are-an-opt-in-package.md) |
+| 18 | [Every design value is a theme token](0018-every-design-value-is-a-theme-token.md) |
 
 ## Adding one
 
