@@ -126,6 +126,45 @@ jobs:
               --dart-define-from-file=config/development.json
           '
 
+  # Download size of the web build and startup time of a profile build stay
+  # within tool/budgets.json. ADR 0025.
+  budgets:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - id: fvm
+        run: echo "version=$(jq -r .flutter .fvmrc)" >> "$GITHUB_OUTPUT"
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ steps.fvm.outputs.version }}
+          channel: stable
+          cache: true
+      - name: Linux desktop dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config \
+            libgtk-3-dev liblzma-dev libstdc++-12-dev libsecret-1-dev xvfb \
+            libcurl4-openssl-dev gnome-keyring dbus-x11
+      - run: flutter pub get
+      - name: Size budget (web)
+        run: |
+          flutter build web --release --dart-define-from-file=config/production.json
+          dart run tool/check_budgets.dart size
+      # The median of three runs: one run on a shared machine is noisy.
+      - name: Startup budget (Linux, profile)
+        run: |
+          dbus-run-session -- bash -c '
+            echo -n ci | gnome-keyring-daemon --unlock --components=secrets
+            for run in 1 2 3; do
+              xvfb-run -a flutter run --profile --trace-startup -d linux \
+                --dart-define-from-file=config/production.json
+              cp build/start_up_info.json "start_up_$run.json"
+            done
+          '
+          dart run tool/check_budgets.dart startup start_up_*.json
+
   # Release builds for every platform, only on main to save CI minutes.
   build:
     needs: verify

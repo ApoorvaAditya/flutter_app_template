@@ -24,6 +24,7 @@ Short records of the decisions this template is built on: what the situation was
 | 18 | [Every design value is a theme token](0018-every-design-value-is-a-theme-token.md) |
 | 19 | [Collections in value types are immutable types](0019-collections-in-value-types-are-immutable-types.md) |
 | 21 | [Text for people is never a literal](0021-text-for-people-is-never-a-literal.md) |
+| 25 | [Size and startup budgets](0025-size-and-startup-budgets.md) |
 
 ## Adding one
 

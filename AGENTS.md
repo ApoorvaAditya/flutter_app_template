@@ -608,6 +608,7 @@ views cannot embed in a browser).
 | Loose dependency (`any`) | pubspec scan (footgun test) |
 | Unjustified `ignore` / `coverage:ignore` | repository hygiene scan |
 | Literal text a person reads or hears | text scan (`hardcoded_text_test.dart`) |
+| App grows bigger or slower to start | size and startup budgets (`tool/check_budgets.dart`) |
 | Untested code | 100% coverage gates |
 
 ### 14c. Time, ids and randomness are interfaces
@@ -676,6 +677,10 @@ views cannot embed in a browser).
 
 ### 14h. Repository workflow
 
+- CI keeps the web download (gzipped `main.dart.js`, assets) and the Linux
+  profile build's time to first frame within `tool/budgets.json`
+  (`tool/check_budgets.dart`, ADR 0025). Raise a budget only on purpose,
+  with the reason in the same pull request.
 - Decisions and the diagrams are in `docs/adr/` and `docs/architecture.md`.
   Record a new decision as a new ADR; supersede, do not rewrite.
 - `fvm dart run tool/install_hooks.dart` (once per clone) makes git run
