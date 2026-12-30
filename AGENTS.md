@@ -615,6 +615,7 @@ views cannot embed in a browser).
 | Import across layers | layer scan (`layers_test.dart`) |
 | Literal text a person reads or hears | text scan (`hardcoded_text_test.dart`) |
 | Screen without accessibility checks | `expectAccessible` coverage scan (`accessibility_coverage_test.dart`) |
+| Function that does too much, dead code | dart_code_linter (`tool/check_code_metrics.dart`) |
 | Untested code | 100% coverage gates |
 
 ### 14c. Time, ids and randomness are interfaces
@@ -713,6 +714,7 @@ fvm dart format lib test integration_test packages tool
 fvm dart fix --apply
 fvm dart analyze --fatal-infos
 fvm dart run bloc_tools:bloc lint .
+fvm dart run tool/check_code_metrics.dart   # size limits, unused code (ADR 0023)
 fvm flutter test
 (cd packages/app_core && fvm dart test)
 ```
