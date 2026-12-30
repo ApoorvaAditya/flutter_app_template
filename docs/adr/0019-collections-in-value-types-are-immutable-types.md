@@ -12,4 +12,4 @@ Value objects, entities, states and every other freezed or `@immutable` type kee
 
 ## Consequences
 
-A value object cannot be changed through a list someone else holds, and changing one is a compile error instead of a crash. Code that hands a collection to an API that wants a `List` calls `.unlock` (a mutable copy). Packages with such types depend on fast_immutable_collections.
+A value object cannot be changed through a list someone else holds, and changing one is a compile error instead of a crash. Code that hands a collection to an API that wants a `List` calls `.unlock` (a mutable copy). Packages with such types depend on fast_immutable_collections. A list pattern (`changes: []`, `[final only]`) only matches a `List`, so on an `IList` it silently never matches, and the analyzer does not warn: such checks are written as `when changes.isEmpty`, or match on `.unlockView`. Porting this rule into Visado turned up three of them, one of which had hidden a line on a page.
