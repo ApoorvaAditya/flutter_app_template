@@ -25,6 +25,7 @@ Short records of the decisions this template is built on: what the situation was
 | 19 | [Collections in value types are immutable types](0019-collections-in-value-types-are-immutable-types.md) |
 | 20 | [Dependencies point inward, and a test says so](0020-dependencies-point-inward-and-a-test-says-so.md) |
 | 21 | [Text for people is never a literal](0021-text-for-people-is-never-a-literal.md) |
+| 22 | [Every screen is checked for accessibility](0022-every-screen-is-checked-for-accessibility.md) |
 
 ## Adding one
 

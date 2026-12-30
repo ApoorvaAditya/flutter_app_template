@@ -14,6 +14,7 @@ import 'package:template/features/posts/presentation/pages/posts_page.dart';
 import 'package:template/features/posts/presentation/pages/posts_view.dart';
 import 'package:template/theme/app_theme.dart';
 
+import '../../../helpers/accessibility.dart';
 import '../../../helpers/pump_app.dart';
 import '../helpers.dart';
 
@@ -172,7 +173,6 @@ void main() {
       ('dark', AppTheme.dark()),
     ]) {
       testWidgets('meets accessibility guidelines ($name)', (tester) async {
-        final semantics = tester.ensureSemantics();
         await pump(
           tester,
           PostsState.offline(
@@ -182,10 +182,7 @@ void main() {
           ),
           theme: theme,
         );
-        await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
-        await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
-        await expectLater(tester, meetsGuideline(textContrastGuideline));
-        semantics.dispose();
+        await expectAccessible(tester);
       });
     }
   });
