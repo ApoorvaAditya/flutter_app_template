@@ -1,6 +1,7 @@
 import 'package:cupertino_native_better/cupertino_native_better.dart'
     show CNButton, CNButtonStyle, CNSegmentedControl, PlatformVersion;
-import 'package:flutter/foundation.dart' show debugDefaultTargetPlatformOverride;
+import 'package:flutter/foundation.dart'
+    show debugDefaultTargetPlatformOverride;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:template/design_system/adaptive_buttons.dart';
