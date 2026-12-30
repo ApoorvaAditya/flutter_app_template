@@ -105,6 +105,8 @@ Reference features: `counter` (local data, value-object rules) and `settings`
 | Presentation | `features/<f>/presentation/` | application, domain, Flutter | Blocs, pages, widgets, routes, failure→text mapping. |
 
 Dependencies point inward: presentation → application → domain ← data.
+`test/architecture/layers_test.dart` fails on an import a layer may not
+have, in `lib/features/` and in the feature brick (ADR 0020).
 
 ## Principle: make invalid states unrepresentable
 
@@ -556,7 +558,10 @@ views cannot embed in a browser).
 - Text shown in another language than the UI (e.g. language names) gets
   `Text(locale: ...)` so screen readers pronounce it correctly.
 - Every screen's widget tests run the tap-target, labeled-tap-target and
-  text-contrast guidelines in light and dark themes.
+  text-contrast guidelines in light and dark themes, with
+  `await expectAccessible(tester)` (`test/helpers/accessibility.dart`).
+  `test/architecture/accessibility_coverage_test.dart` fails for a screen
+  whose tests do not (ADR 0022).
 
 ### 14. Internationalization
 
@@ -607,7 +612,12 @@ views cannot embed in a browser).
 | Concrete class injected | `as: Interface` registration scan (footgun test) |
 | Loose dependency (`any`) | pubspec scan (footgun test) |
 | Unjustified `ignore` / `coverage:ignore` | repository hygiene scan |
+| Import across layers | layer scan (`layers_test.dart`) |
 | Literal text a person reads or hears | text scan (`hardcoded_text_test.dart`) |
+| Screen without accessibility checks | `expectAccessible` coverage scan (`accessibility_coverage_test.dart`) |
+| Function that does too much, dead code | dart_code_linter (`tool/check_code_metrics.dart`) |
+| App grows bigger or slower to start | size and startup budgets (`tool/check_budgets.dart`) |
+| Tests that run code but would not catch a bug | weekly mutation testing (`mutation.yml`) |
 | Version set by hand, no changelog | Conventional PR titles + release-please (`release-please.yml`) |
 | Untested code | 100% coverage gates |
 
@@ -675,8 +685,20 @@ views cannot embed in a browser).
   `fvm dart run tool/pseudo_localizations.dart` after changing the ARB files; a
   test fails when it is stale.
 
+- **Mutation testing** (`.github/workflows/mutation.yml`, weekly and by
+  hand) changes `app_core` and the app's domain and use cases one small edit
+  at a time and fails when more than 20% of the edits pass the tests
+  (ADR 0024). Run it locally with `fvm dart run mutation_test
+  mutation_test.xml` from the root or from `packages/app_core`; never edit or
+  switch branches in that checkout while it runs, since it rewrites the files
+  it mutates.
+
 ### 14h. Repository workflow
 
+- CI keeps the web download (gzipped `main.dart.js`, assets) and the Linux
+  profile build's time to first frame within `tool/budgets.json`
+  (`tool/check_budgets.dart`, ADR 0025). Raise a budget only on purpose,
+  with the reason in the same pull request.
 - Versions are Semantic Versioning with a build number (`1.2.3+45`) and are
   never edited by hand: pull requests are squash-merged with a Conventional
   Commit title (`feat:`, `fix:`, `feat!:`, `docs:`, ...; checked by
@@ -717,6 +739,7 @@ fvm dart format lib test integration_test packages tool
 fvm dart fix --apply
 fvm dart analyze --fatal-infos
 fvm dart run bloc_tools:bloc lint .
+fvm dart run tool/check_code_metrics.dart   # size limits, unused code (ADR 0023)
 fvm flutter test
 (cd packages/app_core && fvm dart test)
 ```
