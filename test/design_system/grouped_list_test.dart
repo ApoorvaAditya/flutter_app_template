@@ -4,6 +4,7 @@ import 'package:template/design_system/app_icon.dart';
 import 'package:template/design_system/grouped_list.dart';
 import 'package:template/theme/app_theme.dart';
 
+import '../helpers/accessibility.dart';
 import '../helpers/pump_app.dart';
 
 void main() {
@@ -119,12 +120,8 @@ void main() {
     ('high-contrast dark', AppTheme.highContrastDark()),
   ]) {
     testWidgets('is accessible in the $name theme', (tester) async {
-      final semantics = tester.ensureSemantics();
       await pumpRows(tester, theme: theme, error: 'Pick a time.', onTap: () {});
-      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
-      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
-      await expectLater(tester, meetsGuideline(textContrastGuideline));
-      semantics.dispose();
+      await expectAccessible(tester);
     });
   }
 }
