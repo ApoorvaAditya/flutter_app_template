@@ -105,6 +105,8 @@ Reference features: `counter` (local data, value-object rules) and `settings`
 | Presentation | `features/<f>/presentation/` | application, domain, Flutter | Blocs, pages, widgets, routes, failure→text mapping. |
 
 Dependencies point inward: presentation → application → domain ← data.
+`test/architecture/layers_test.dart` fails on an import a layer may not
+have, in `lib/features/` and in the feature brick (ADR 0020).
 
 ## Principle: make invalid states unrepresentable
 
@@ -556,12 +558,19 @@ views cannot embed in a browser).
 - Text shown in another language than the UI (e.g. language names) gets
   `Text(locale: ...)` so screen readers pronounce it correctly.
 - Every screen's widget tests run the tap-target, labeled-tap-target and
-  text-contrast guidelines in light and dark themes.
+  text-contrast guidelines in light and dark themes, with
+  `await expectAccessible(tester)` (`test/helpers/accessibility.dart`).
+  `test/architecture/accessibility_coverage_test.dart` fails for a screen
+  whose tests do not (ADR 0022).
 
 ### 14. Internationalization
 
 - Every visible or semantic string is an ARB key in `lib/l10n/arb/app_en.arb`
   with an `@key` description, and exists in every other ARB file.
+  `test/architecture/hardcoded_text_test.dart` fails on a literal with words
+  passed to `Text`, `TextSpan` or a shown or spoken parameter (`tooltip:`,
+  `label:`, `semanticsLabel:`, `hintText:`, ...) in the app or a package
+  (ADR 0021).
 - Numbers/dates use placeholders with a `format`, never `toString()`.
 - Read strings with `context.l10n.key`. App roots use
   `appLocalizationsDelegates`, the one place to add the delegates of packages.
@@ -603,6 +612,9 @@ views cannot embed in a browser).
 | Concrete class injected | `as: Interface` registration scan (footgun test) |
 | Loose dependency (`any`) | pubspec scan (footgun test) |
 | Unjustified `ignore` / `coverage:ignore` | repository hygiene scan |
+| Import across layers | layer scan (`layers_test.dart`) |
+| Literal text a person reads or hears | text scan (`hardcoded_text_test.dart`) |
+| Screen without accessibility checks | `expectAccessible` coverage scan (`accessibility_coverage_test.dart`) |
 | Function that does too much, dead code | dart_code_linter (`tool/check_code_metrics.dart`) |
 | Untested code | 100% coverage gates |
 

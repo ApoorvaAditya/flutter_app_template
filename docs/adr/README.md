@@ -23,6 +23,9 @@ Short records of the decisions this template is built on: what the situation was
 | 17 | [Pages on sheets are an opt-in package](0017-pages-on-sheets-are-an-opt-in-package.md) |
 | 18 | [Every design value is a theme token](0018-every-design-value-is-a-theme-token.md) |
 | 19 | [Collections in value types are immutable types](0019-collections-in-value-types-are-immutable-types.md) |
+| 20 | [Dependencies point inward, and a test says so](0020-dependencies-point-inward-and-a-test-says-so.md) |
+| 21 | [Text for people is never a literal](0021-text-for-people-is-never-a-literal.md) |
+| 22 | [Every screen is checked for accessibility](0022-every-screen-is-checked-for-accessibility.md) |
 | 23 | [Function size limits and no unused code](0023-function-size-limits-and-no-unused-code.md) |
 
 ## Adding one
