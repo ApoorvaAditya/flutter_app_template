@@ -1,0 +1,52 @@
+name: Mutation testing
+
+# Proves the tests would fail if the code broke: mutation_test makes small
+# changes to the code (a flipped comparison, a negated condition, swapped
+# arguments) one at a time and checks that a test fails for each. Too slow
+# for every pull request, so it runs weekly and by hand. It fails when more
+# than 20% of the changes go unnoticed (the threshold in each
+# mutation_test.xml); the HTML report shows which ones. ADR 0024.
+on:
+  schedule:
+    - cron: '0 6 * * 1' # Mondays, 06:00 UTC
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  mutation:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The shared kernel: pure Dart, so each mutant takes a second.
+          - name: app_core
+            directory: packages/app_core
+          # The app's domain and use cases, against the feature tests.
+          - name: app
+            directory: .
+    name: mutation (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - id: fvm
+        run: echo "version=$(jq -r .flutter .fvmrc)" >> "$GITHUB_OUTPUT"
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ steps.fvm.outputs.version }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Mutation test
+        working-directory: ${{ matrix.directory }}
+        run: dart run mutation_test mutation_test.xml -o mutation-report -f html
+      - name: Upload the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mutation-report-${{ matrix.name }}
+          path: ${{ matrix.directory }}/mutation-report
+          if-no-files-found: ignore

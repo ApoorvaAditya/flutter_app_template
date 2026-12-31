@@ -21,6 +21,16 @@ Short records of the decisions this template is built on: what the situation was
 | 15 | [Desktop updates from a static HTTPS feed](0015-desktop-updates-from-a-static-https-feed.md) |
 | 16 | [Menus, alerts and wheels are Flutter's own](0016-menus-alerts-and-wheels-are-flutters-own.md) |
 | 17 | [Pages on sheets are an opt-in package](0017-pages-on-sheets-are-an-opt-in-package.md) |
+| 18 | [Every design value is a theme token](0018-every-design-value-is-a-theme-token.md) |
+| 19 | [Collections in value types are immutable types](0019-collections-in-value-types-are-immutable-types.md) |
+| 20 | [Dependencies point inward, and a test says so](0020-dependencies-point-inward-and-a-test-says-so.md) |
+| 21 | [Text for people is never a literal](0021-text-for-people-is-never-a-literal.md) |
+| 22 | [Every screen is checked for accessibility](0022-every-screen-is-checked-for-accessibility.md) |
+| 23 | [Function size limits and no unused code](0023-function-size-limits-and-no-unused-code.md) |
+| 24 | [Mutation testing proves the tests would fail](0024-mutation-testing-proves-the-tests-would-fail.md) |
+| 25 | [Size and startup budgets](0025-size-and-startup-budgets.md) |
+| 26 | [Semantic versions from Conventional Commits](0026-semantic-versions-from-conventional-commits.md) |
+| 27 | [Test builds for every pull request, main and release](0027-test-builds-for-every-pull-request-main-and-release.md) |
 
 ## Adding one
 

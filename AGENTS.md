@@ -18,7 +18,8 @@ The repo is a **pub workspace**: the app at the root plus packages in
 ```
 ├── lib/                       # the app (see below)
 ├── packages/
-│   └── app_core/              # shared kernel: pure Dart interfaces & types
+│   ├── app_core/              # shared kernel: pure Dart interfaces & types
+│   └── app_theme/             # design tokens (ThemeExtensions) for app and packages
 ├── config/<env>.json          # build-time config per environment
 ├── flavorizr.yaml             # native flavors (Android, iOS, macOS)
 ├── integration_test/          # device entry point of the end-to-end flow
@@ -83,7 +84,7 @@ lib/
 │   └── storage/               # Hive KeyValueStorage, flutter_secure_storage
 ├── l10n/                      # arb/ (source), gen/ (generated), helpers
 ├── design_system/             # Adaptive* widgets: Liquid Glass on Apple, Material elsewhere
-├── theme/                     # AppTheme, AppSpacing, BuildContext extensions
+├── theme/                     # AppTheme, BuildContext extensions (tokens: app_theme)
 └── features/<feature>/
     ├── domain/{entities,value_objects,failures,repositories}/
     ├── application/           # one file per use case
@@ -98,12 +99,14 @@ Reference features: `counter` (local data, value-object rules) and `settings`
 
 | Layer | Folder | May import | Notes |
 |-------|--------|------------|-------|
-| Domain | `features/<f>/domain/` | pure Dart, `app_core`, `fpdart`, `freezed_annotation`, `meta` | Entities, value objects, failures, repository interfaces. No Flutter. |
+| Domain | `features/<f>/domain/` | pure Dart, `app_core`, `fpdart`, `fast_immutable_collections`, `freezed_annotation`, `meta` | Entities, value objects, failures, repository interfaces. No Flutter. |
 | Application | `features/<f>/application/` | domain, `app_core`, `injectable` | Use cases. No Flutter, no storage/network packages. |
 | Data | `features/<f>/data/` | anything except presentation | Data sources, DTOs, repository implementations. **The adapter boundary:** third-party calls (that may throw) are wrapped here and returned as failures. |
 | Presentation | `features/<f>/presentation/` | application, domain, Flutter | Blocs, pages, widgets, routes, failure→text mapping. |
 
 Dependencies point inward: presentation → application → domain ← data.
+`test/architecture/layers_test.dart` fails on an import a layer may not
+have, in `lib/features/` and in the feature brick (ADR 0020).
 
 ## Principle: make invalid states unrepresentable
 
@@ -185,6 +188,24 @@ freezed leaves a hand-written `toString` alone. Do not recreate `==`,
 
 - **Never** add `.unsafe`, public unvalidated constructors, or `!` escapes.
 - Entities hold value objects, never raw primitives.
+- **Collections in value types are immutable types**, never `List`, `Set`
+  or `Map`: a Dart list compares by identity and can be changed in place, so
+  a value object holding one changes when whoever built it changes their
+  list, and its unmodifiable view throws on `add`. Keep an `IList`, `ISet`
+  or `IMap` (fast_immutable_collections) or a `NonEmptyList`, built with
+  `.lock` from what `create` was given (`create` may take a plain `List`).
+  They copy, have no method that changes them (`add` returns a new one) and
+  compare by their elements. `test/architecture/immutable_collections_test.dart`
+  fails on a `List`/`Set`/`Map`/`Iterable` field of a freezed class (JSON
+  DTOs with `fromJson` excepted: their shape is the wire format), on a
+  `final` one in an `@immutable` or `_internal` class, and on freezed's
+  `makeCollectionsUnmodifiable` turned off. There is no annotation that does
+  this: `@immutable` (meta) only checks that fields are `final`, not what is
+  inside them, and freezed's `makeCollectionsUnmodifiable` (on by default)
+  wraps the caller's list in a view, so it still changes with it.
+  A list pattern (`changes: []`, `[final only]`, `case [_, ...]`) only
+  matches a `List`, so on an `IList` it never matches, without a warning:
+  write `when changes.isEmpty` or match on `changes.unlockView`.
 - Adding a `ValueFailure` variant is intentional churn: every exhaustive
   `switch` over it must handle the new case.
 - Tests get valid instances via `X.create(v).getOrElse((f) => fail('$f'))`
@@ -433,7 +454,31 @@ fvm dart run build_runner watch --workspace
 
 - Colours: `context.colorScheme.*` only; the palette comes from
   `AppTheme.seedColor`.
-- Text: `context.textTheme.*` only. Spacing: `context.spacing.{xs..xl}`.
+- Text: `context.textTheme.*` only.
+- **Every other number a widget draws with is a design token** from
+  `packages/app_theme` (ADR 0018), read from the theme:
+  - `context.spacing` gaps and padding: `xxs` 2, `xs` 4, `sm` 8, `smPlus` 12,
+    `md` 16, `lg` 24, `xl` 32
+  - `context.radii` corners: `xs`, `sm`, `card`, `sheet`
+  - `context.sizes` icons and controls: `iconSm`..`iconXl`, `control`, `row`,
+    `avatar`, `textLine`, `titleLine`, `wheel`, `sheetGrip`, `sheetPeek`, ...
+  - `context.strokes` lines: `hairline`, `divider`
+  - `context.opacities`: `scrim`, `hover`, `placeholder`, `placeholderShine`
+  - `context.motion` durations: `sheet`, `shimmer`
+  - `context.layout` widths: `readableWidth`, `minPaneWidth`,
+    `sheetAsideWidth`
+
+  `test/architecture/design_tokens_test.dart` fails on a number (other than
+  0) in `EdgeInsets*`, `BorderRadius*`, `Radius.*`, `SizedBox`, `Size`,
+  `BoxConstraints`, `Offset`, `Duration`, `TextStyle`, `BoxShadow`,
+  `Divider`, on a design parameter (`size:`, `spacing:`, `height:`,
+  `alpha:`, `milliseconds:`, ...) and on a `double` constant or a size-named
+  default, in every file that imports a Flutter UI library (app and
+  packages). A number next to an operator is fine (`spacing.md * 2`,
+  `1 - t`). When no token fits, add one to `app_theme` with a name that says
+  what it is for. A number that is not a look (a share of the screen, how far
+  a drag goes, a size an SDK requires) says so on its line or the one above:
+  `// not-a-token: a share of the screen's height, not a size`.
 - Light, dark and both high-contrast themes; the user's choice comes from the
   settings feature (`ThemePreference` → `ThemeMode`).
 - Let Flutter adapt per platform; buttons and segmented controls come from
@@ -513,12 +558,19 @@ views cannot embed in a browser).
 - Text shown in another language than the UI (e.g. language names) gets
   `Text(locale: ...)` so screen readers pronounce it correctly.
 - Every screen's widget tests run the tap-target, labeled-tap-target and
-  text-contrast guidelines in light and dark themes.
+  text-contrast guidelines in light and dark themes, with
+  `await expectAccessible(tester)` (`test/helpers/accessibility.dart`).
+  `test/architecture/accessibility_coverage_test.dart` fails for a screen
+  whose tests do not (ADR 0022).
 
 ### 14. Internationalization
 
 - Every visible or semantic string is an ARB key in `lib/l10n/arb/app_en.arb`
   with an `@key` description, and exists in every other ARB file.
+  `test/architecture/hardcoded_text_test.dart` fails on a literal with words
+  passed to `Text`, `TextSpan` or a shown or spoken parameter (`tooltip:`,
+  `label:`, `semanticsLabel:`, `hintText:`, ...) in the app or a package
+  (ADR 0021).
 - Numbers/dates use placeholders with a `format`, never `toString()`.
 - Read strings with `context.l10n.key`. App roots use
   `appLocalizationsDelegates`, the one place to add the delegates of packages.
@@ -554,10 +606,19 @@ views cannot embed in a browser).
 | `void` hiding a result | `Either<F, Unit>` rule (footgun test) |
 | New variant silently ignored | `no_default_cases`, exhaustive `switch` |
 | Hard-coded colour, text, route | theme/l10n/typed-route scans (footgun test) |
+| Value object changed through a shared list | `IList`/`ISet`/`IMap` scan (`immutable_collections_test.dart`) |
+| Hard-coded gap, size, radius, duration | design-token scan (`design_tokens_test.dart`) |
 | Wall-clock in logic | injected `now` (footgun test) |
 | Concrete class injected | `as: Interface` registration scan (footgun test) |
 | Loose dependency (`any`) | pubspec scan (footgun test) |
 | Unjustified `ignore` / `coverage:ignore` | repository hygiene scan |
+| Import across layers | layer scan (`layers_test.dart`) |
+| Literal text a person reads or hears | text scan (`hardcoded_text_test.dart`) |
+| Screen without accessibility checks | `expectAccessible` coverage scan (`accessibility_coverage_test.dart`) |
+| Function that does too much, dead code | dart_code_linter (`tool/check_code_metrics.dart`) |
+| App grows bigger or slower to start | size and startup budgets (`tool/check_budgets.dart`) |
+| Tests that run code but would not catch a bug | weekly mutation testing (`mutation.yml`) |
+| Version set by hand, no changelog | Conventional PR titles + release-please (`release-please.yml`) |
 | Untested code | 100% coverage gates |
 
 ### 14c. Time, ids and randomness are interfaces
@@ -623,9 +684,30 @@ views cannot embed in a browser).
   `test/helpers/pseudo_localizations.dart` is generated by
   `fvm dart run tool/pseudo_localizations.dart` after changing the ARB files; a
   test fails when it is stale.
+- **Mutation testing** (`.github/workflows/mutation.yml`, weekly and by
+  hand) changes `app_core` and the app's domain and use cases one small edit
+  at a time and fails when more than 20% of the edits pass the tests
+  (ADR 0024). Run it locally with `fvm dart run mutation_test
+  mutation_test.xml` from the root or from `packages/app_core`; never edit or
+  switch branches in that checkout while it runs, since it rewrites the files
+  it mutates.
 
 ### 14h. Repository workflow
 
+- CI keeps the web download (gzipped `main.dart.js`, assets) and the Linux
+  profile build's time to first frame within `tool/budgets.json`
+  (`tool/check_budgets.dart`, ADR 0025). Raise a budget only on purpose,
+  with the reason in the same pull request.
+- Versions are Semantic Versioning with a build number (`1.2.3+45`) and are
+  never edited by hand: pull requests are squash-merged with a Conventional
+  Commit title (`feat:`, `fix:`, `feat!:`, `docs:`, ...; checked by
+  `pr-title.yml`), and release-please opens the release pull request that
+  bumps `pubspec.yaml` and writes `CHANGELOG.md` (ADR 0026,
+  `docs/releasing.md`).
+- Every pull request gets installable test builds (Android debug and
+  profile APKs, web) as run artifacts; `main` publishes them, with Linux and
+  an iOS simulator app, as the prerelease `main-latest`, and each release
+  gets them attached (`test-builds.yml`, ADR 0027, `docs/releasing.md`).
 - Decisions and the diagrams are in `docs/adr/` and `docs/architecture.md`.
   Record a new decision as a new ADR; supersede, do not rewrite.
 - `fvm dart run tool/install_hooks.dart` (once per clone) makes git run
@@ -656,6 +738,7 @@ fvm dart format lib test integration_test packages tool
 fvm dart fix --apply
 fvm dart analyze --fatal-infos
 fvm dart run bloc_tools:bloc lint .
+fvm dart run tool/check_code_metrics.dart   # size limits, unused code (ADR 0023)
 fvm flutter test
 (cd packages/app_core && fvm dart test)
 ```

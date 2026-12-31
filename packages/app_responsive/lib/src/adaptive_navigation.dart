@@ -1,5 +1,7 @@
 import 'package:app_core/app_core.dart';
 import 'package:app_responsive/src/window_class.dart';
+import 'package:app_theme/app_theme.dart';
+import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:material_ui/material_ui.dart';
@@ -45,7 +47,7 @@ abstract class NavDestination with _$NavDestination {
 abstract class NavDestinations with _$NavDestinations {
   const new _();
 
-  const factory _internal(List<NavDestination> items) = _NavDestinations;
+  const factory _internal(IList<NavDestination> items) = _NavDestinations;
 
   /// Fewest destinations.
   static const int min = 2;
@@ -70,7 +72,7 @@ abstract class NavDestinations with _$NavDestinations {
     if (items.map((d) => d.label).toSet().length != items.length) {
       return left(ValueFailure.invalidFormat(failedValue: items.length));
     }
-    return right(NavDestinations._internal(List.unmodifiable(items)));
+    return right(NavDestinations._internal(items.lock));
   }
 
   /// How many destinations there are.
@@ -127,34 +129,35 @@ class AdaptiveNavigation extends StatelessWidget {
             ),
           ],
         ),
-        WindowWidthClass.medium => _railed(index, extended: false),
+        WindowWidthClass.medium => _railed(context, index, extended: false),
         WindowWidthClass.expanded ||
         WindowWidthClass.large ||
-        WindowWidthClass.extraLarge => _railed(index, extended: true),
+        WindowWidthClass.extraLarge => _railed(context, index, extended: true),
       },
     );
   }
 
-  Widget _railed(int index, {required bool extended}) => Row(
-    children: [
-      NavigationRail(
-        selectedIndex: index,
-        onDestinationSelected: onSelected,
-        extended: extended,
-        labelType: extended
-            ? NavigationRailLabelType.none
-            : NavigationRailLabelType.all,
-        destinations: [
-          for (final d in destinations.items)
-            NavigationRailDestination(
-              icon: Icon(d.icon),
-              selectedIcon: Icon(d.selectedIcon),
-              label: Text(d.label),
-            ),
+  Widget _railed(BuildContext context, int index, {required bool extended}) =>
+      Row(
+        children: [
+          NavigationRail(
+            selectedIndex: index,
+            onDestinationSelected: onSelected,
+            extended: extended,
+            labelType: extended
+                ? NavigationRailLabelType.none
+                : NavigationRailLabelType.all,
+            destinations: [
+              for (final d in destinations.items)
+                NavigationRailDestination(
+                  icon: Icon(d.icon),
+                  selectedIcon: Icon(d.selectedIcon),
+                  label: Text(d.label),
+                ),
+            ],
+          ),
+          VerticalDivider(width: context.strokes.divider),
+          Expanded(child: body),
         ],
-      ),
-      const VerticalDivider(width: 1),
-      Expanded(child: body),
-    ],
-  );
+      );
 }
