@@ -704,6 +704,11 @@ views cannot embed in a browser).
   `pr-title.yml`), and release-please opens the release pull request that
   bumps `pubspec.yaml` and writes `CHANGELOG.md` (ADR 0026,
   `docs/releasing.md`).
+- Merge pull requests only with **Squash and merge**, keeping the pull
+  request title as the commit title. Rebase your own branch onto `main` first
+  if it is behind (merge `main` into someone else's branch instead), wait for
+  the checks, and delete the branch after merging (`docs/releasing.md`,
+  *Merging pull requests*).
 - Every pull request gets installable test builds (Android debug and
   profile APKs, web) as run artifacts; `main` publishes them, with Linux and
   an iOS simulator app, as the prerelease `main-latest`, and each release
