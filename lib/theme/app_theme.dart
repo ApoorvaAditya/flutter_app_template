@@ -1,5 +1,5 @@
+import 'package:app_theme/app_theme.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:template/theme/app_spacing.dart';
 
 /// Single source of truth for the app's look on every platform.
 ///
@@ -9,6 +9,9 @@ import 'package:template/theme/app_spacing.dart';
 ///   Android, desktop and web each get native-feeling behaviour.
 /// - `VisualDensity.adaptivePlatformDensity` makes desktop and web denser.
 /// - High-contrast variants are provided for the OS accessibility setting.
+/// - Every gap, radius, size, stroke, opacity and duration is a design token
+///   from `app_theme` (`appDesignTokens`): change a value there, or register
+///   a copy here, to re-skin every screen and package at once.
 abstract final class AppTheme {
   /// Brand seed colour. Change this to re-skin the whole app.
   static const Color seedColor = Color(0xFF3F51B5);
@@ -36,7 +39,7 @@ abstract final class AppTheme {
     return ThemeData(
       colorScheme: colorScheme,
       visualDensity: VisualDensity.adaptivePlatformDensity,
-      extensions: const [AppSpacing.regular],
+      extensions: appDesignTokens,
     );
   }
 }

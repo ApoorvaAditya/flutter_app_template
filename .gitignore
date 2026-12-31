@@ -46,3 +46,5 @@ app.*.map.json
 # Golden test failure artifacts. Only the pictures: `domain/failures/` holds
 # source code.
 **/failures/*.png
+start_up_*.json
+mutation-report/

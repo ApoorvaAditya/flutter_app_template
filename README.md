@@ -112,7 +112,9 @@ into. Each has its own README with native setup.
 | [`app_onboarding`](packages/app_onboarding) | First-run and onboarding progress: a validated flow, persisted per device |
 | [`app_desktop_update`](packages/app_desktop_update) | Update checks for desktop apps outside the stores, from a static HTTPS feed |
 
-`packages/app_core` is the shared kernel (not optional). To opt in: add the
+`packages/app_core` is the shared kernel and `packages/app_theme` holds the
+design tokens (spacing, radii, sizes, strokes, opacities, motion, layout)
+that the app and every UI package read from the theme; neither is optional. To opt in: add the
 path dependency to `pubspec.yaml`, list the package's module in
 `lib/di/injection.dart`, and regenerate. Vendor backends for analytics and
 feature flags are deliberately not bundled: you choose them per app.
@@ -130,7 +132,7 @@ fvm flutter pub get
 
 It deletes the other packages, their workspace entries and README rows, and
 refuses (with the file that uses it) to remove a package the app or a kept
-package still uses. `app_core` is always kept. Then update the package list
+package still uses. `app_core` and `app_theme` are always kept. Then update the package list
 in `AGENTS.md`.
 
 ## Architecture and decisions

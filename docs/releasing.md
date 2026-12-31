@@ -3,10 +3,57 @@
 How a release is made, what it checks, and the one-time setup. The workflow is
 [`.github/workflows/release.yml`](../.github/workflows/release.yml).
 
-## Making a release
+## Versions
 
-1. Set `version: 1.2.3+45` in `pubspec.yaml` and merge it to `main`.
-2. Tag and push: `git tag v1.2.3 && git push origin v1.2.3`.
+The app follows [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
+plus a build number (`version: 1.2.3+45`) that the stores need to grow with
+every upload. Nobody edits it by hand (ADR 0026):
+
+- Pull requests are squash-merged, and their title must be a
+  [Conventional Commit](https://www.conventionalcommits.org) (checked by
+  `pr-title.yml`): `feat:` for a feature (minor), `fix:` for a bug fix
+  (patch), `feat!:` or a `BREAKING CHANGE:` footer for a breaking change
+  (major); `docs`, `refactor`, `perf`, `test`, `build`, `ci`, `style`,
+  `chore` and `revert` make no release on their own.
+- `release-please.yml` keeps a release pull request open on `main`. It sets
+  the next version in `pubspec.yaml` (and the build number one higher) and
+  writes `CHANGELOG.md`. Merging it tags `v1.2.3` and publishes a GitHub
+  release, with the test builds attached (see *Test builds* below).
+- `test/architecture/versioning_test.dart` keeps `pubspec.yaml` and
+  `.release-please-manifest.json` on the same version.
+
+Release-please needs *Allow GitHub Actions to create and approve pull
+requests* turned on in the repository's Settings > Actions > General.
+
+## Test builds
+
+`.github/workflows/test-builds.yml` makes builds people can install without a
+store or any signing secret (ADR 0027):
+
+| When | What | Where |
+|------|------|-------|
+| Every pull request | Android debug APK (development flavor), Android profile APK (staging), web (staging) | the run's artifacts, kept 14 days |
+| Every push to `main` | the same, a Linux profile bundle and an iOS simulator app (staging) | the prerelease **main-latest**, replaced each time |
+| Every release | the same | attached to the release |
+
+- **Debug APK** (development): for debugging; attach `flutter attach` or
+  DevTools to it.
+- **Profile APK** (staging): runs about as fast as a store build; for testers.
+- Both are signed with the debug key and each flavor has its own application
+  id, so they install next to each other and next to the store app, but a
+  store refuses them.
+- **iOS simulator app**: unzip it and drag it onto a running simulator, or
+  `xcrun simctl install booted "<name>.app"`. A build for a real iPhone needs
+  signing (TestFlight below).
+
+## Making a store release
+
+1. Merge the release pull request (above). It tags `v1.2.3`.
+2. Run the **Release** workflow by hand on that tag (Actions > Release > Run
+   workflow, *Use workflow from* the tag). A tag made by a workflow does not
+   start other workflows, and a store build is a deliberate step anyway.
+   Pushing a tag yourself (`git tag v1.2.3 && git push origin v1.2.3`) still
+   starts it too.
 3. The workflow runs, in order:
    - **checks**: the whole normal CI (secret scan of the full history,
      formatting, analysis, generated code up to date, tests, goldens, 100%
