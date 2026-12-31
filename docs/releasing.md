@@ -25,6 +25,26 @@ every upload. Nobody edits it by hand (ADR 0026):
 Release-please needs *Allow GitHub Actions to create and approve pull
 requests* turned on in the repository's Settings > Actions > General.
 
+## Merging pull requests
+
+Every pull request lands on `main` as one squashed commit, so the history is a
+straight line and each commit is a checked Conventional Commit that
+release-please can read:
+
+1. If the branch is behind `main`, rebase it onto `main` (your own branch) or
+   merge `main` into it (a branch someone else owns, such as Dependabot's),
+   and let the checks run again.
+2. Merge with **Squash and merge** once every check passes. The commit title
+   is the pull request title; keep it as it is.
+3. Delete the branch.
+
+In Settings > General > Pull Requests, set this up once for a new app:
+
+- allow only *Allow squash merging*, with the default commit message set to
+  *Pull request title* (or *Pull request title and description*);
+- turn off *Allow merge commits* and *Allow rebase merging*;
+- turn on *Automatically delete head branches*.
+
 ## Test builds
 
 `.github/workflows/test-builds.yml` makes builds people can install without a
