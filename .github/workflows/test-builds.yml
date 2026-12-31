@@ -28,7 +28,9 @@ permissions:
 
 concurrency:
   group: test-builds-${{ github.ref }}-${{ inputs.release_tag || 'none' }}
-  cancel-in-progress: true
+  # Only pull requests cancel an older run. On main a cancelled run can stop
+  # halfway through replacing the main-latest assets and break the next one.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   android-web:
