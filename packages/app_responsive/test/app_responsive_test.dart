@@ -1,6 +1,7 @@
 import 'dart:ui' show DisplayFeature, DisplayFeatureState, DisplayFeatureType;
 
 import 'package:app_responsive/app_responsive.dart';
+import 'package:app_theme/app_theme.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:material_ui/material_ui.dart';
@@ -218,7 +219,7 @@ void main() {
         const ConstrainedContent(child: SizedBox.expand(key: Key('content'))),
       );
       final rect = tester.getRect(find.byKey(const Key('content')));
-      expect(rect.width, ConstrainedContent.defaultMaxWidth);
+      expect(rect.width, AppLayout.regular.readableWidth);
       expect(rect.center.dx, 700);
     });
 
@@ -452,8 +453,11 @@ void main() {
       expect(dests().length, 3);
     });
 
-    test('the destinations are unmodifiable', () {
-      expect(() => dests().items.add(dest('X')), throwsUnsupportedError);
+    test('the destinations are immutable and compare by value', () {
+      final destinations = dests();
+      expect(destinations.items.add(dest('X')), hasLength(4));
+      expect(destinations.items, hasLength(3));
+      expect(destinations, dests());
     });
   });
 

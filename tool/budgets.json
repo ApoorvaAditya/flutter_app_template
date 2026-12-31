@@ -1,0 +1,10 @@
+{
+  "_comment": "Size and startup budgets checked by tool/check_budgets.dart in CI (ADR 0025). Raise one only on purpose, in the PR that needs it, and say why there.",
+  "web": {
+    "mainDartJsGzipBytes": 1300000,
+    "assetsBytes": 2000000
+  },
+  "startup": {
+    "linuxFirstFrameRasterizedMs": 1000
+  }
+}

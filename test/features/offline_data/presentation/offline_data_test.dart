@@ -10,6 +10,7 @@ import 'package:template/features/offline_data/presentation/bloc/offline_data_bl
 import 'package:template/features/offline_data/presentation/widgets/offline_data_section.dart';
 import 'package:template/theme/app_theme.dart';
 
+import '../../../helpers/accessibility.dart';
 import '../../../helpers/pump_app.dart';
 
 class _MockClear extends Mock implements ClearOfflineData;
@@ -130,12 +131,8 @@ void main() {
       ('dark', AppTheme.dark()),
     ]) {
       testWidgets('meets accessibility guidelines ($name)', (tester) async {
-        final semantics = tester.ensureSemantics();
         await pump(tester, const OfflineDataState.idle(), theme: theme);
-        await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
-        await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
-        await expectLater(tester, meetsGuideline(textContrastGuideline));
-        semantics.dispose();
+        await expectAccessible(tester);
       });
     }
   });
