@@ -29,6 +29,7 @@ Short records of the decisions this template is built on: what the situation was
 | 23 | [Function size limits and no unused code](0023-function-size-limits-and-no-unused-code.md) |
 | 24 | [Mutation testing proves the tests would fail](0024-mutation-testing-proves-the-tests-would-fail.md) |
 | 25 | [Size and startup budgets](0025-size-and-startup-budgets.md) |
+| 26 | [Semantic versions from Conventional Commits](0026-semantic-versions-from-conventional-commits.md) |
 
 ## Adding one
 

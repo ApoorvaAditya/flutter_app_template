@@ -1,0 +1,37 @@
+name: Release Please
+
+# Keeps a release pull request open on main. It bumps the version in
+# pubspec.yaml by Semantic Versioning (from the Conventional Commit titles
+# merged since the last release, see pr-title.yml), raises the build number
+# by one, and writes CHANGELOG.md. Merging it tags vX.Y.Z and publishes a
+# GitHub release, which the test builds are attached to (test-builds.yml).
+# The store builds (release.yml) stay a deliberate step: run that workflow
+# on the tag, with the signing secrets in place. ADR 0026.
+#
+# Needs "Allow GitHub Actions to create and approve pull requests" in the
+# repository's Settings > Actions > General.
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: release-please
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
+    steps:
+      - id: release
+        uses: googleapis/release-please-action@v4
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json

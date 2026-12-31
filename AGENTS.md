@@ -618,6 +618,7 @@ views cannot embed in a browser).
 | Function that does too much, dead code | dart_code_linter (`tool/check_code_metrics.dart`) |
 | App grows bigger or slower to start | size and startup budgets (`tool/check_budgets.dart`) |
 | Tests that run code but would not catch a bug | weekly mutation testing (`mutation.yml`) |
+| Version set by hand, no changelog | Conventional PR titles + release-please (`release-please.yml`) |
 | Untested code | 100% coverage gates |
 
 ### 14c. Time, ids and randomness are interfaces
@@ -697,6 +698,12 @@ views cannot embed in a browser).
   profile build's time to first frame within `tool/budgets.json`
   (`tool/check_budgets.dart`, ADR 0025). Raise a budget only on purpose,
   with the reason in the same pull request.
+- Versions are Semantic Versioning with a build number (`1.2.3+45`) and are
+  never edited by hand: pull requests are squash-merged with a Conventional
+  Commit title (`feat:`, `fix:`, `feat!:`, `docs:`, ...; checked by
+  `pr-title.yml`), and release-please opens the release pull request that
+  bumps `pubspec.yaml` and writes `CHANGELOG.md` (ADR 0026,
+  `docs/releasing.md`).
 - Decisions and the diagrams are in `docs/adr/` and `docs/architecture.md`.
   Record a new decision as a new ADR; supersede, do not rewrite.
 - `fvm dart run tool/install_hooks.dart` (once per clone) makes git run
