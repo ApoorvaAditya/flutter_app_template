@@ -692,6 +692,16 @@ views cannot embed in a browser).
   switch branches in that checkout while it runs, since it rewrites the files
   it mutates.
 
+- **Contracts** (`tool/check_contracts.sh`, the `contracts` CI job,
+  ADR 0028): small pure rules in `lib/features/*/domain` and `app_core` carry
+  `/// @requires` and `/// @ensures` lines, and pur checks them for every
+  input. Only plain `int`, `bool` and same-file enum functions qualify, and
+  bounds are written as numbers (pur reads no constants), so move a rule out
+  of a freezed class into such a function first, as `checkRange` and
+  `AppVersion`'s `_compareParts` do. A long clause may wrap only after `&&`,
+  continuing on the next `///` line. Advisory: findings are warnings, the job
+  never fails, and pur's build_runner builder is off in `build.yaml`.
+
 ### 14h. Repository workflow
 
 - CI keeps the web download (gzipped `main.dart.js`, assets) and the Linux
@@ -873,6 +883,9 @@ secrets. Keep the symbol artifacts of every shipped build.
 - **verify** (every push/PR): stale-codegen check, format, analyze,
   `tool/check_packages.dart` (`app_core` and every package at 100%), app tests
   incl. goldens and headless e2e, 100% coverage gate.
+- **contracts** (every push/PR, advisory): pur checks the `@requires` and
+  `@ensures` rules in the domain and `app_core`; findings are warnings and
+  never fail the run (ADR 0028).
 - **integration**: Linux desktop under xvfb (the device run of the flow).
   The headless run is part of **verify**.
 - **build** (main only): web, Android (debug APK: a release build needs the

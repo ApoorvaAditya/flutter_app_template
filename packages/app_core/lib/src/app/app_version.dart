@@ -33,16 +33,42 @@ abstract class AppVersion with _$AppVersion implements Comparable<AppVersion> {
 
   /// Orders by major, then minor, then patch.
   @override
-  int compareTo(AppVersion other) {
-    final byMajor = major.compareTo(other.major);
-    if (byMajor != 0) return byMajor;
-    final byMinor = minor.compareTo(other.minor);
-    return byMinor != 0 ? byMinor : patch.compareTo(other.patch);
-  }
+  int compareTo(AppVersion other) => _compareParts(
+    major,
+    minor,
+    patch,
+    otherMajor: other.major,
+    otherMinor: other.minor,
+    otherPatch: other.patch,
+  );
 
   /// Whether this version is older than [other].
   bool isBelow(AppVersion other) => compareTo(other) < 0;
 
   @override
   String toString() => '$major.$minor.$patch';
+}
+
+/// -1, 0 or 1 as `major.minor.patch` is older than, the same as or newer than
+/// the other version. Plain integers, so `pur` checks the ordering for every
+/// input (ADR 0028).
+///
+/// @ensures result >= -1 && result <= 1
+/// @ensures (result == 0) == (major == otherMajor &&
+///   minor == otherMinor &&
+///   patch == otherPatch)
+/// @ensures (result < 0) == (major < otherMajor || (major == otherMajor &&
+///   (minor < otherMinor || (minor == otherMinor && patch < otherPatch))))
+int _compareParts(
+  int major,
+  int minor,
+  int patch, {
+  required int otherMajor,
+  required int otherMinor,
+  required int otherPatch,
+}) {
+  if (major != otherMajor) return major < otherMajor ? -1 : 1;
+  if (minor != otherMinor) return minor < otherMinor ? -1 : 1;
+  if (patch != otherPatch) return patch < otherPatch ? -1 : 1;
+  return 0;
 }

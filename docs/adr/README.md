@@ -31,6 +31,7 @@ Short records of the decisions this template is built on: what the situation was
 | 25 | [Size and startup budgets](0025-size-and-startup-budgets.md) |
 | 26 | [Semantic versions from Conventional Commits](0026-semantic-versions-from-conventional-commits.md) |
 | 27 | [Test builds for every pull request, main and release](0027-test-builds-for-every-pull-request-main-and-release.md) |
+| 28 | [Contracts on domain rules, checked by pur (advisory)](0028-contracts-on-domain-rules-checked-by-pur-advisory.md) |
 
 ## Adding one
 
