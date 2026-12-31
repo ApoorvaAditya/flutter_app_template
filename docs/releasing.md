@@ -46,6 +46,7 @@ store or any signing secret (ADR 0027):
   `xcrun simctl install booted "<name>.app"`. A build for a real iPhone needs
   signing (TestFlight below).
 
+## Making a store release
 
 1. Merge the release pull request (above). It tags `v1.2.3`.
 2. Run the **Release** workflow by hand on that tag (Actions > Release > Run
