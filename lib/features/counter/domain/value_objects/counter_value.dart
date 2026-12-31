@@ -28,10 +28,10 @@ abstract class CounterValue with _$CounterValue {
 
   /// Validates [input] and returns either a [ValueFailure] or a valid value.
   static Either<ValueFailure<int>, CounterValue> create(int input) =>
-      switch (input) {
-        < min => left(ValueFailure.belowMinimum(failedValue: input, min: min)),
-        > max => left(ValueFailure.aboveMaximum(failedValue: input, max: max)),
-        _ => right(CounterValue._internal(input)),
+      switch (checkRange(input, min: min, max: max)) {
+        .below => left(ValueFailure.belowMinimum(failedValue: input, min: min)),
+        .above => left(ValueFailure.aboveMaximum(failedValue: input, max: max)),
+        .inside => right(CounterValue._internal(input)),
       };
 
   /// Whether [increment] would succeed.

@@ -45,4 +45,5 @@ export 'src/usecase/usecase.dart';
 export 'src/values/calendar_date.dart';
 export 'src/values/http_url.dart';
 export 'src/values/non_empty_list.dart';
+export 'src/values/range_check.dart';
 export 'src/values/search_text.dart';

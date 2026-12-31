@@ -19,14 +19,12 @@ abstract class PostTitle with _$PostTitle {
   /// Trims and validates [input].
   static Either<ValueFailure<String>, PostTitle> create(String input) {
     final trimmed = input.trim();
-    if (trimmed.isEmpty) {
-      return left(ValueFailure.invalidFormat(failedValue: input));
-    }
-    if (trimmed.length > maxLength) {
-      return left(
+    return switch (checkRange(trimmed.length, min: 1, max: maxLength)) {
+      .below => left(ValueFailure.invalidFormat(failedValue: input)),
+      .above => left(
         ValueFailure.aboveMaximum(failedValue: input, max: '$maxLength'),
-      );
-    }
-    return right(PostTitle._internal(trimmed));
+      ),
+      .inside => right(PostTitle._internal(trimmed)),
+    };
   }
 }

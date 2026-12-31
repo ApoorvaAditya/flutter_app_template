@@ -19,6 +19,7 @@ ADRs named below.
 | 0025 | Size and startup budgets | `budgets` job in `ci.yml`; limits in `tool/budgets.json`, checked by `tool/check_budgets.dart`: gzipped `main.dart.js`, web assets, Linux profile time to first frame (median of 3) | Android and iOS size not measured (a release build needs signing keys; iOS needs a Mac) |
 | 0026 | Semantic versions | `pr-title.yml` requires a Conventional Commit PR title; `release-please.yml` keeps a release PR that bumps `pubspec.yaml` (`x.y.z+build`) and writes `CHANGELOG.md`; `versioning_test.dart` keeps pubspec and `.release-please-manifest.json` equal | A tag made by Actions does not start `release.yml`: run the Release workflow by hand on the tag |
 | 0027 | Test builds | `test-builds.yml`: every PR gets a debug APK (development), profile APK (staging) and web build as artifacts; `main` adds Linux and an iOS simulator app and republishes the prerelease `main-latest`; a release gets them attached | Debug-signed, so not uploadable to a store |
+| 0028 | Contracts on domain rules (advisory) | `tool/check_contracts.sh` runs pur 0.20.0 on `lib/features` and `packages/app_core/lib` in the `contracts` job; findings are warnings, the job never fails; the build_runner builder is off in `build.yaml` | pur reads only plain int/bool/enum functions and no constants, so bounds are repeated as numbers |
 
 Details for releasing are in `docs/releasing.md` (*Versions*, *Merging pull
 requests*, *Test builds*, store setup).

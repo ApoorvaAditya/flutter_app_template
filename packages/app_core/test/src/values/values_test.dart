@@ -3,6 +3,19 @@ import 'package:fpdart/fpdart.dart';
 import 'package:test/test.dart';
 
 void main() {
+  group('checkRange', () {
+    test('includes both ends', () {
+      expect(checkRange(1, min: 1, max: 3), RangeCheck.inside);
+      expect(checkRange(3, min: 1, max: 3), RangeCheck.inside);
+      expect(checkRange(2, min: 2, max: 2), RangeCheck.inside);
+    });
+
+    test('is below the minimum and above the maximum', () {
+      expect(checkRange(0, min: 1, max: 3), RangeCheck.below);
+      expect(checkRange(4, min: 1, max: 3), RangeCheck.above);
+    });
+  });
+
   group('HttpUrl', () {
     test('accepts absolute http(s) URLs', () {
       for (final url in [
