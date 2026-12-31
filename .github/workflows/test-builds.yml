@@ -1,0 +1,181 @@
+name: Test builds
+
+# Builds people can install to test or debug, without the store and without
+# any signing secret (ADR 0027):
+# - every pull request: an Android debug APK (development flavor, for
+#   debugging), an Android profile APK (staging flavor, fast like release, for
+#   testing) and the web app (staging), as artifacts of the run;
+# - every push to main: the same plus a Linux bundle and an iOS simulator
+#   app, published as the rolling prerelease "main-latest";
+# - every release made by release-please: the same, attached to the release.
+# The APKs are signed with the debug key, so they install next to each
+# other and next to the store app (each flavor has its own application id),
+# but cannot be uploaded to a store. Store builds are release.yml.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_call:
+    inputs:
+      release_tag:
+        description: The release to attach the builds to (vX.Y.Z)
+        type: string
+        required: true
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: test-builds-${{ github.ref }}-${{ inputs.release_tag || 'none' }}
+  cancel-in-progress: true
+
+jobs:
+  android-web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.release_tag || github.ref }}
+      - id: fvm
+        run: echo "version=$(jq -r .flutter .fvmrc)" >> "$GITHUB_OUTPUT"
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ steps.fvm.outputs.version }}
+          channel: stable
+          cache: true
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: flutter pub get
+      - name: Android debug APK (development)
+        run: |
+          flutter build apk --debug --flavor development \
+            --dart-define-from-file=config/development.json
+      - name: Android profile APK (staging)
+        run: |
+          flutter build apk --profile --flavor staging \
+            --dart-define-from-file=config/staging.json
+      - name: Web (staging)
+        run: |
+          flutter build web --release \
+            --dart-define-from-file=config/staging.json
+      - name: Collect
+        run: |
+          mkdir -p dist
+          cp build/app/outputs/flutter-apk/app-development-debug.apk \
+            dist/android-development-debug.apk
+          cp build/app/outputs/flutter-apk/app-staging-profile.apk \
+            dist/android-staging-profile.apk
+          (cd build/web && zip -qr ../../dist/web-staging.zip .)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: test-builds-android-web
+          path: dist/
+          retention-days: 14
+
+  linux:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.release_tag || github.ref }}
+      - id: fvm
+        run: echo "version=$(jq -r .flutter .fvmrc)" >> "$GITHUB_OUTPUT"
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ steps.fvm.outputs.version }}
+          channel: stable
+          cache: true
+      - name: Linux desktop dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config \
+            libgtk-3-dev liblzma-dev libstdc++-12-dev libsecret-1-dev \
+            libcurl4-openssl-dev
+      - run: flutter pub get
+      - name: Linux profile bundle (staging)
+        run: |
+          flutter build linux --profile \
+            --dart-define-from-file=config/staging.json
+          mkdir -p dist
+          tar -czf dist/linux-staging-profile.tar.gz \
+            -C build/linux/x64/profile bundle
+      - uses: actions/upload-artifact@v4
+        with:
+          name: test-builds-linux
+          path: dist/
+          retention-days: 14
+
+  ios-simulator:
+    if: github.event_name != 'pull_request'
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.release_tag || github.ref }}
+      - id: fvm
+        run: echo "version=$(jq -r .flutter .fvmrc)" >> "$GITHUB_OUTPUT"
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ steps.fvm.outputs.version }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      # A simulator build needs no signing. Drag the .app onto a running
+      # simulator, or: xcrun simctl install booted <app>.
+      - name: iOS simulator app (staging)
+        run: |
+          flutter build ios --simulator --flavor staging \
+            --dart-define-from-file=config/staging.json
+          mkdir -p dist
+          (cd build/ios/iphonesimulator && \
+            zip -qr ../../../dist/ios-simulator-staging.zip ./*.app)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: test-builds-ios-simulator
+          path: dist/
+          retention-days: 14
+
+  publish:
+    if: github.event_name != 'pull_request'
+    needs: [android-web, linux, ios-simulator]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.release_tag || github.ref }}
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      # main: one prerelease that always holds the newest builds.
+      - name: Move the main-latest tag
+        if: inputs.release_tag == ''
+        run: |
+          git tag -f main-latest
+          git push -f origin main-latest
+      - name: Publish main-latest
+        if: inputs.release_tag == ''
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: main-latest
+          name: Latest main (test builds)
+          prerelease: true
+          make_latest: 'false'
+          body: >-
+            Test builds of ${{ github.sha }}. Debug-signed, so they install
+            next to the store app but cannot be uploaded to a store.
+          files: dist/*
+      - name: Attach to the release
+        if: inputs.release_tag != ''
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.release_tag }}
+          files: dist/*
